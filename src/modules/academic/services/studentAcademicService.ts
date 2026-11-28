@@ -33,6 +33,8 @@ export const studentAcademicService = {
       )
     ).data,
   getFlmPreferences: () => get<FlmPreferencesView>('/profile/flm-preferences'),
+  /** Marks the first-login setup (major + specialization) as finished. */
+  completeOnboarding: () => post<AcademicStudentProfile>('/profile/onboarding/complete'),
   saveFlmPreferences: async (body: {
     comboCode?: string | null;
     englishPrep?: string | null;

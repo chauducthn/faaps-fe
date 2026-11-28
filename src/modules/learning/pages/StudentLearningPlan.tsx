@@ -8,6 +8,9 @@ import {
 } from '../components/learning-plan/LearningPlanCourseSidebar';
 import { LearningPlanTaskBoard } from '../components/learning-plan/LearningPlanTaskBoard';
 import { toFormTask, useStudentLearningPlan } from '../hooks/useStudentLearningPlan';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { StudentPageHeader } from '@/shared/components/learning/StudentPageHeader';
+import { studentPrimaryButtonClass } from '@/shared/components/learning/studentStyles';
 
 export default function StudentLearningPlan() {
   const lp = useStudentLearningPlan();
@@ -17,25 +20,21 @@ export default function StudentLearningPlan() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <div>
-        <p className="text-xs text-[#555f6f]">Student / Learning Plan</p>
-        <h1 className="mt-1 text-2xl font-semibold text-[#151c27]">Course Learning Plan</h1>
-        <p className="mt-1 text-sm text-[#555f6f]">
-          Pick one of your enrolled courses, break it into tasks with deadlines and resource links, then check them off.
-        </p>
-      </div>
+      <StudentPageHeader
+        eyebrow="Student / Learning Plan"
+        title="Course Learning Plan"
+        description="Pick one of your enrolled courses, break it into tasks with deadlines and resource links, then check them off."
+      />
 
       {lp.plansQuery.isError && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
-          <span>Unable to load your learning plans.</span>
-          <button
-            type="button"
-            onClick={() => lp.plansQuery.refetch()}
-            className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100"
-          >
-            Try again
-          </button>
-        </div>
+        <InlineAlert tone="error" title="Unable to load your learning plans" role="alert">
+          <span className="flex flex-wrap items-center gap-2">
+            Your learning plans could not be loaded.
+            <button type="button" onClick={() => lp.plansQuery.refetch()} className={studentPrimaryButtonClass}>
+              Try again
+            </button>
+          </span>
+        </InlineAlert>
       )}
 
       <LearningPlanMobilePicker

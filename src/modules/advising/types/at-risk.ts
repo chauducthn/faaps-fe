@@ -48,6 +48,12 @@ export interface AtRiskStudent {
    * BE trả cờ này để FE hiển thị badge "In advising" (Đang tư vấn).
    */
   hasOpenRequest?: boolean;
+  /** Latest advising contact (session or email) with the student — ISO-8601, null when never contacted. */
+  lastContactAt?: string | null;
+  /** VIRTUAL | SCHEDULED | WALK_IN | EMAIL. */
+  lastContactType?: string | null;
+  /** Number of advising contacts so far (cancelled ones excluded). */
+  contactCount?: number;
 }
 
 /** Response của `GET /advisor/at-risk-students`. */

@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/lib/apiClient';
 import type { ApiResponse } from '@/shared/types/api';
+import type { SemesterActivity } from '@/modules/advising/types/reports';
 
 export interface SchoolAdvisingOverview {
   semesterId: string | null;
@@ -50,6 +51,14 @@ export const advisingReportService = {
   getByAdvisor: async (semesterId?: string): Promise<AdvisorEffectivenessRow[]> => {
     const { data } = await apiClient.get<AdvisorEffectivenessRow[]>('/admin/reports/advising/by-advisor', {
       params: semesterId ? { semesterId, limit: 100 } : { limit: 100 },
+    });
+    return Array.isArray(data) ? data : [];
+  },
+
+  /** School-wide advising activity for the last semesters, oldest first. */
+  getSemesterTrend: async (limit = 8): Promise<SemesterActivity[]> => {
+    const { data } = await apiClient.get<SemesterActivity[]>('/admin/reports/advising/semester-trend', {
+      params: { limit },
     });
     return Array.isArray(data) ? data : [];
   },

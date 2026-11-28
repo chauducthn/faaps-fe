@@ -1,31 +1,58 @@
 import { CheckCircle, Clock, DotsSixVertical, WarningCircle, X } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
 import { WorkloadBadge } from '../../../academic/components/WorkloadBadge';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { PlannedCourseRow } from './curriculumBlockPlanner';
 import { isCourseDraggable, type EffectiveCurriculumCourse } from './curriculumBlockRules';
 import { classifyStatus, type AttemptSummary, type CourseStatusKind } from './curriculumCourseHelpers';
+import { studentTagClass } from '@/shared/components/learning/studentStyles';
 
 const CARD_SURFACE: Record<CourseStatusKind, string> = {
   PASSED: 'bg-emerald-50/50 border-emerald-200/80 hover:border-emerald-300 hover:bg-emerald-50',
-  IN_PROGRESS: 'bg-blue-50/40 border-blue-200/80 hover:border-blue-300 hover:bg-blue-50',
+  IN_PROGRESS: 'bg-brand-soft/40 border-brand/20 hover:border-brand/35 hover:bg-brand-soft/60',
   FAILED: 'bg-red-50/50 border-red-200/90 hover:border-red-300 hover:bg-red-50',
-  NOT_TAKEN: 'bg-white border-gray-200/80 hover:border-orange-300 hover:bg-orange-50/30',
+  NOT_TAKEN: 'bg-white border-line hover:border-ink-subtle/50 hover:bg-surface-hover',
 };
 
 const CARD_SELECTED_BG: Record<CourseStatusKind, string> = {
   PASSED: 'bg-emerald-50/60',
-  IN_PROGRESS: 'bg-blue-50/60',
+  IN_PROGRESS: 'bg-brand-soft/70',
   FAILED: 'bg-red-50/70',
-  NOT_TAKEN: 'bg-orange-50/30',
+  NOT_TAKEN: 'bg-surface-page',
+};
+
+const STATUS_TONE: Record<CourseStatusKind, 'success' | 'brand' | 'danger' | 'neutral'> = {
+  PASSED: 'success',
+  IN_PROGRESS: 'brand',
+  FAILED: 'danger',
+  NOT_TAKEN: 'neutral',
 };
 
 function StatusBadge({ row }: { row?: TranscriptRow }) {
   const kind = classifyStatus(row);
   const score = row?.finalScore != null ? ` · ${row.finalScore.toFixed(1)}` : '';
-  if (kind === 'PASSED') return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"><CheckCircle className="size-3.5" weight="fill" /> Passed{score}</span>;
-  if (kind === 'IN_PROGRESS') return <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"><Clock className="size-3.5" weight="fill" /> Studying</span>;
-  if (kind === 'FAILED') return <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700"><WarningCircle className="size-3.5" weight="fill" /> Failed{score}</span>;
-  return <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">Not taken</span>;
+  const label =
+    kind === 'PASSED'
+      ? `Passed${score}`
+      : kind === 'IN_PROGRESS'
+        ? 'Studying'
+        : kind === 'FAILED'
+          ? `Failed${score}`
+          : 'Not taken';
+  const icon =
+    kind === 'PASSED' ? (
+      <CheckCircle className="size-3.5" weight="fill" aria-hidden />
+    ) : kind === 'IN_PROGRESS' ? (
+      <Clock className="size-3.5" weight="fill" aria-hidden />
+    ) : kind === 'FAILED' ? (
+      <WarningCircle className="size-3.5" weight="fill" aria-hidden />
+    ) : undefined;
+  return (
+    <StatusPill tone={STATUS_TONE[kind]} icon={icon}>
+      {label}
+    </StatusPill>
+  );
 }
 
 interface Props {
@@ -69,8 +96,12 @@ export function CurriculumCourseCard({
   const movedSem = placement && placement.semesterNumber !== course.defaultSemesterNumber;
 
   const groupTag = course.groupName ? shortGroupTag(course.groupName) : null;
+  // The backend tells us when a curriculum course was met through a declared
+  // substitute. That is authoritative, so it wins over the code-based guess.
+  const satisfiedVia = course.satisfiedViaCode?.trim().toUpperCase() ?? null;
   const equivalentFrom =
-    row && row.courseCode.trim().toUpperCase() !== course.code.trim().toUpperCase() ? row.courseCode : null;
+    satisfiedVia ??
+    (row && row.courseCode.trim().toUpperCase() !== course.code.trim().toUpperCase() ? row.courseCode : null);
   const formatTerm = (s: number) => (s < 0 ? `Prep ${-s}` : s === 0 ? 'Prep' : `Sem ${s}`);
   const placementTag = placement
     ? placement.planMode === 'DRAFT'
@@ -83,7 +114,12 @@ export function CurriculumCourseCard({
     : course.takenSemesterCode
       ? course.takenSemesterCode
       : null;
-  const hasFooterTags = !!(history && history.failCount > 0) || !!(history && history.passCount > 1);
+  const failCount = history?.failCount ?? 0;
+  const passCount = history?.passCount ?? 0;
+  const hasMetaTags = !!(equivalentFrom || placementTag || groupTag || failCount > 0 || passCount > 1);
+  // Meta tags share line 2 with the course name; each one shrinks with an
+  // ellipsis instead of wrapping, so every card keeps the same fixed height.
+  const metaTag = 'block min-w-0 shrink truncate leading-4';
 
   return (
     <div
@@ -91,7 +127,12 @@ export function CurriculumCourseCard({
       tabIndex={0}
       draggable={draggable}
       onClick={() => onSelect(course)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(course); } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(course);
+        }
+      }}
       onDragStart={(e) => {
         if (!draggable) return;
         e.dataTransfer.setData('text/plain', course.code);
@@ -99,95 +140,95 @@ export function CurriculumCourseCard({
         onDragStart(course);
       }}
       onDragEnd={onDragEnd}
-      className={`group flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left shadow-2xs transition-all hover:shadow-sm ${
-        draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-      } ${isDragging ? 'scale-[0.98] opacity-50' : ''} ${
+      className={cn(
+        // Fixed height: line 1 = identity + status, line 2 = name + meta tags.
+        'group flex h-[76px] min-w-0 flex-col justify-center gap-2 overflow-hidden rounded-lg border px-3.5 py-3 text-left transition-colors',
+        draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
+        isDragging && 'scale-[0.98] opacity-50',
         isSelected
-          ? `${CARD_SELECTED_BG[classifyStatus(row)]} border-[#F26F21] ring-2 ring-[#F26F21]/20`
-          : CARD_SURFACE[classifyStatus(row)]
-      }`}
+          ? cn(CARD_SELECTED_BG[classifyStatus(row)], 'border-brand ring-2 ring-brand/20')
+          : CARD_SURFACE[classifyStatus(row)],
+      )}
     >
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {draggable && (
-              <DotsSixVertical className="size-3.5 shrink-0 text-gray-300 transition-colors group-hover:text-gray-500" />
-            )}
-            {showSemester && (
-              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gray-600">
-                Sem {course.semesterNumber}
+      <div className="flex h-6 min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+          {draggable && (
+            <DotsSixVertical className="size-3.5 shrink-0 text-ink-subtle transition-colors group-hover:text-ink-muted" aria-hidden />
+          )}
+          {showSemester && (
+            <span className={cn(studentTagClass, 'shrink-0 whitespace-nowrap bg-surface-page font-mono text-[10px] text-ink-muted ring-1 ring-inset ring-line')}>
+              Sem {course.semesterNumber}
+            </span>
+          )}
+          <span className="shrink-0 font-mono text-sm font-semibold tracking-tight text-ink-primary transition-colors group-hover:text-brand-ink">
+            {course.code}
+          </span>
+          <span className={cn(studentTagClass, 'shrink-0 whitespace-nowrap bg-surface-page font-mono text-[11px] text-ink-muted ring-1 ring-inset ring-line')}>
+            {course.credits} {course.credits === 1 ? 'credit' : 'credits'}
+          </span>
+          {course.workload && (
+            <WorkloadBadge workload={course.workload} className="shrink-0 px-2 py-0.5 text-[10px]" />
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <StatusBadge row={row} />
+          {onRemoveFromDraft && (
+            <button
+              type="button"
+              title="Remove from Draft Term"
+              aria-label={`Remove ${course.code} from Draft Term`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveFromDraft(course);
+              }}
+              className="inline-flex size-5 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-red-50 hover:text-red-600"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex h-5 min-w-0 items-center gap-2">
+        <p title={course.name} className="min-w-0 flex-1 truncate text-[13px] font-medium leading-snug text-ink-secondary">
+          {course.name}
+        </p>
+        {hasMetaTags && (
+          <div className="flex min-w-0 max-w-[60%] items-center justify-end gap-1">
+            {placementTag && (
+              <span title={placementTag} className={cn(studentTagClass, metaTag, 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20')}>
+                {placementTag}
               </span>
             )}
-            <span className="font-mono text-sm font-bold text-gray-900 group-hover:text-[#C2410C]">{course.code}</span>
-            <span className="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-gray-600">
-              {course.credits} {course.credits === 1 ? 'credit' : 'credits'}
-            </span>
-            {course.workload && (
-              <WorkloadBadge workload={course.workload} className="px-2 py-0.5 text-[10px]" />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
             {equivalentFrom && (
               <span
                 title={`Completed via equivalent course ${equivalentFrom}`}
-                className="rounded-full bg-teal-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-teal-700"
+                className={cn(studentTagClass, metaTag, 'bg-surface-page font-mono text-[10px] text-ink-secondary ring-1 ring-inset ring-line')}
               >
                 via {equivalentFrom}
-              </span>
-            )}
-            {placementTag && (
-              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                {placementTag}
               </span>
             )}
             {groupTag && (
               <span
                 title={course.groupName ?? undefined}
-                className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-700"
+                className={cn(studentTagClass, metaTag, 'bg-surface-page font-mono text-[10px] text-ink-secondary ring-1 ring-inset ring-line')}
               >
                 {groupTag}
               </span>
             )}
-            <StatusBadge row={row} />
-            {onRemoveFromDraft && (
-              <button
-                type="button"
-                title="Remove from Draft Term"
-                aria-label={`Remove ${course.code} from Draft Term`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemoveFromDraft(course);
-                }}
-                className="inline-flex size-5 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
-              >
-                <X className="size-3.5" />
-              </button>
+            {failCount > 0 && (
+              <span title={`Failed ${failCount} time(s)`} className={cn(studentTagClass, metaTag, 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80')}>
+                Failed ×{failCount}
+              </span>
+            )}
+            {passCount > 1 && (
+              <span title={`Passed ${passCount} times`} className={cn(studentTagClass, metaTag, 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80')}>
+                Passed ×{passCount}
+              </span>
             )}
           </div>
-        </div>
-        <div className="mt-2 min-w-0">
-          <p title={course.name} className="truncate text-[13px] font-semibold leading-snug text-gray-800">
-            {course.name}
-          </p>
-        </div>
+        )}
       </div>
-
-      {hasFooterTags && (
-        <div className="mt-2.5 flex items-center gap-2 border-t border-gray-100 pt-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {history && history.failCount > 0 && (
-              <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-inset ring-red-200/80">
-                Failed ×{history.failCount}
-              </span>
-            )}
-            {history && history.passCount > 1 && (
-              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
-                Passed ×{history.passCount}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

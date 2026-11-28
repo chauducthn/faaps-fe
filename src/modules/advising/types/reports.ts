@@ -73,3 +73,51 @@ export interface StatusSlice {
   /** Màu của lát. */
   color: string;
 }
+
+/** Session counts for one period — part of the semester reports (Flow 5). */
+export interface SessionCounts {
+  total: number;
+  online: number;
+  offline: number;
+  email: number;
+  completed: number;
+  noShow: number;
+  cancelled: number;
+  upcoming: number;
+}
+
+/** A flagged advisee the advisor has not contacted in the semester. */
+export interface OutstandingStudent {
+  id: string;
+  fullName: string | null;
+  studentCode: string;
+  riskLevel: string;
+  reasons: string[];
+}
+
+/** `GET /advisor/reports/semester` — this advisor's advising activity in one semester. */
+export interface AdvisorSemesterReport {
+  semesterId: string | null;
+  semesterCode: string;
+  semesterName: string;
+  assignedStudents: number;
+  atRiskStudents: number;
+  contactedAtRisk: number;
+  coverageRate: number;
+  sessions: SessionCounts;
+  requestsReceived: number;
+  requestsResolved: number;
+  completedWithSummary: number;
+  outstanding: OutstandingStudent[];
+}
+
+/** One semester of `GET /advisor/reports/semester-trend` and `GET /admin/reports/advising/semester-trend`. */
+export interface SemesterActivity {
+  semesterId: string;
+  semesterCode: string;
+  semesterName: string;
+  sessions: SessionCounts;
+  studentsAdvised: number;
+  requestsResolved: number;
+  flaggedStudents: number;
+}

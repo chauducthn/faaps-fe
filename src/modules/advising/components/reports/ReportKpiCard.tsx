@@ -1,20 +1,19 @@
 // src/modules/advising/components/reports/ReportKpiCard.tsx
-// The KPI read-only cua trang Reports — dong bo voi KPI card o AdvisorPortal/AdvisorStudents
-// (card trang, top-bar mau theo nghia, so lon tabular).
+// The KPI read-only cua trang Reports — dong bo voi AdminStatTile dung chung
+// trong san pham (icon tile semantic, so lon tabular).
 //
 // Read-only: khong hover, khong click. Chi la so lieu de doc.
 
-import type { Icon as LucideIcon } from '@phosphor-icons/react';
-import { cn } from '@/shared/lib/utils';
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { AdminStatTile, type AdminStatTone } from '../../../management/components/AdminStatTile';
 
 export interface ReportKpi {
   label: string;
   value: string;
   sub: string;
-  icon: LucideIcon;
-  /** Mau cua thanh tren + icon box. */
-  topBar: string;
-  iconBox: string;
+  icon: PhosphorIcon;
+  /** Nghia cua mau: neutral | brand | success | warning | danger. */
+  tone: AdminStatTone;
 }
 
 interface Props {
@@ -25,48 +24,27 @@ interface Props {
 
 export function ReportKpiCard({ kpi, loading }: Props) {
   return (
-    <div
-      aria-readonly="true"
-      className="relative cursor-default overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_10px_28px_-14px_rgba(15,23,42,0.25)]"
-    >
-      <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', kpi.topBar)} />
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{kpi.label}</p>
-          {loading ? (
-            <div className="mt-3 h-8 w-16 animate-pulse rounded-lg bg-slate-100" aria-hidden />
-          ) : (
-            <p className="mt-2.5 text-[30px] font-extrabold leading-none tabular-nums text-slate-900">
-              {kpi.value}
-            </p>
-          )}
-          <p className="mt-2 text-sm font-medium text-slate-600">{kpi.sub}</p>
-        </div>
-        <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', kpi.iconBox)}>
-          <kpi.icon className="size-5" aria-hidden />
-        </span>
-      </div>
-    </div>
+    <AdminStatTile
+      icon={<kpi.icon aria-hidden />}
+      label={kpi.label}
+      value={kpi.value}
+      meta={kpi.sub}
+      tone={kpi.tone}
+      isLoading={loading}
+    />
   );
 }
 
 /** Skeleton cua hang KPI — giu dung bo khong de layout khong nhay. */
 export function ReportKpiSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-5 lg:grid-cols-4" aria-hidden>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-hidden>
       {Array.from({ length: 4 }).map((_, i) => (
-        <div
-          key={i}
-          className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6"
-        >
-          <span className="absolute inset-x-0 top-0 h-1 animate-pulse bg-slate-100" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="h-3 w-20 animate-pulse rounded bg-slate-100" />
-              <div className="h-8 w-16 animate-pulse rounded-lg bg-slate-100" />
-              <div className="h-3.5 w-24 animate-pulse rounded bg-slate-100" />
-            </div>
-            <span className="size-11 shrink-0 animate-pulse rounded-xl bg-slate-100" />
+        <div key={i} className="flex items-center gap-3 rounded-lg border border-line bg-white px-3.5 py-3">
+          <span className="size-9 shrink-0 animate-pulse rounded-md bg-line-soft" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3 w-20 animate-pulse rounded bg-line-soft" />
+            <div className="h-5 w-16 animate-pulse rounded-sm bg-line-soft" />
           </div>
         </div>
       ))}

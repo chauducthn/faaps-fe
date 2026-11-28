@@ -4,6 +4,11 @@ import { useEffect, useRef } from 'react';
 import { CheckCircle, Prohibit } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { MAX_TICKET_MESSAGE, type TicketDecision } from '../../hooks/useAdvisorTicket';
+import {
+  studentLabelClass,
+  studentSecondaryButtonClass,
+  studentTextareaClass,
+} from '@/shared/components/learning/studentStyles';
 
 const COPY = {
   resolve: {
@@ -23,8 +28,8 @@ const COPY = {
 } as const;
 
 export const TEXTAREA_CLASS = cn(
-  'mt-2 w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 outline-none',
-  'transition-colors focus:border-[#F26F21] focus:ring-2 focus:ring-[#F26F21]/30 aria-[invalid=true]:border-red-400',
+  studentTextareaClass(),
+  'mt-2 px-3.5 py-3 aria-[invalid=true]:border-red-400',
 );
 
 interface TicketDecisionPanelProps {
@@ -52,8 +57,8 @@ export function TicketDecisionPanel({ kind, value, error, pending, onChange, onC
       id={`advisor-${kind}-panel`}
       className={cn('border-t p-5 sm:px-6', kind === 'resolve' ? 'border-emerald-200 bg-emerald-50/60' : 'border-red-200 bg-red-50/60')}
     >
-      <label htmlFor={`advisor-${kind}-summary`} className="block text-sm font-bold text-[#1A1A1A]">
-        {copy.label} <span className="font-medium text-slate-600">{copy.hint}</span>
+      <label htmlFor={`advisor-${kind}-summary`} className={cn(studentLabelClass, 'mb-0')}>
+        {copy.label} <span className="font-medium text-ink-muted">{copy.hint}</span>
       </label>
       <textarea
         id={`advisor-${kind}-summary`}
@@ -68,15 +73,7 @@ export function TicketDecisionPanel({ kind, value, error, pending, onChange, onC
       />
       {error && <p className="mt-1 text-[12px] font-semibold text-red-600">{error}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className={cn(
-            'inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-700',
-            'shadow-sm hover:bg-slate-50',
-          )}
-        >
+        <button type="button" onClick={onCancel} disabled={pending} className={studentSecondaryButtonClass}>
           Cancel
         </button>
         <button
@@ -84,8 +81,8 @@ export function TicketDecisionPanel({ kind, value, error, pending, onChange, onC
           onClick={onConfirm}
           disabled={pending || !value.trim()}
           className={cn(
-            'inline-flex h-11 items-center gap-1.5 rounded-xl px-6 text-sm font-extrabold text-white shadow-sm',
-            'transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+            'inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-6 text-sm font-semibold text-white',
+            'transition-colors disabled:cursor-not-allowed disabled:opacity-55',
             kind === 'resolve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700',
           )}
         >

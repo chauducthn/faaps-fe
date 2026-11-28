@@ -1,6 +1,7 @@
 // Review modal for AdvisorStudyPlans showing student snapshot, courses, and decision form.
 
 import { Modal } from '../../../../shared/components/ui/Modal';
+import { ModalBody, ModalHeader } from '../../../../shared/components/ui/ModalParts';
 import type { AdvisorStudentDetail } from '../../services/advisorService';
 import type { LookupCourse } from '../../types/academic-lookup';
 import type { AdvisorStudyPlanDetail, StudyPlanDecision } from '../../types/study-plan';
@@ -48,43 +49,37 @@ export function StudyPlanReviewModal({
 }: StudyPlanReviewModalProps) {
   return (
     <Modal open={open} onClose={onClose} title="Study plan review" className="max-w-3xl">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-6 sm:px-7">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-sm font-extrabold text-white shadow-sm">
+      <ModalHeader
+        title={detail ? `${detail.studentName} · ${detail.plan.header.semesterCode}` : 'Study plan review'}
+        description={
+          detail
+            ? `${detail.studentCode} · v${detail.plan.header.version} · ${detail.plan.header.totalCredits} credits`
+            : 'Loading plan details...'
+        }
+        media={
+          <span
+            aria-hidden
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white shadow-2xs"
+          >
             {detail ? initialsOf(detail.studentName) : '–'}
           </span>
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-extrabold tracking-tight text-slate-900">
-              {detail ? `${detail.studentName} · ${detail.plan.header.semesterCode}` : 'Study plan review'}
-            </h2>
-            <p className="mt-0.5 text-sm font-medium text-slate-600">
-              {detail
-                ? `${detail.studentCode} · v${detail.plan.header.version} · ${detail.plan.header.totalCredits} credits`
-                : 'Loading plan details...'}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close review"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
-        >
-          ✕
-        </button>
-      </div>
+        }
+        onClose={onClose}
+      />
 
-      <div className="max-h-[62vh] overflow-y-auto p-6 sm:px-7">
+      <ModalBody className="max-h-[62vh]">
         {detailLoading ? (
           <div className="space-y-2.5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />
+              <div key={i} className="h-12 animate-pulse rounded-md bg-surface-page" />
             ))}
           </div>
         ) : detailError || !detail ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm font-medium text-red-800">
+          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-4 text-sm font-medium text-red-800">
             Could not load this study plan.{' '}
-            <button type="button" onClick={onRetryDetail} className="font-bold underline">Retry</button>
+            <button type="button" onClick={onRetryDetail} className="font-semibold underline">
+              Retry
+            </button>
           </div>
         ) : (
           <div className="space-y-5">
@@ -102,8 +97,8 @@ export function StudyPlanReviewModal({
             />
 
             {detail.plan.header.reviewNotes && (
-              <p className="rounded-2xl bg-slate-50 px-4 py-3.5 text-sm font-medium leading-relaxed text-slate-700 ring-1 ring-inset ring-slate-200">
-                <span className="font-extrabold text-slate-900">Previous feedback: </span>
+              <p className="rounded-md bg-surface-page px-4 py-3.5 text-sm font-medium leading-relaxed text-ink-secondary ring-1 ring-inset ring-line">
+                <span className="font-semibold text-ink-primary">Previous feedback: </span>
                 {detail.plan.header.reviewNotes}
               </p>
             )}
@@ -117,7 +112,7 @@ export function StudyPlanReviewModal({
             />
           </div>
         )}
-      </div>
+      </ModalBody>
 
       {detail?.plan.header.status === 'SUBMITTED' && (
         <StudyPlanReviewFooter

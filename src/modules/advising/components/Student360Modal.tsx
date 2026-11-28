@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarBlank as CalendarDays, GraduationCap, ClockCounterClockwise as History, GridFour as LayoutGrid, Scroll as ScrollText } from '@phosphor-icons/react';
 import { Modal } from '../../../shared/components/ui/Modal';
+import { ModalFooter, modalButtonClass } from '../../../shared/components/ui/ModalParts';
 import { cn } from '@/shared/lib/utils';
 import type { AdvisorStudentDetail } from '../services/advisorService';
 import { advisorService } from '../services/advisorService';
@@ -68,25 +69,19 @@ export function Student360Modal({
     <Modal open={detail !== null} onClose={onClose} title="Student 360 Profile" className="max-w-4xl">
       {!detail ? null : (
         <div className="flex max-h-[90vh] flex-col overflow-hidden">
-          {/* Header — cam FPT */}
-          <div className="relative overflow-hidden bg-[var(--brand)] px-6 pb-5 pt-6 text-white">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-10 -top-14 size-48 rounded-full bg-white/10"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-16 right-24 size-32 rounded-full bg-white/10"
-            />
+          {/* Header — brand */}
+          <div className="relative overflow-hidden bg-brand px-6 pb-5 pt-6 text-white">
             <div className="relative flex flex-wrap items-center gap-4">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-white/95 text-lg font-bold text-[#F26F21] shadow">
+              <span className="flex size-14 items-center justify-center rounded-lg bg-white/95 text-lg font-semibold text-brand shadow-2xs">
                 {initialsOf(detail.profile?.fullName ?? '')}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
                   Student 360 Profile · {detail.profile?.studentCode ?? '—'}
                 </p>
-                <h2 className="mt-0.5 truncate text-xl font-bold">{detail.profile?.fullName ?? '—'}</h2>
+                <h2 className="mt-0.5 truncate text-xl font-semibold tracking-tight">
+                  {detail.profile?.fullName ?? '—'}
+                </h2>
                 <p className="mt-0.5 text-[13px] text-white/90">
                   {detail.profile?.majorName ?? '—'} · {detail.profile?.cohort ?? '—'} · Semester{' '}
                   {detail.profile?.currentSemester ?? '—'}
@@ -94,7 +89,7 @@ export function Student360Modal({
               </div>
               <div className="flex items-center gap-2">
                 <AcademicStatusPill status={detail.profile?.academicStatus ?? null} />
-                <span className="rounded-full bg-[#151c27]/85 px-3 py-1 text-[11px] font-bold">
+                <span className="inline-flex items-center rounded-sm bg-ink-primary/85 px-3 py-1 text-[11px] font-medium">
                   GPA {detail.progress?.currentGpa?.toFixed(2) ?? '—'}
                 </span>
               </div>
@@ -109,16 +104,16 @@ export function Student360Modal({
                 },
                 { label: 'Requests', value: String(history.length) },
               ].map((s) => (
-                <div key={s.label} className="rounded-xl bg-white/15 px-3 py-2 backdrop-blur-sm">
+                <div key={s.label} className="rounded-md bg-white/15 px-3 py-2">
                   <p className="text-[11px] font-medium text-white/80">{s.label}</p>
-                  <p className="text-base font-bold">{s.value}</p>
+                  <p className="text-base font-semibold">{s.value}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-4 pt-2">
+          <div className="flex gap-1 overflow-x-auto border-b border-line bg-white px-4 pt-2">
             {TABS.map((t) => {
               const active = tab === t.key;
               const Icon = t.icon;
@@ -129,21 +124,21 @@ export function Student360Modal({
                   onClick={() => setTab(t.key)}
                   aria-pressed={active}
                   className={cn(
-                    'flex shrink-0 items-center gap-1.5 rounded-t-lg border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors',
+                    'flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors',
                     active
-                      ? 'border-[#F26F21] text-[#F26F21]'
-                      : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-800',
+                      ? 'border-brand text-brand'
+                      : 'border-transparent text-ink-muted hover:bg-surface-hover hover:text-ink-primary',
                   )}
                 >
                   <Icon className="size-4" aria-hidden />
                   {t.label}
                   {t.key === 'history' && history.length > 0 && (
-                    <span className="ml-1 rounded-full bg-[#F26F21]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#F26F21]">
+                    <span className="ml-1 inline-flex items-center rounded-sm bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-ink">
                       {history.length}
                     </span>
                   )}
                   {t.key === 'appointments' && appointments.length > 0 && (
-                    <span className="ml-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-blue-700">
+                    <span className="ml-1 inline-flex items-center rounded-sm bg-surface-page px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted ring-1 ring-inset ring-line">
                       {appointments.length}
                     </span>
                   )}
@@ -153,7 +148,7 @@ export function Student360Modal({
           </div>
 
           {/* Body */}
-          <div className="min-h-0 flex-1 overflow-auto bg-[#fafbfd] p-5">
+          <div className="min-h-0 flex-1 overflow-auto bg-surface-page p-5">
             {tab === 'overview' && <StudentOverviewTab detail={detail} />}
 
             {tab === 'transcript' && <StudentTranscriptTab transcript={detail.transcript} />}
@@ -180,15 +175,11 @@ export function Student360Modal({
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end border-t border-slate-100 bg-white px-5 py-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >
+          <ModalFooter>
+            <button type="button" onClick={onClose} className={modalButtonClass('secondary')}>
               Close
             </button>
-          </div>
+          </ModalFooter>
         </div>
       )}
     </Modal>

@@ -7,6 +7,8 @@ export type AcademicStudentProfile = {
   currentGpa: number | null; totalCreditsEarned: number | null; academicStatus: string | null;
   dateOfBirth?: string | null;
   majorGroupId?: string | null; majorGroupCode?: string | null; majorGroupName?: string | null;
+  /** True once the student finished the first-login setup (major + specialization). */
+  onboardingCompleted?: boolean;
 };
 export type TranscriptRow = { id: string; courseCode: string; courseName: string; credits: number;
   semesterCode: string; semesterName: string; finalScore: number | null; status: string;
@@ -24,7 +26,9 @@ export type CourseDetail = { course: Course; prerequisites: { id: string; course
 export type Curriculum = { id: string; version: string; name: string; description: string | null;
   majorCode: string; majorName: string };
 export type CurriculumCourse = { courseId: string; code: string; name: string; credits: number;
-  semesterNumber: number; mandatory: boolean; groupName: string | null; workload?: CourseWorkload | null };
+  semesterNumber: number; mandatory: boolean; groupName: string | null; workload?: CourseWorkload | null;
+  /** Set when the student passed a substitute course instead of this one. */
+  satisfiedViaCode?: string | null };
 export type BlockPlacement = { courseCode: string; semesterNumber: number; blockCode: string;
   planMode: 'CUSTOM' | 'RETAKE' | 'DEFERRED' | 'EARLY' | 'DRAFT' | 'EXCLUDED'; note: string | null };
 export type StudyJourneyGoal = {

@@ -2,6 +2,7 @@
 
 import { Sparkle as Sparkles } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { studentLabelClass, studentTextareaClass } from '@/shared/components/learning/studentStyles';
 
 /** A starter agenda built from the student's progress, for the "Suggest agenda" button. */
 export function draftAgenda(progress: { currentGpa: number | null; earnedCredits: number } | undefined): string {
@@ -24,45 +25,44 @@ interface BookingAgendaFieldProps {
   onChange: (value: string) => void;
   onBlur: () => void;
   onSuggest: () => void;
+  rows?: number;
 }
 
-export function BookingAgendaField({ value, maxLength, missing, onChange, onBlur, onSuggest }: BookingAgendaFieldProps) {
+export function BookingAgendaField({ value, maxLength, missing, onChange, onBlur, onSuggest, rows = 6 }: BookingAgendaFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <label htmlFor="appointment-reason" className="text-xs font-semibold text-[#555f6f]">
-          Consultation agenda <span className="text-red-500">*</span>
+        <label htmlFor="appointment-reason" className={studentLabelClass}>
+          Consultation agenda <span className="text-red-600">*</span>
         </label>
         <button
           type="button"
           onClick={onSuggest}
           className={cn(
-            'inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-[#C2410C]',
-            'hover:bg-orange-100',
+            'inline-flex h-7 items-center gap-1 rounded-md bg-brand-soft px-2 text-[11px] font-semibold text-brand-ink',
+            'transition-colors hover:bg-brand-soft-strong',
           )}
         >
-          <Sparkles className="size-3" /> Suggest agenda
+          <Sparkles className="size-3" aria-hidden />
+          Suggest agenda
         </button>
       </div>
       <textarea
         id="appointment-reason"
-        rows={6}
+        rows={rows}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         maxLength={maxLength}
         required
         placeholder="Describe the topic you want to discuss with your advisor..."
-        className={cn(
-          'w-full resize-none rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm text-[#151c27] outline-none',
-          'placeholder:text-[#98a2b3] focus:border-[#F26F21] focus:ring-1 focus:ring-[#F26F21]',
-        )}
+        className={studentTextareaClass(missing)}
       />
       <div className="flex items-center justify-between">
-        <p className={cn('text-[11px]', missing ? 'font-semibold text-red-500' : 'text-[#98a2b3]')}>
+        <p className={cn('text-[11px]', missing ? 'font-semibold text-red-600' : 'text-ink-subtle')}>
           {missing ? 'A reason is required.' : 'The advisor reads this before accepting.'}
         </p>
-        <p className="text-[11px] text-[#98a2b3]">
+        <p className="text-[11px] tabular-nums text-ink-subtle">
           {value.length}/{maxLength}
         </p>
       </div>

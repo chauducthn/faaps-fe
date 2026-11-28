@@ -1,6 +1,7 @@
 // Footer action buttons for the advisor appointment action modal.
 
 import { CheckCircle as CheckCircle2, UserMinus as UserX, XCircle } from '@phosphor-icons/react';
+import { modalButtonClass } from '@/shared/components/ui/ModalParts';
 import {
   APPOINTMENT_RESULT_UPDATE_ENABLED,
   FEATURE_PENDING_TOOLTIP,
@@ -44,12 +45,12 @@ export function AppointmentModalFooter({
   const busy = isUpdating || isCancelling;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-white px-5 py-3.5">
+    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface-page px-5 py-3.5">
       <button
         type="button"
         onClick={mode === 'idle' ? onClose : onBack}
         disabled={busy}
-        className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+        className={modalButtonClass('secondary')}
       >
         {mode === 'idle' ? 'Close' : 'Back'}
       </button>
@@ -60,7 +61,10 @@ export function AppointmentModalFooter({
             type="button"
             onClick={() => onEnterMode('reject')}
             disabled={isUpdating}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+            className={modalButtonClass(
+              'danger',
+              'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 focus-visible:ring-red-500/30',
+            )}
           >
             <XCircle className="size-4" aria-hidden />
             Reject
@@ -69,7 +73,7 @@ export function AppointmentModalFooter({
             type="button"
             onClick={onAccept}
             disabled={isUpdating}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:opacity-50"
+            className={modalButtonClass('primary')}
           >
             <CheckCircle2 className="size-4" aria-hidden />
             {isUpdating ? 'Updating...' : 'Accept'}
@@ -78,12 +82,7 @@ export function AppointmentModalFooter({
       )}
 
       {isPending && mode === 'reject' && (
-        <button
-          type="button"
-          onClick={onReject}
-          disabled={isUpdating}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
-        >
+        <button type="button" onClick={onReject} disabled={isUpdating} className={modalButtonClass('danger')}>
           {isUpdating ? 'Rejecting...' : 'Confirm rejection'}
         </button>
       )}
@@ -94,7 +93,7 @@ export function AppointmentModalFooter({
             type="button"
             onClick={() => onEnterMode('cancel')}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className={modalButtonClass('secondary')}
           >
             <XCircle className="size-4" aria-hidden />
             Cancel appointment
@@ -105,7 +104,7 @@ export function AppointmentModalFooter({
             disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
             title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
             aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-4 py-2 text-sm font-bold text-purple-700 transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-purple-50"
+            className={modalButtonClass('secondary')}
           >
             <UserX className="size-4" aria-hidden />
             No-show
@@ -116,7 +115,7 @@ export function AppointmentModalFooter({
             disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
             title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
             aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#F26F21]"
+            className={modalButtonClass('primary')}
           >
             <CheckCircle2 className="size-4" aria-hidden />
             Complete
@@ -125,34 +124,19 @@ export function AppointmentModalFooter({
       )}
 
       {isAccepted && mode === 'cancel' && (
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isCancelling}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
-        >
+        <button type="button" onClick={onCancel} disabled={isCancelling} className={modalButtonClass('danger')}>
           {isCancelling ? 'Cancelling...' : 'Confirm cancellation'}
         </button>
       )}
 
       {isAccepted && mode === 'noShow' && (
-        <button
-          type="button"
-          onClick={onNoShow}
-          disabled={isUpdating}
-          className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-purple-700 disabled:opacity-50"
-        >
+        <button type="button" onClick={onNoShow} disabled={isUpdating} className={modalButtonClass('danger')}>
           {isUpdating ? 'Saving...' : 'Confirm no-show'}
         </button>
       )}
 
       {isAccepted && mode === 'complete' && (
-        <button
-          type="button"
-          onClick={onComplete}
-          disabled={isUpdating}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:opacity-50"
-        >
+        <button type="button" onClick={onComplete} disabled={isUpdating} className={modalButtonClass('primary')}>
           <CheckCircle2 className="size-4" aria-hidden />
           {isUpdating ? 'Saving...' : 'Confirm completion'}
         </button>
@@ -165,19 +149,14 @@ export function AppointmentModalFooter({
           disabled={isUpdating || !APPOINTMENT_RESULT_UPDATE_ENABLED}
           title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
           aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-          className="rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#F26F21]"
+          className={modalButtonClass('primary')}
         >
           Edit summary
         </button>
       )}
 
       {isCompleted && mode === 'editSummary' && (
-        <button
-          type="button"
-          onClick={onSaveSummary}
-          disabled={isUpdating}
-          className="rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:opacity-50"
-        >
+        <button type="button" onClick={onSaveSummary} disabled={isUpdating} className={modalButtonClass('primary')}>
           {isUpdating ? 'Saving...' : 'Save summary'}
         </button>
       )}

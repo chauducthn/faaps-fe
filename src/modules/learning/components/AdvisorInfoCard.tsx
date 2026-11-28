@@ -1,3 +1,5 @@
+// The advisor assigned to the student, with the two actions that start an advising session.
+
 import { Link } from 'react-router';
 import {
   CalendarDot as CalendarClock,
@@ -7,25 +9,35 @@ import {
   User as UserRound,
 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
+import {
+  studentCardFillClass,
+  studentEyebrowClass,
+  studentIconTileNeutralClass,
+  studentPrimaryButtonClass,
+  studentSecondaryButtonClass,
+} from '@/shared/components/learning/studentStyles';
 import type { AdvisorInfo } from '@/modules/advising/types/advising';
 
-const STATUS_STYLES: Record<AdvisorInfo['status'], { label: string; className: string }> = {
-  ACTIVE: { label: 'Active', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  INACTIVE: { label: 'Inactive', className: 'bg-gray-100 text-gray-700 ring-gray-200' },
-  ON_LEAVE: { label: 'On leave', className: 'bg-amber-50 text-amber-800 ring-amber-200' },
+const STATUS_STYLES: Record<AdvisorInfo['status'], { label: string; tone: StatusPillTone }> = {
+  ACTIVE: { label: 'Active', tone: 'success' },
+  INACTIVE: { label: 'Inactive', tone: 'neutral' },
+  ON_LEAVE: { label: 'On leave', tone: 'warning' },
 };
 
 export function AdvisorInfoCard({ advisor }: { advisor: AdvisorInfo | null | undefined }) {
   if (!advisor) {
     return (
-      <section className="flex h-full flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-5 shadow-2xs">
-        <h2 className="text-sm font-bold text-gray-900">Assigned Advisor</h2>
+      <section className={cn(studentCardFillClass, 'p-4')}>
+        <h2 className={studentEyebrowClass}>Assigned Advisor</h2>
         <div className="my-auto flex flex-col items-center gap-2 py-6 text-center">
-          <span className="flex size-10 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-            <UserRound className="size-5" />
+          <span className={cn(studentIconTileNeutralClass, 'size-10')}>
+            <UserRound className="size-5" aria-hidden />
           </span>
-          <p className="text-sm font-semibold text-gray-900">No advisor assigned yet</p>
-          <p className="text-xs text-gray-500">Your assigned advisor will appear here once configured.</p>
+          <p className="text-sm font-semibold text-ink-primary">No advisor assigned yet</p>
+          <p className="text-xs text-ink-muted">
+            Your assigned advisor will appear here once configured.
+          </p>
         </div>
       </section>
     );
@@ -34,54 +46,42 @@ export function AdvisorInfoCard({ advisor }: { advisor: AdvisorInfo | null | und
   const status = STATUS_STYLES[advisor.status] ?? STATUS_STYLES.INACTIVE;
 
   return (
-    <section className="flex h-full flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-5 shadow-2xs">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-gray-900">Assigned Advisor</h2>
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
-              status.className,
-            )}
-          >
-            {status.label}
-          </span>
-        </div>
+    <section className={cn(studentCardFillClass, 'p-4')}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={studentEyebrowClass}>Assigned Advisor</h2>
+        <StatusPill tone={status.tone}>{status.label}</StatusPill>
+      </div>
 
-        <div className="mt-4 flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-base font-bold text-[#C2410C] ring-1 ring-orange-200/80">
-            {advisor.fullName?.charAt(0).toUpperCase() ?? 'A'}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-gray-900">{advisor.fullName}</p>
-            <p className="truncate text-xs text-gray-500">{advisor.advisorCode}</p>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2 border-t border-gray-100 pt-3.5 text-xs text-gray-600">
-          <p className="flex items-center gap-2 truncate">
-            <Mail className="size-3.5 shrink-0 text-gray-400" />
-            <span className="truncate">{advisor.email}</span>
-          </p>
-          <p className="flex items-center gap-2">
-            <Phone className="size-3.5 shrink-0 text-gray-400" />
-            <span>{advisor.phone ?? 'No phone'}</span>
-          </p>
+      <div className="mt-3.5 flex items-center gap-3">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-ink ring-1 ring-inset ring-brand/20"
+        >
+          {advisor.fullName?.charAt(0).toUpperCase() ?? 'A'}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink-primary">{advisor.fullName}</p>
+          <p className="truncate font-mono text-xs text-ink-muted">{advisor.advisorCode}</p>
         </div>
       </div>
 
-      <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3.5">
-        <Link
-          to="/student/advising-requests"
-          className="inline-flex h-8.5 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F26F21] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#e05f14]"
-        >
-          <MessageSquareText className="size-3.5" /> Request
+      <div className="mt-3.5 space-y-2 border-t border-line-soft pt-3 text-xs text-ink-secondary">
+        <p className="flex items-center gap-2 truncate">
+          <Mail className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+          <span className="truncate">{advisor.email}</span>
+        </p>
+        <p className="flex items-center gap-2">
+          <Phone className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+          <span>{advisor.phone ?? 'No phone'}</span>
+        </p>
+      </div>
+
+      <div className="mt-3.5 flex gap-2 border-t border-line-soft pt-3">
+        <Link to="/student/advising-requests" className={cn(studentPrimaryButtonClass, 'flex-1')}>
+          <MessageSquareText className="size-4" aria-hidden /> Request
         </Link>
-        <Link
-          to="/student/appointments"
-          className="inline-flex h-8.5 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50"
-        >
-          <CalendarClock className="size-3.5" /> Book
+        <Link to="/student/appointments" className={cn(studentSecondaryButtonClass, 'flex-1')}>
+          <CalendarClock className="size-4" aria-hidden /> Book
         </Link>
       </div>
     </section>

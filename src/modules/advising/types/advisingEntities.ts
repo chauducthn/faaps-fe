@@ -63,6 +63,8 @@ export interface StudentProfile {
   majorGroupId?: string | null;
   majorGroupCode?: string | null;
   majorGroupName?: string | null;
+  /** True once the student finished the first-login setup (major + specialization). */
+  onboardingCompleted?: boolean;
 }
 
 /** Primary advisor assigned to the current student. */

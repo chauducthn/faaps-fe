@@ -10,9 +10,7 @@ import type { EffectiveCurriculumCourse } from './curriculum/curriculumBlockRule
 import { DRAFT_SEM, DRAFT_TAB_ID } from './curriculum/curriculumDraftHelpers';
 import { useCurriculumWorkspaceData } from './curriculum/useCurriculumWorkspaceData';
 import { useOpenProfile } from '@/shared/components/layout/portal/profileDrawerContext';
-
-const PROFILE_BUTTON_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover';
+import { studentPrimaryButtonClass, studentSegmentClass, studentSegmentListClass } from '@/shared/components/learning/studentStyles';
 
 export function StudentCurriculumCoursesCard({
   topRightSlot,
@@ -75,7 +73,7 @@ export function StudentCurriculumCoursesCard({
         isSaving={d.schedule.isSaving}
         topLeftSlot={
           !isLoading && !noCurriculum ? (
-            <div className="inline-flex h-[42px] items-center rounded-xl border border-gray-200/80 bg-white p-1 text-xs font-semibold shadow-2xs">
+            <div className={studentSegmentListClass} role="group" aria-label="Curriculum view">
               <button
                 type="button"
                 onClick={() => {
@@ -83,14 +81,17 @@ export function StudentCurriculumCoursesCard({
                   d.setActiveTabId(null);
                   if (rightPanelMode === 'pool') onSwitchRightPanel?.('info');
                 }}
-                className={`h-full rounded-lg px-3 transition-colors ${d.viewMode === 'curriculum' ? 'bg-gray-900 text-white shadow-2xs' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+                className={studentSegmentClass(d.viewMode === 'curriculum')}
               >
                 Curriculum
               </button>
               <button
                 type="button"
-                onClick={() => { d.setViewMode('journey'); d.setActiveTabId(null); }}
-                className={`h-full rounded-lg px-3 transition-colors ${d.viewMode === 'journey' ? 'bg-gray-900 text-white shadow-2xs' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+                onClick={() => {
+                  d.setViewMode('journey');
+                  d.setActiveTabId(null);
+                }}
+                className={studentSegmentClass(d.viewMode === 'journey')}
               >
                 My Journey
               </button>
@@ -99,14 +100,17 @@ export function StudentCurriculumCoursesCard({
         }
         topRightSlot={topRightSlot}
         validatePlacement={d.schedule.validatePlacement}
-        onSelectTab={(id) => { d.setSearch(''); d.setActiveTabId(id); }}
+        onSelectTab={(id) => {
+          d.setSearch('');
+          d.setActiveTabId(id);
+        }}
         onSetDragOverSem={setDragOverSem}
         onDropToTerm={handleDropToSemesterTab}
         onResetAll={d.schedule.resetAll}
       />
 
       <div className="grid min-h-0 flex-1 w-full gap-4 lg:grid-cols-12">
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-2xs lg:col-span-8 lg:h-full lg:min-h-0">
+        <section className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs lg:col-span-8 lg:h-full lg:min-h-0">
           <CurriculumCardHeader
             curriculumName={d.curriculum.data?.name}
             currentGpa={d.currentGpa}
@@ -131,31 +135,66 @@ export function StudentCurriculumCoursesCard({
 
           {isLoading ? (
             <div className="space-y-2 p-5" aria-label="Loading curriculum courses">
-              {Array.from({ length: 5 }).map((_, idx) => <div key={idx} className="h-11 w-full animate-pulse rounded-lg bg-gray-100" />)}
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="h-11 w-full animate-pulse rounded-md bg-line-soft" />
+              ))}
             </div>
           ) : noCurriculum ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-orange-50 text-[#F26F21]"><GraduationCap className="size-5" /></span>
-              <p className="text-sm font-bold text-gray-900">No curriculum assigned yet</p>
-              <button type="button" onClick={openProfile} className={PROFILE_BUTTON_CLASS}>Go to My Profile</button>
+              <span className="flex size-11 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+                <GraduationCap className="size-5" aria-hidden />
+              </span>
+              <p className="text-sm font-semibold tracking-tight text-ink-primary">No curriculum assigned yet</p>
+              <button type="button" onClick={openProfile} className={studentPrimaryButtonClass}>
+                Go to My Profile
+              </button>
             </div>
           ) : (
             <>
               {d.isSearching && (
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-gray-50/70 px-5 py-2 text-xs text-gray-600">
-                  <span>Found <strong className="text-gray-900">{d.visibleCourses.length}</strong> {d.visibleCourses.length === 1 ? 'course' : 'courses'} matching "{d.search.trim()}"</span>
-                  <button type="button" onClick={() => d.setSearch('')} className="font-semibold text-[#F26F21] hover:underline">Clear search</button>
+                <div className="flex shrink-0 items-center justify-between border-b border-line-soft bg-surface-page px-5 py-2 text-xs text-ink-muted">
+                  <span>
+                    Found <strong className="font-semibold tabular-nums text-ink-primary">{d.visibleCourses.length}</strong>{' '}
+                    {d.visibleCourses.length === 1 ? 'course' : 'courses'} matching "{d.search.trim()}"
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => d.setSearch('')}
+                    className="font-semibold text-brand-ink transition-colors hover:underline"
+                  >
+                    Clear search
+                  </button>
                 </div>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <CurriculumCourseTable
-                  courses={d.visibleCourses} sections={d.blockSections} activeSem={d.currentTab?.sem ?? 1}
-                  selectedKey={d.selectedCourse ? `${d.selectedCourse.semesterNumber}-${d.selectedCourse.code}-${d.selectedCourse.courseId}` : null}
-                  transcriptByCode={d.transcriptByCode} attemptHistoryByCode={d.attemptHistoryByCode} showSemester={d.isSearching}
-                  allowDrag={allowDrag} draggingCourse={draggingCourse} validatePlacement={d.schedule.validatePlacement}
-                  onSelect={(c) => { d.setSelectedCode(c.code); onSwitchRightPanel?.('info'); }}
-                  onDragStartCourse={setDraggingCourse} onDragEndCourse={() => { setDraggingCourse(null); setDragOverSem(null); }}
-                  onDropToBlock={(course, block) => { if (allowDrag && d.currentTab && d.currentTab.sem !== 0) d.schedule.scheduleCourse(course, d.currentTab.sem, block); setDraggingCourse(null); }}
+                  courses={d.visibleCourses}
+                  sections={d.blockSections}
+                  activeSem={d.currentTab?.sem ?? 1}
+                  selectedKey={
+                    d.selectedCourse
+                      ? `${d.selectedCourse.semesterNumber}-${d.selectedCourse.code}-${d.selectedCourse.courseId}`
+                      : null
+                  }
+                  transcriptByCode={d.transcriptByCode}
+                  attemptHistoryByCode={d.attemptHistoryByCode}
+                  showSemester={d.isSearching}
+                  allowDrag={allowDrag}
+                  draggingCourse={draggingCourse}
+                  validatePlacement={d.schedule.validatePlacement}
+                  onSelect={(c) => {
+                    d.setSelectedCode(c.code);
+                    onSwitchRightPanel?.('info');
+                  }}
+                  onDragStartCourse={setDraggingCourse}
+                  onDragEndCourse={() => {
+                    setDraggingCourse(null);
+                    setDragOverSem(null);
+                  }}
+                  onDropToBlock={(course, block) => {
+                    if (allowDrag && d.currentTab && d.currentTab.sem !== 0) d.schedule.scheduleCourse(course, d.currentTab.sem, block);
+                    setDraggingCourse(null);
+                  }}
                   onRemoveFromDraft={d.currentTab?.sem === DRAFT_SEM ? d.schedule.removeFromDraft : undefined}
                 />
               </div>
@@ -164,27 +203,52 @@ export function StudentCurriculumCoursesCard({
         </section>
 
         <div className="lg:col-span-4 lg:h-full lg:min-h-0">
-          {rightPanelMode === 'setup' && setupPanel ? setupPanel : rightPanelMode === 'pool' ? (
+          {rightPanelMode === 'setup' && setupPanel ? (
+            setupPanel
+          ) : rightPanelMode === 'pool' ? (
             <CurriculumCoursePoolPanel
-              allCourses={d.allCourses} poolCourseCodes={d.poolCourseCodes} transcriptByCode={d.transcriptByCode}
-              currentSem={d.effectiveCurrentSem} draftLabel={d.schedule.draftTab.label} isSaving={d.schedule.isSaving}
+              allCourses={d.allCourses}
+              poolCourseCodes={d.poolCourseCodes}
+              transcriptByCode={d.transcriptByCode}
+              currentSem={d.effectiveCurrentSem}
+              draftLabel={d.schedule.draftTab.label}
+              isSaving={d.schedule.isSaving}
               draggingCourse={draggingCourse}
-              onSelectInspect={(c) => { d.setSelectedCode(c.code); onSwitchRightPanel?.('info'); }}
-              onAddToDraft={(c) => { if (d.schedule.scheduleToTerm(c, DRAFT_SEM)) { d.setViewMode('journey'); d.setActiveTabId(DRAFT_TAB_ID); } }}
+              onSelectInspect={(c) => {
+                d.setSelectedCode(c.code);
+                onSwitchRightPanel?.('info');
+              }}
+              onAddToDraft={(c) => {
+                if (d.schedule.scheduleToTerm(c, DRAFT_SEM)) {
+                  d.setViewMode('journey');
+                  d.setActiveTabId(DRAFT_TAB_ID);
+                }
+              }}
               onDropToPool={(c) => {
                 d.schedule.moveToPool(c);
                 setDraggingCourse(null);
                 setDragOverSem(null);
               }}
-              onDragStartCourse={setDraggingCourse} onDragEndCourse={() => { setDraggingCourse(null); setDragOverSem(null); }}
+              onDragStartCourse={setDraggingCourse}
+              onDragEndCourse={() => {
+                setDraggingCourse(null);
+                setDragOverSem(null);
+              }}
             />
           ) : (
             <CurriculumCourseDetailPanel
-              selected={d.selectedCourse} termLabel={d.selectedTermLabel} detail={d.adaptedDetail}
+              selected={d.selectedCourse}
+              termLabel={d.selectedTermLabel}
+              detail={d.adaptedDetail}
               curriculumCodes={d.curriculumCodes}
-              transcriptRow={d.selectedCourse ? d.transcriptByCode.get(d.selectedCourse.code.trim().toUpperCase()) : undefined}
-              attemptHistory={d.selectedCourse ? d.attemptHistoryByCode.get(d.selectedCourse.code.trim().toUpperCase()) : undefined}
-              isLoading={d.detailQuery.isLoading || d.detailQuery.isFetching} onNavigate={handleNavigateCourse}
+              transcriptRow={
+                d.selectedCourse ? d.transcriptByCode.get(d.selectedCourse.code.trim().toUpperCase()) : undefined
+              }
+              attemptHistory={
+                d.selectedCourse ? d.attemptHistoryByCode.get(d.selectedCourse.code.trim().toUpperCase()) : undefined
+              }
+              isLoading={d.detailQuery.isLoading || d.detailQuery.isFetching}
+              onNavigate={handleNavigateCourse}
             />
           )}
         </div>

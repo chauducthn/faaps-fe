@@ -30,9 +30,9 @@ export default function CourseCard({ course, columnCount, onMove }: Props) {
         const ghost = document.createElement('div');
         ghost.textContent = `${course.code} · ${course.credits}cr`;
         ghost.style.cssText =
-          'position:fixed;top:-1000px;left:0;padding:8px 14px;border-radius:10px;' +
-          'background:#F26F21;color:#fff;font:700 12px Inter,sans-serif;' +
-          'box-shadow:0 8px 24px rgba(242,111,33,.5);white-space:nowrap;';
+          'position:fixed;top:-1000px;left:0;padding:8px 14px;border-radius:8px;' +
+          'background:var(--brand);color:var(--surface-page);font:600 12px Inter,sans-serif;' +
+          'box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap;';
         document.body.appendChild(ghost);
         event.dataTransfer.setDragImage(ghost, 60, 18);
         setTimeout(() => ghost.remove(), 0);
@@ -40,52 +40,59 @@ export default function CourseCard({ course, columnCount, onMove }: Props) {
       }}
       onDragEnd={() => setDragging(false)}
       className={cn(
-        'group relative cursor-grab rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-all duration-200',
-        'hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,24,40,0.12)] active:cursor-grabbing',
-        dragging && 'rotate-2 scale-[1.03] border-[#F26F21] opacity-70 shadow-[0_12px_28px_rgba(242,111,33,0.35)] ring-2 ring-[#F26F21]/40',
+        'group relative cursor-grab rounded-lg border bg-white p-3 transition-colors active:cursor-grabbing',
+        dragging && 'scale-[1.02] border-brand opacity-70 ring-2 ring-brand/30',
         !dragging &&
           (course.invalid
-            ? 'border-red-400 bg-red-50/50 ring-1 ring-red-200 hover:border-red-500'
-            : 'border-slate-200 hover:border-orange-300'),
+            ? 'border-red-300 bg-red-50/50 ring-1 ring-red-200 hover:border-red-400'
+            : 'border-line hover:border-brand/40'),
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="rounded-md bg-gray-900 px-1.5 py-0.5 font-mono text-[12px] font-bold tracking-tight text-white">
+        <span className="rounded-md bg-ink-primary px-1.5 py-0.5 font-mono text-[12px] font-semibold tracking-tight text-surface-page">
           {course.code}
         </span>
-        <span className="rounded-md bg-orange-50 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-[#9a3412] ring-1 ring-orange-200">
+        <span className="rounded-sm bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-brand-ink ring-1 ring-inset ring-brand/20">
           {course.credits} cr
         </span>
       </div>
 
-      <h4 className="mt-2 truncate text-[13px] font-bold text-gray-900" title={course.name}>
+      <h4 className="mt-2 truncate text-[13px] font-semibold tracking-tight text-ink-primary" title={course.name}>
         {course.name}
       </h4>
 
       {course.prerequisites.length > 0 ? (
-        <p className={cn('mt-1.5 flex items-center gap-1 text-[10px] font-medium', course.invalid ? 'text-red-700' : 'text-gray-500')}>
-          <ShieldAlert className={cn('size-3 shrink-0', course.invalid ? 'text-red-500' : 'fill-amber-400 text-amber-400')} />
+        <p
+          className={cn(
+            'mt-1.5 flex items-center gap-1 text-[10px] font-medium',
+            course.invalid ? 'text-red-700' : 'text-ink-muted',
+          )}
+        >
+          <ShieldAlert
+            className={cn('size-3 shrink-0', course.invalid ? 'text-red-500' : 'text-amber-500')}
+            aria-hidden
+          />
           <span className="truncate" title={course.prerequisites.map((p) => p.code).join(', ')}>
             Requires {course.prerequisites.map((p) => p.code).join(', ')}
           </span>
         </p>
       ) : (
-        <p className="mt-1.5 text-[10px] font-medium text-gray-400">No prerequisites</p>
+        <p className="mt-1.5 text-[10px] font-medium text-ink-subtle">No prerequisites</p>
       )}
 
       {course.invalid && (
-        <p className="mt-1.5 rounded-lg bg-red-100 px-2 py-1 text-[10px] font-bold leading-relaxed text-red-800">
+        <p className="mt-1.5 rounded-md bg-red-100 px-2 py-1 text-[10px] font-semibold leading-relaxed text-red-800">
           Prerequisite must be in an earlier semester
         </p>
       )}
 
-      <label className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-gray-400">
+      <label className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-ink-subtle">
         <span className="sr-only">Move {course.code} to semester</span>
         <select
           value={course.semesterNumber}
           onChange={(e) => onMove(course.courseId, Number(e.target.value))}
           aria-label={`Move ${course.code} to semester`}
-          className="h-7 max-w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-1.5 text-[11px] font-bold text-gray-600 outline-none transition-colors hover:border-orange-300 focus:border-[#F26F21]"
+          className="h-7 max-w-full cursor-pointer rounded-md border border-line bg-white px-1.5 text-[11px] font-medium text-ink-secondary outline-none transition-colors hover:border-brand/40 focus:border-brand focus:ring-2 focus:ring-brand/15"
         >
           {targets.map((n) => (
             <option key={n} value={n}>

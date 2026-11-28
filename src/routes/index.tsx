@@ -37,7 +37,6 @@ const StudentBookAppointment = lazy(() => import('../modules/learning/pages/Book
 const StudentPortal = lazy(() => import('../modules/learning/pages/StudentPortal'));
 const StudentAdvisingRequests = lazy(() => import('../modules/learning/pages/AdvisingRequests'));
 const StudentAiChat = lazy(() => import('../modules/learning/pages/AiChat'));
-const StudentAiRoadmap = lazy(() => import('../modules/learning/pages/AiRoadmap'));
 const StudentTranscript = lazy(() => import('../modules/learning/pages/StudentTranscript'));
 const StudentCurriculum = lazy(() => import('../modules/learning/pages/StudentCurriculum'));
 const StudentCurriculumGoals = lazy(() => import('../modules/learning/pages/StudentCurriculumGoals'));
@@ -50,6 +49,7 @@ const AdvisorStudyPlans = lazy(() => import('../modules/advising/pages/AdvisorSt
 const AdvisorAcademicLookup = lazy(() => import('../modules/advising/pages/AdvisorAcademicLookup'));
 const AdvisorReports = lazy(() => import('../modules/advising/pages/AdvisorReports'));
 const AdvisorNotifications = lazy(() => import('../modules/advising/pages/AdvisorNotifications'));
+const AdvisorOutreach = lazy(() => import('../modules/advising/pages/AdvisorOutreach'));
 
 /** Wraps every lazy route in Suspense with a skeleton so loading a chunk never flashes a blank screen. */
 const suspense = (element: React.ReactNode) => (
@@ -114,7 +114,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/student', element: suspense(<StudentPortal />) },
               { path: '/student/ai-chat', element: suspense(<StudentAiChat />) },
-              { path: '/student/ai-roadmap', element: suspense(<StudentAiRoadmap />) },
+              { path: '/student/ai-roadmap', element: <Navigate to="/student/study-journey" replace /> },
               { path: '/student/advising-requests', element: suspense(<StudentAdvisingRequests />) },
               { path: '/student/appointments', element: suspense(<StudentBookAppointment />) },
               { path: '/student/profile', element: <Navigate to="/student" replace state={OPEN_PROFILE_STATE} /> },
@@ -144,6 +144,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/advisor', element: suspense(<AdvisorPortal />) },
           { path: '/advisor/advising-requests', element: suspense(<AdvisorAdvisingRequests />) },
+          { path: '/advisor/outreach', element: suspense(<AdvisorOutreach />) },
           { path: '/advisor/appointments', element: suspense(<AdvisorAppointments />) },
           // My Students was retired with the shared multi-advisor queue.
           { path: '/advisor/students', element: <Navigate to="/advisor/advising-requests" replace /> },

@@ -92,7 +92,7 @@ export default function AdvisorAppointments() {
         onToggleView={() => setView(view === 'calendar' ? 'list' : 'calendar')}
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <AdvisorAppointmentsToolbar
           view={view}
           onViewChange={setView}
@@ -112,7 +112,7 @@ export default function AdvisorAppointments() {
           <div className="mt-4">
             {showAvailability && <AvailabilityEditor initialSlots={availabilityQuery.data} />}
             {appointmentsQuery.isError ? (
-              <div className="mt-4 flex items-center justify-between rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="mt-4 flex items-center justify-between rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 Could not load your appointments.
                 <button type="button" onClick={() => appointmentsQuery.refetch()} className="font-semibold hover:underline">
                   Retry
@@ -127,7 +127,7 @@ export default function AdvisorAppointments() {
                   onSelect={setSelected}
                 />
                 {pendingCount > 0 && (
-                  <p className="mt-3 rounded-xl border border-dashed border-[#F26F21]/30 bg-[#fff7f0] px-3 py-2 text-xs text-[#9a4a12]">
+                  <p className="mt-3 rounded-md border border-dashed border-brand/30 bg-brand-soft/50 px-3 py-2 text-xs text-brand-ink">
                     {pendingCount} yêu cầu đang chờ trong tuần này — bấm vào từng ô để Accept / Reject.
                   </p>
                 )}
@@ -137,7 +137,7 @@ export default function AdvisorAppointments() {
         ) : (
           <div className="mt-4">
             {allQuery.isError ? (
-              <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 Could not load appointments.{' '}
                 <button type="button" onClick={() => allQuery.refetch()} className="font-semibold hover:underline">
                   Retry

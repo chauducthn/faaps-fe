@@ -75,7 +75,13 @@ export function buildDraftCourses(
     if (p?.planMode === 'EXCLUDED') continue;
     if (p && p.semesterNumber === DRAFT_SEM) {
       result.push({ ...c, semesterNumber: DRAFT_SEM, placement: p });
-    } else if (c.defaultSemesterNumber === currentSem && status === 'NOT_TAKEN' && !hasUnpassedPrereq(upper)) {
+      continue;
+    }
+    // A course the student already scheduled into a real semester stays there. Without
+    // this it would be auto-added back to the Draft (because its default semester is
+    // the current one) and would then be hidden from the semester it was moved to.
+    if (c.placement && c.placement.semesterNumber !== DRAFT_SEM) continue;
+    if (c.defaultSemesterNumber === currentSem && status === 'NOT_TAKEN' && !hasUnpassedPrereq(upper)) {
       result.push({ ...c, semesterNumber: DRAFT_SEM });
     }
   }

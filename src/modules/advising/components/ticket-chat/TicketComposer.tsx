@@ -4,8 +4,11 @@ import { CheckCircle, PaperPlaneTilt, Prohibit } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { MAX_TICKET_MESSAGE, type TicketDecision } from '../../hooks/useAdvisorTicket';
 import { TEXTAREA_CLASS } from './TicketDecisionPanel';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { studentEyebrowClass, studentPrimaryButtonClass } from '@/shared/components/learning/studentStyles';
 
-const TOGGLE = 'inline-flex h-11 items-center gap-1.5 rounded-xl border px-5 text-sm font-extrabold shadow-sm transition-colors';
+const TOGGLE =
+  'inline-flex h-9 items-center gap-1.5 rounded-md border px-4 text-sm font-semibold transition-colors';
 
 interface TicketComposerProps {
   isMine: boolean;
@@ -24,20 +27,17 @@ export function TicketComposer(props: TicketComposerProps) {
   return (
     <>
       {!isMine && (
-        <div className="border-t border-slate-200 bg-white px-5 pt-5 sm:px-6">
-          <p
-            className={cn(
-              'flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900',
-              'ring-1 ring-inset ring-amber-200',
-            )}
-          >
-            <CheckCircle className="size-4 shrink-0" aria-hidden />
-            {advisorName ?? 'Another advisor'} is handling this request — you can reply here too.
-          </p>
+        <div className="border-t border-line bg-white px-5 pt-5 sm:px-6">
+          <InlineAlert tone="warning" role="status">
+            <span className="flex items-center gap-2">
+              <CheckCircle className="size-4 shrink-0" aria-hidden />
+              {advisorName ?? 'Another advisor'} is handling this request — you can reply here too.
+            </span>
+          </InlineAlert>
         </div>
       )}
-      <div className="border-t border-slate-200 bg-white p-5 sm:px-6">
-        <label htmlFor="advisor-reply" className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+      <div className="border-t border-line bg-white p-5 sm:px-6">
+        <label htmlFor="advisor-reply" className={studentEyebrowClass}>
           Reply to student
         </label>
         <textarea
@@ -77,8 +77,8 @@ export function TicketComposer(props: TicketComposerProps) {
               className={cn(
                 TOGGLE,
                 decision === 'resolve'
-                  ? 'border-green-500 bg-green-500 text-white hover:bg-green-600'
-                  : 'border-green-300 bg-white text-green-600 hover:border-green-400 hover:bg-green-50',
+                  ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'border-emerald-300 bg-white text-emerald-700 hover:border-emerald-400 hover:bg-emerald-50',
               )}
             >
               <CheckCircle className="size-4" aria-hidden /> Resolve Request
@@ -88,10 +88,7 @@ export function TicketComposer(props: TicketComposerProps) {
             type="button"
             onClick={onSend}
             disabled={sending || !value.trim()}
-            className={cn(
-              'inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#F26F21] px-6 text-sm font-extrabold text-white shadow-sm',
-              'transition-colors hover:bg-[#d95f14] disabled:cursor-not-allowed disabled:opacity-50',
-            )}
+            className={studentPrimaryButtonClass}
           >
             <PaperPlaneTilt className="size-4" aria-hidden />
             {sending ? 'Sending…' : 'Send'}

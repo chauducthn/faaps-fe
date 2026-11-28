@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BookOpen, Plus } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { BlockSection, PlannedCourseRow } from './curriculumBlockPlanner';
 import type { EffectiveCurriculumCourse, EligibilityResult, RegularBlockMeta } from './curriculumBlockRules';
@@ -69,19 +70,20 @@ export function CurriculumBlockSection({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`flex w-full items-center justify-between gap-2 rounded-xl border border-dashed px-4 py-2.5 text-left text-xs font-semibold transition-all duration-200 ease-out ${
+          className={cn(
+            'flex w-full items-center justify-between gap-2 rounded-lg border border-dashed px-4 py-2.5 text-left text-xs font-medium transition-colors',
             canDrop
-              ? 'border-orange-300 bg-orange-50/30 py-3.5 text-[#C2410C]'
+              ? 'border-brand/40 bg-brand-soft/50 py-3.5 text-brand-ink'
               : draggingCourse && eligibility && !eligibility.eligible
-                ? 'border-gray-200 bg-gray-50/30 text-gray-400 opacity-60'
-                : 'border-gray-200 bg-gray-50/40 text-gray-500 hover:border-orange-300 hover:bg-orange-50/30 hover:text-[#C2410C]'
-          }`}
+                ? 'border-line bg-surface-page text-ink-subtle opacity-60'
+                : 'border-line bg-surface-page text-ink-muted hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand-ink',
+          )}
         >
           <span className="inline-flex items-center gap-1.5">
-            <Plus className="size-3.5" />
+            <Plus className="size-3.5" aria-hidden />
             {canDrop ? `Drag here to expand · ${sec.title}` : `Show ${sec.title}`}
           </span>
-          <span className="text-[11px] font-medium text-gray-400">
+          <span className="text-[11px] font-medium text-ink-subtle">
             {draggingCourse && eligibility && !eligibility.eligible ? eligibility.reason : sec.subtitle}
           </span>
         </button>
@@ -99,34 +101,37 @@ export function CurriculumBlockSection({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`rounded-2xl border transition-all duration-200 ease-out ${
+      className={cn(
+        'rounded-lg border transition-colors',
         isOver && canDrop
-          ? 'scale-[1.015] border-[#F26F21] bg-orange-50/50 p-5 shadow-md ring-2 ring-[#F26F21]/35'
+          ? 'border-brand bg-brand-soft/50 p-5 ring-2 ring-brand/30'
           : canDrop
-            ? 'border-dashed border-orange-300 bg-orange-50/20 p-4'
-            : 'border-gray-200/80 bg-gray-50/40 p-4'
-      }`}
+            ? 'border-dashed border-brand/30 bg-brand-soft/20 p-4'
+            : 'border-line bg-surface-page p-4',
+      )}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <BookOpen className="size-4 text-[#F26F21]" />
-          <span className="text-xs font-bold text-gray-900">{sec.title}</span>
-          <span className="text-[11px] font-medium text-gray-500">· {sec.subtitle}</span>
+          <BookOpen className="size-4 text-brand" aria-hidden />
+          <span className="text-xs font-semibold tracking-tight text-ink-primary">{sec.title}</span>
+          <span className="text-[11px] font-medium text-ink-muted">· {sec.subtitle}</span>
         </div>
         {draggingCourse && eligibility && !eligibility.eligible ? (
           <span className="text-[11px] font-medium text-amber-700">{eligibility.reason}</span>
         ) : visible.length > 0 ? (
           <div className="flex items-center gap-2">
-            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-200">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line-soft">
+              <div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${pct}%` }} />
             </div>
-            <span className="font-mono text-[11px] font-semibold text-gray-600">{passed}/{visible.length} passed</span>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-ink-secondary">
+              {passed}/{visible.length} passed
+            </span>
           </div>
         ) : (
           <button
             type="button"
             onClick={() => onToggleEmpty(sec.id)}
-            className="text-[11px] font-semibold text-gray-400 hover:text-gray-700"
+            className="text-[11px] font-semibold text-ink-subtle transition-colors hover:text-ink-secondary"
           >
             Hide
           </button>
@@ -137,28 +142,26 @@ export function CurriculumBlockSection({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {visible.map(renderCard)}
           {isOver && canDrop && !isDraggingSameBlock && draggingCourse && (
-            <div className="flex min-h-[108px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#F26F21] bg-orange-50/70 px-4 text-center transition-all duration-200">
-              <span className="font-mono text-xs font-bold text-[#C2410C]">Drop {draggingCourse.code} here</span>
-              <span className="mt-0.5 text-[11px] font-medium text-[#C2410C]/80">
-                {sec.title}
-              </span>
+            <div className="flex min-h-[108px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft px-4 text-center">
+              <span className="font-mono text-xs font-semibold text-brand-ink">Drop {draggingCourse.code} here</span>
+              <span className="mt-0.5 text-[11px] font-medium text-brand-ink/80">{sec.title}</span>
             </div>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {isOver && canDrop && draggingCourse ? (
-            <div className="flex h-24 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#F26F21] bg-orange-50/80 px-4 text-center sm:col-span-2">
-              <span className="font-mono text-xs font-bold text-[#C2410C]">
+            <div className="flex h-24 flex-col items-center justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft px-4 text-center sm:col-span-2">
+              <span className="font-mono text-xs font-semibold text-brand-ink">
                 Drop {draggingCourse.code} into {sec.blockMeta?.shortName}
               </span>
-              <span className="mt-0.5 text-[11px] font-medium text-[#C2410C]/80">{sec.emptyHint}</span>
+              <span className="mt-0.5 text-[11px] font-medium text-brand-ink/80">{sec.emptyHint}</span>
             </div>
           ) : (
             Array.from({ length: Math.min(2, sec.maxSlots) }).map((_, i) => (
               <div
                 key={i}
-                className="flex h-20 items-center justify-center rounded-xl border border-dashed border-gray-200 bg-white/60 px-4 text-center text-xs text-gray-400"
+                className="flex h-20 items-center justify-center rounded-lg border border-dashed border-line bg-white/60 px-4 text-center text-xs text-ink-subtle"
               >
                 Slot {i + 1} · {sec.emptyHint}
               </div>

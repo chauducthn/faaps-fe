@@ -8,6 +8,8 @@ import type {
   AiMessageFeedbackDto,
   CreateAiConversationDto,
   GenerateRoadmapDto,
+  RoadmapVersionKind,
+  SaveCustomRoadmapDto,
   SendAiMessageDto,
 } from '../../types/ai-student';
 
@@ -85,6 +87,54 @@ export const useGenerateRoadmap = () => {
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'Unable to generate a study roadmap.'));
+    },
+  });
+};
+
+/** Rebuilds the system plan, then asks the AI to improve it. Invalidates every roadmap query. */
+export const useGenerateAiRoadmap = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: GenerateRoadmapDto = {}) => aiStudentService.generateAiRoadmap(body),
+    onSuccess: () => {
+      toast.success('The AI version of your roadmap is ready');
+      queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'The AI could not improve your roadmap. Try again.'));
+    },
+  });
+};
+
+/** Saves the student's own arrangement; it becomes the version they follow. */
+export const useSaveCustomRoadmap = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: SaveCustomRoadmapDto) => aiStudentService.saveCustomRoadmap(body),
+    onSuccess: () => {
+      toast.success('Your custom roadmap is saved and in use');
+      queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Unable to save your custom roadmap.'));
+    },
+  });
+};
+
+/** Makes a version the one the student follows. */
+export const useSelectRoadmapVersion = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (kind: RoadmapVersionKind) => aiStudentService.selectRoadmapVersion(kind),
+    onSuccess: (versions) => {
+      queryClient.setQueryData(AI_STUDENT_QUERY_KEYS.roadmapVersions, versions);
+      queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Unable to switch the roadmap version.'));
     },
   });
 };

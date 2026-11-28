@@ -123,7 +123,7 @@ export function DateSelector({ value, onChange, days = 28, advisorId }: DateSele
   };
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-line bg-white p-4 shadow-2xs">
       <DateSelectorHeader
         monthLabel={monthLabel}
         value={value}

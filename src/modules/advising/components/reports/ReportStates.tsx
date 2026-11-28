@@ -9,7 +9,7 @@ import { ChartBar as BarChart3, Warning as TriangleAlert } from '@phosphor-icons
 /** Skeleton giu dung chieu cao cua bieu do (300px) de layout khong nhay khi data ve. */
 export function ChartSkeleton() {
   return (
-    <div className="h-[300px] w-full animate-pulse rounded-xl bg-slate-50" aria-hidden />
+    <div className="h-[300px] w-full animate-pulse rounded-lg bg-surface-page" aria-hidden />
   );
 }
 
@@ -17,15 +17,15 @@ export function ChartSkeleton() {
 export function ChartError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex h-[300px] flex-col items-center justify-center gap-3 px-6 text-center">
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+      <span className="flex size-12 items-center justify-center rounded-lg bg-red-50 text-red-600">
         <TriangleAlert className="size-6" aria-hidden />
       </span>
-      <p className="text-sm font-bold text-slate-900">Could not load this chart</p>
-      <p className="max-w-xs text-xs leading-relaxed text-slate-500">{message}</p>
+      <p className="text-sm font-semibold text-ink-primary">Could not load this chart</p>
+      <p className="max-w-xs text-xs leading-relaxed text-ink-muted">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-1 inline-flex h-10 cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-[#F26F21]/40 hover:text-[#F26F21]"
+        className="mt-1 inline-flex h-9 cursor-pointer items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand"
       >
         Retry
       </button>
@@ -37,11 +37,11 @@ export function ChartError({ message, onRetry }: { message: string; onRetry: () 
 export function ChartEmpty({ message }: { message: string }) {
   return (
     <div className="flex h-[300px] flex-col items-center justify-center gap-2 px-6 text-center">
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+      <span className="flex size-12 items-center justify-center rounded-lg bg-surface-page text-ink-subtle">
         <BarChart3 className="size-6" aria-hidden />
       </span>
-      <p className="text-sm font-bold text-slate-900">No data to show</p>
-      <p className="max-w-xs text-xs leading-relaxed text-slate-500">{message}</p>
+      <p className="text-sm font-semibold text-ink-primary">No data to show</p>
+      <p className="max-w-xs text-xs leading-relaxed text-ink-muted">{message}</p>
     </div>
   );
 }

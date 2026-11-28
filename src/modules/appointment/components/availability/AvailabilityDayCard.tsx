@@ -13,7 +13,8 @@ import {
 } from './availabilityUtils';
 
 const INPUT_CLASS =
-  'h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-sm focus:border-[#F26F21] focus:outline-none focus:ring-2 focus:ring-[#F26F21]/30';
+  'h-10 rounded-md border border-line bg-white px-3 text-sm font-medium text-ink-primary outline-none transition-colors ' +
+  'hover:border-ink-subtle/50 focus:border-brand focus:ring-2 focus:ring-brand/15';
 
 interface AvailabilityDayCardProps {
   day: WeekdayOption;
@@ -45,8 +46,8 @@ export function AvailabilityDayCard({
   return (
     <div
       className={cn(
-        'rounded-2xl border p-4 transition-colors sm:p-5',
-        isOn ? 'border-slate-200 bg-white shadow-sm' : 'border-slate-200 bg-slate-50/70',
+        'rounded-lg border p-4 transition-colors sm:p-5',
+        isOn ? 'border-line bg-white shadow-2xs' : 'border-line bg-surface-page',
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -57,29 +58,29 @@ export function AvailabilityDayCard({
           aria-label={`${day.full} availability`}
           onClick={() => onToggle(day.value)}
           className={cn(
-            'relative h-7 w-12 shrink-0 rounded-full transition-colors',
-            isOn ? 'bg-[#F26F21]' : 'bg-slate-300',
+            'relative h-6 w-11 shrink-0 rounded-full transition-colors',
+            isOn ? 'bg-brand' : 'bg-line',
           )}
         >
           <span
             aria-hidden
             className={cn(
-              'absolute top-0.5 size-6 rounded-full bg-white shadow transition-all',
+              'absolute top-0.5 size-5 rounded-full bg-white shadow transition-all',
               isOn ? 'left-[22px]' : 'left-0.5',
             )}
           />
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-extrabold text-slate-900">
+          <p className="text-[15px] font-semibold tracking-tight text-ink-primary">
             {day.full}
             {isWeekend && (
-              <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">
+              <span className="ml-2 inline-flex items-center rounded-sm bg-surface-page px-2 py-0.5 text-xs font-medium text-ink-muted ring-1 ring-inset ring-line">
                 Weekend
               </span>
             )}
           </p>
-          <p className="mt-0.5 text-sm font-medium text-slate-600">
+          <p className="mt-0.5 text-sm font-medium text-ink-muted">
             {isOn
               ? slots.length === 0
                 ? 'On — add your first slot below'
@@ -93,7 +94,7 @@ export function AvailabilityDayCard({
             type="button"
             onClick={() => onCopyToWeekdays(day.value)}
             title={`Copy ${day.short} slots to Mon–Fri`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-600 shadow-sm transition-colors hover:border-[#F26F21]/40 hover:text-[#F26F21]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand"
           >
             <Copy className="size-4" aria-hidden />
             <span className="hidden sm:inline">Copy to weekdays</span>
@@ -108,14 +109,14 @@ export function AvailabilityDayCard({
               {slots.map((s) => (
                 <li
                   key={`${s.startTime}-${s.endTime}`}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-50 px-3.5 text-sm font-bold tabular-nums text-orange-950 ring-1 ring-inset ring-orange-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-md bg-brand-soft px-3.5 text-sm font-semibold tabular-nums text-brand-ink ring-1 ring-inset ring-brand/20"
                 >
                   {s.startTime} – {s.endTime}
                   <button
                     type="button"
                     onClick={() => onRemoveSlot(day.value, s.startTime)}
                     aria-label={`Remove ${s.startTime} to ${s.endTime} on ${day.full}`}
-                    className="flex size-7 items-center justify-center rounded-lg text-orange-700 transition-colors hover:bg-orange-100 hover:text-red-700"
+                    className="flex size-7 items-center justify-center rounded-md text-brand-ink/70 transition-colors hover:bg-brand/10 hover:text-red-700"
                   >
                     <Trash2 className="size-4" aria-hidden />
                   </button>
@@ -156,7 +157,7 @@ export function AvailabilityDayCard({
             <button
               type="button"
               onClick={() => onAddSlot(day.value)}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#F26F21] px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95f14]"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
             >
               <Plus className="size-4" aria-hidden />
               Add slot

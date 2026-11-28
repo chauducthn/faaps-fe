@@ -3,6 +3,7 @@
 import { CaretLeft as ChevronLeft, CaretRight as ChevronRight } from '@phosphor-icons/react';
 import { formatColumnDay } from '../../../../shared/lib/appointmentDate';
 import { relativeLabel } from './dateSelectorUtils';
+import { studentEyebrowClass, studentTagClass } from '@/shared/components/learning/studentStyles';
 
 interface DateSelectorSummaryProps {
   selected: Date;
@@ -24,22 +25,26 @@ export function DateSelectorSummary({
   onNextDay,
 }: DateSelectorSummaryProps) {
   return (
-    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e5e7eb] pt-3">
+    <div className="mt-3 flex items-center justify-between gap-2 border-t border-line-soft pt-3">
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+        <p className={studentEyebrowClass}>
           {relativeLabel(selected, today)}
           {selectedCount != null && selectedCount > 0 && (
-            <span className="ml-1.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">
+            <span
+              className={`${studentTagClass} ml-1.5 bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15`}
+            >
               {selectedCount} free
             </span>
           )}
           {selectedCount === 0 && (
-            <span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-[#98a2b3]">
+            <span
+              className={`${studentTagClass} ml-1.5 bg-surface-page text-ink-muted ring-1 ring-inset ring-line`}
+            >
               Fully booked
             </span>
           )}
         </p>
-        <p className="truncate text-[13px] font-bold text-[#151c27]">{formatColumnDay(selected)}</p>
+        <p className="truncate text-[13px] font-semibold text-ink-primary">{formatColumnDay(selected)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <button
@@ -47,18 +52,18 @@ export function DateSelectorSummary({
           onClick={onPrevDay}
           disabled={!canPrevDay}
           aria-label="Previous day"
-          className="flex size-7 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#555f6f] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-7 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-30"
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4" aria-hidden />
         </button>
         <button
           type="button"
           onClick={onNextDay}
           disabled={!canNextDay}
           aria-label="Next day"
-          className="flex size-7 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#555f6f] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-7 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-30"
         >
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-4" aria-hidden />
         </button>
       </div>
     </div>

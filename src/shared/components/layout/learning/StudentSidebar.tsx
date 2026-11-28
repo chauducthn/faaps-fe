@@ -7,7 +7,6 @@ import {
   SquaresFour as LayoutDashboard,
   ListChecks,
   ChatCircleText as MessageSquareText,
-  Path as Route,
   Target,
 } from '@phosphor-icons/react';
 import {
@@ -46,13 +45,7 @@ export const STUDENT_NAV_SECTIONS: PortalNavSection[] = [
         label: 'Study Journey',
         to: '/student/study-journey',
         icon: Target,
-        description: 'Set your expected graduation semester, career orientation, and target GPA.',
-      },
-      {
-        label: 'AI Study Roadmap',
-        to: '/student/ai-roadmap',
-        icon: Route,
-        description: 'Generate a personalized semester-by-semester study roadmap with AI.',
+        description: 'Set your goals, then follow the system roadmap, let AI improve it, or arrange your own.',
       },
       {
         label: 'Learning Tasks',

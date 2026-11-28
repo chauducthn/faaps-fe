@@ -4,9 +4,11 @@ import { CheckCircle, Eye, Hand, SpinnerGap } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { AdvisingRequest } from '../types/advising';
 
-const BUTTON = 'inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl text-sm font-bold shadow-sm transition-colors';
-const PRIMARY = 'bg-[var(--brand)] px-5 text-white hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-50';
-const SECONDARY = 'border border-[var(--line)] bg-white px-4 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)]';
+const BUTTON =
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md text-sm font-semibold transition-colors';
+const PRIMARY =
+  'bg-brand px-4 text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50';
+const SECONDARY = 'border border-line bg-white px-4 text-ink-secondary hover:bg-surface-hover';
 
 interface RequestRowActionsProps {
   request: AdvisingRequest;

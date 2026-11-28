@@ -49,6 +49,8 @@ export interface AdminStatTileProps {
   active?: boolean;
   onClick?: () => void;
   isLoading?: boolean;
+  /** Extra content below the value, such as a progress bar. */
+  footer?: ReactNode;
   className?: string;
 }
 
@@ -62,6 +64,7 @@ export function AdminStatTile({
   active = false,
   onClick,
   isLoading = false,
+  footer,
   className,
 }: AdminStatTileProps) {
   const resolved = resolveStatTone(tone);
@@ -70,7 +73,7 @@ export function AdminStatTile({
     <div
       onClick={onClick}
       className={cn(
-        'group flex min-w-0 items-center gap-3 rounded-lg border bg-white px-3.5 py-3 text-left transition-colors',
+        'group flex min-w-0 flex-wrap items-center gap-3 rounded-lg border bg-white px-3.5 py-3 text-left transition-colors',
         onClick && 'cursor-pointer',
         active
           ? 'border-brand/60 bg-brand-soft/40 ring-1 ring-brand/20'
@@ -101,6 +104,7 @@ export function AdminStatTile({
           </div>
         )}
       </div>
+      {footer && <div className="w-full basis-full">{footer}</div>}
     </div>
   );
 }

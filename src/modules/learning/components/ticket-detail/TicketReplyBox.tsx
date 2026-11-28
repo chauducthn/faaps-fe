@@ -1,6 +1,12 @@
 // Reply box of an in-progress ticket, with the way to cancel the request.
 
 import { cn } from '@/shared/lib/utils';
+import {
+  studentDangerButtonClass,
+  studentLabelClass,
+  studentPrimaryButtonClass,
+  studentTextareaClass,
+} from '@/shared/components/learning/studentStyles';
 
 interface TicketReplyBoxProps {
   value: string;
@@ -13,8 +19,8 @@ interface TicketReplyBoxProps {
 
 export function TicketReplyBox({ value, error, sending, onChange, onSend, onCancelRequest }: TicketReplyBoxProps) {
   return (
-    <div className="space-y-2 border-t border-[#f1f5f9] p-5">
-      <label htmlFor="advising-reply" className="text-[11px] font-bold uppercase tracking-wide text-[#555f6f]">
+    <div className="space-y-2 border-t border-line px-6 py-4">
+      <label htmlFor="advising-reply" className={studentLabelClass}>
         Send a message to the advisor
       </label>
       <textarea
@@ -25,25 +31,14 @@ export function TicketReplyBox({ value, error, sending, onChange, onSend, onCanc
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
         placeholder="Write the details you need help with..."
-        className={cn(
-          'w-full resize-none rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm outline-none',
-          'focus:border-[#F26F21] aria-[invalid=true]:border-red-400',
-        )}
+        className={studentTextareaClass(!!error)}
       />
       {error && <p className="text-[12px] text-red-600">{error}</p>}
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={onCancelRequest} className="text-[13px] font-semibold text-red-700 underline">
+        <button type="button" onClick={onCancelRequest} className={cn(studentDangerButtonClass, 'h-8 bg-transparent text-red-600 hover:bg-red-50')}>
           Cancel this request
         </button>
-        <button
-          type="button"
-          onClick={onSend}
-          disabled={sending}
-          className={cn(
-            'inline-flex items-center rounded-lg bg-[#F26F21] px-4 py-2 text-[13px] font-bold text-white',
-            'hover:bg-[#e05f14] disabled:cursor-not-allowed disabled:opacity-60',
-          )}
-        >
+        <button type="button" onClick={onSend} disabled={sending} className={studentPrimaryButtonClass}>
           {sending ? 'Sending...' : 'Send message'}
         </button>
       </div>

@@ -3,7 +3,13 @@
 // BE: AdvisorReportController — /api/advisor/reports/{overview,gpa-trend,status-distribution}
 
 import { apiClient } from '../../../shared/lib/apiClient';
-import type { AdvisorReportOverview, GpaTrendReport, StatusDistribution } from '../types/reports';
+import type {
+  AdvisorReportOverview,
+  AdvisorSemesterReport,
+  GpaTrendReport,
+  SemesterActivity,
+  StatusDistribution,
+} from '../types/reports';
 
 const base = '/advisor/reports';
 
@@ -33,5 +39,19 @@ export const advisorReportService = {
       throw new Error('Invalid status distribution payload: expected an object of { status: count }.');
     }
     return data;
+  },
+
+  /** Advising activity in one semester; the current one when `semesterId` is empty. */
+  getSemesterReport: async (semesterId?: string): Promise<AdvisorSemesterReport> => {
+    const { data } = await apiClient.get<AdvisorSemesterReport>(`${base}/semester`, {
+      params: semesterId ? { semesterId } : undefined,
+    });
+    return data;
+  },
+
+  /** Advising activity for the last semesters, oldest first. */
+  getSemesterTrend: async (limit = 6): Promise<SemesterActivity[]> => {
+    const { data } = await apiClient.get<SemesterActivity[]>(`${base}/semester-trend`, { params: { limit } });
+    return Array.isArray(data) ? data : [];
   },
 };

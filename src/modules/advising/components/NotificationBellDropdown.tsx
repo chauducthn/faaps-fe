@@ -9,19 +9,19 @@ import {
   ChatCircle as MessageSquare,
   Warning as TriangleAlert,
   UserPlus,
-  type Icon as LucideIcon,
+  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { ADVISOR_NOTIFICATION_POLL_MS } from '../hooks/queries/useAdvisorQueries';
 import type { NotificationType, StudentNotification } from '../types/advising';
 import { cn } from '@/shared/lib/utils';
 
-const NOTIFICATION_META: Record<NotificationType, { icon: LucideIcon; label: string; tone: string }> = {
-  ADVISOR_REQUEST: { icon: UserPlus, label: 'Advising Request', tone: 'bg-[#fff7ed] text-[#f37021]' },
-  MESSAGE: { icon: MessageSquare, label: 'Message', tone: 'bg-emerald-50 text-[#10B981]' },
-  REMINDER: { icon: Clock, label: 'Reminder', tone: 'bg-amber-50 text-[#F59E0B]' },
-  PLAN_STATUS: { icon: ClipboardCheck, label: 'Study Plan', tone: 'bg-[#f7f8fa] text-[#555f6f]' },
-  WARNING: { icon: TriangleAlert, label: 'Warning', tone: 'bg-red-50 text-[#EF4444]' },
-  INFO: { icon: Info, label: 'Information', tone: 'bg-[#f7f8fa] text-[#555f6f]' },
+const NOTIFICATION_META: Record<NotificationType, { icon: PhosphorIcon; label: string; tone: string }> = {
+  ADVISOR_REQUEST: { icon: UserPlus, label: 'Advising Request', tone: 'bg-brand-soft text-brand' },
+  MESSAGE: { icon: MessageSquare, label: 'Message', tone: 'bg-emerald-50 text-emerald-600' },
+  REMINDER: { icon: Clock, label: 'Reminder', tone: 'bg-amber-50 text-amber-600' },
+  PLAN_STATUS: { icon: ClipboardCheck, label: 'Study Plan', tone: 'bg-surface-page text-ink-muted' },
+  WARNING: { icon: TriangleAlert, label: 'Warning', tone: 'bg-red-50 text-red-600' },
+  INFO: { icon: Info, label: 'Information', tone: 'bg-surface-page text-ink-muted' },
 };
 
 interface NotificationBellDropdownProps {
@@ -53,19 +53,14 @@ export function NotificationBellDropdown({
       aria-label="Notifications"
       className={cn(
         'absolute right-0 top-full z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden',
-        'rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)]',
+        'rounded-lg border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)]',
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-[#1A1A1A]">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
           Notifications
           {unread > 0 && (
-            <span
-              className={cn(
-                'rounded-full bg-[#fff7ed] px-2 py-0.5 text-[11px] font-bold text-[#f37021]',
-                'ring-1 ring-inset ring-[#f37021]/20',
-              )}
-            >
+            <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink ring-1 ring-inset ring-brand/20">
               {unread} new
             </span>
           )}
@@ -76,7 +71,7 @@ export function NotificationBellDropdown({
               type="button"
               onClick={onMarkAll}
               disabled={markAllPending}
-              className="rounded-lg px-2 py-1 text-xs font-semibold text-[#f37021] transition-colors hover:bg-[#fff7ed] disabled:opacity-50"
+              className="rounded-md px-2 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft disabled:opacity-50"
             >
               Mark all as read
             </button>
@@ -86,7 +81,7 @@ export function NotificationBellDropdown({
               type="button"
               onClick={onClearAll}
               disabled={clearAllPending}
-              className="rounded-lg px-2 py-1 text-xs font-semibold text-[#6B7280] transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              className="rounded-md px-2 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
             >
               Clear all
             </button>
@@ -96,16 +91,16 @@ export function NotificationBellDropdown({
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-          <span className="flex size-11 items-center justify-center rounded-full bg-[#f7f8fa] text-[#6B7280]">
+          <span className="flex size-11 items-center justify-center rounded-lg bg-surface-page text-ink-subtle">
             <Bell className="size-5" aria-hidden />
           </span>
-          <p className="text-sm font-semibold text-[#1A1A1A]">No notifications yet</p>
-          <p className="max-w-xs text-[13px] text-[#6B7280]">
+          <p className="text-sm font-semibold text-ink-primary">No notifications yet</p>
+          <p className="max-w-xs text-[13px] text-ink-muted">
             New advising requests, appointments, and messages will appear here.
           </p>
         </div>
       ) : (
-        <ul className="max-h-96 divide-y divide-[#f1f5f9] overflow-y-auto">
+        <ul className="max-h-96 divide-y divide-line-soft overflow-y-auto">
           {items.map((item) => {
             const meta = NOTIFICATION_META[item.notificationType] ?? NOTIFICATION_META.INFO;
             const Icon = meta.icon;
@@ -115,35 +110,31 @@ export function NotificationBellDropdown({
                   type="button"
                   onClick={() => onSelect(item)}
                   className={cn(
-                    'flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAFAFA]',
-                    !item.isRead && 'bg-[#fff7ed]',
+                    'flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-hover',
+                    !item.isRead && 'bg-brand-soft/50',
                   )}
                 >
-                  <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', meta.tone)}>
+                  <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-md', meta.tone)}>
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span
                         className={cn(
-                          'text-[13px] text-[#1A1A1A]',
+                          'text-[13px] text-ink-primary',
                           item.isRead ? 'font-medium' : 'font-semibold',
                         )}
                       >
                         {item.title}
                       </span>
-                      <span className="rounded-full bg-[#f7f8fa] px-2 py-0.5 text-[10px] font-medium text-[#6B7280]">
+                      <span className="rounded-sm bg-surface-page px-2 py-0.5 text-[10px] font-medium text-ink-muted ring-1 ring-inset ring-line">
                         {meta.label}
                       </span>
-                      {!item.isRead && (
-                        <span className="size-1.5 rounded-full bg-[#f37021]" aria-label="Unread" />
-                      )}
+                      {!item.isRead && <span className="size-1.5 rounded-full bg-brand" aria-label="Unread" />}
                     </span>
-                    <span className="mt-0.5 block text-[13px] leading-relaxed text-[#6B7280]">
-                      {item.message}
-                    </span>
+                    <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-muted">{item.message}</span>
                   </span>
-                  <span className="shrink-0 pt-0.5 text-[11px] text-[#6B7280]">{formatTime(item.createdAt)}</span>
+                  <span className="shrink-0 pt-0.5 text-[11px] text-ink-subtle">{formatTime(item.createdAt)}</span>
                 </button>
               </li>
             );
@@ -151,15 +142,12 @@ export function NotificationBellDropdown({
         </ul>
       )}
 
-      <div className="flex items-center justify-between gap-2 border-t border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2">
-        <span className="text-[11px] text-[#6B7280]">Updates every {ADVISOR_NOTIFICATION_POLL_MS / 1000}s</span>
+      <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-page px-3 py-2">
+        <span className="text-[11px] text-ink-subtle">Updates every {ADVISOR_NOTIFICATION_POLL_MS / 1000}s</span>
         <button
           type="button"
           onClick={onViewAll}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[13px]',
-            'font-semibold text-[#f37021] transition-colors hover:bg-[#fff7ed]',
-          )}
+          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-brand transition-colors hover:bg-brand-soft"
         >
           View all
           <CheckCheck className="size-3.5" aria-hidden />

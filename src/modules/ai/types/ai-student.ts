@@ -119,6 +119,10 @@ export interface RoadmapCourse {
   reason: string | null;
   /** Mã các môn tiên quyết (course_prerequisites). */
   prerequisites: string[];
+  /** True when the student failed this course before and has to retake it. */
+  retake?: boolean;
+  /** How to study this course (coding, maths, language, OJT, capstone...). */
+  studyTip?: string | null;
 }
 
 /** Một học kỳ trong lộ trình. */
@@ -132,6 +136,24 @@ export interface RoadmapSemester {
   status: RoadmapSemesterStatus;
   courses: RoadmapCourse[];
   note: string | null;
+  /** Study method suggested for the term as a whole. */
+  studyMethod?: string | null;
+}
+
+/** How the plan compares with the Study Journey goals. */
+export interface RoadmapGoalCheck {
+  startTerm: string | null;
+  targetGraduationTerm: string | null;
+  projectedGraduationTerm: string | null;
+  /** null when no target term was set. */
+  onTrack: boolean | null;
+  remainingCredits: number;
+  recommendedCreditsPerTerm: number;
+  currentGpa: number | null;
+  targetGpa: number | null;
+  /** Average score needed on the remaining credits to reach the target GPA. */
+  requiredAverageScore: number | null;
+  retakeCount: number;
 }
 
 /**
@@ -151,6 +173,11 @@ export interface StudyRoadmap {
   totalSemesters: number;
   totalCredits: number;
   semesters: RoadmapSemester[];
+  goalCheck?: RoadmapGoalCheck | null;
+  /** Deadline risk, unreachable GPA, courses still in progress... */
+  warnings?: string[];
+  /** General study methods for this student. */
+  studyMethods?: string[];
 }
 
 /** Định hướng nghề nghiệp mà sinh viên chọn — quyết định trọng tâm của lộ trình. */
@@ -171,4 +198,24 @@ export interface GenerateRoadmapDto {
   orientation?: RoadmapOrientation;
   /** GPA mục tiêu (0.00 - 10.00). Hiện BE chưa dùng field này — vẫn gửi lên. */
   targetGpa?: number;
+}
+
+/** The three roadmap versions: the rule-based plan, its AI refinement and the student's own edit. */
+export type RoadmapVersionKind = 'SYSTEM' | 'AI' | 'CUSTOM';
+
+/** GET /student/ai/roadmap/versions */
+export interface RoadmapVersions {
+  /** The version the student follows; null before any roadmap exists. */
+  activeKind: RoadmapVersionKind | null;
+  system: StudyRoadmap | null;
+  ai: StudyRoadmap | null;
+  custom: StudyRoadmap | null;
+  /** The version the custom plan was edited from. */
+  customBasedOn: 'SYSTEM' | 'AI' | null;
+}
+
+/** PUT /student/ai/roadmap/custom: which courses the student puts in each term. */
+export interface SaveCustomRoadmapDto {
+  basedOn: RoadmapVersionKind;
+  terms: { semesterCode: string; courseIds: string[] }[];
 }

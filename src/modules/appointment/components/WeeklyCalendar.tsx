@@ -13,22 +13,23 @@ interface WeeklyCalendarProps {
   onSelect: (appointment: AdvisorAppointment) => void;
 }
 
+/** Left accent of each status chip: warning / success / danger / neutral only. */
 const STATUS_BORDER: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'border-l-[#f59e0b]',
-  ACCEPTED: 'border-l-[#10b981]',
-  REJECTED: 'border-l-[#ef4444]',
-  CANCELLED: 'border-l-[#94a3b8]',
-  COMPLETED: 'border-l-[#3b82f6]',
-  NO_SHOW: 'border-l-[#a855f7]',
+  PENDING: 'border-l-amber-400',
+  ACCEPTED: 'border-l-emerald-500',
+  REJECTED: 'border-l-red-500',
+  CANCELLED: 'border-l-ink-subtle/50',
+  COMPLETED: 'border-l-ink-subtle/50',
+  NO_SHOW: 'border-l-red-500',
 };
 
 const STATUS_BG: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'bg-[#fffbeb]',
-  ACCEPTED: 'bg-[#ecfdf5]',
-  REJECTED: 'bg-[#fef2f2]',
-  CANCELLED: 'bg-slate-50',
-  COMPLETED: 'bg-blue-50/60',
-  NO_SHOW: 'bg-purple-50/60',
+  PENDING: 'bg-amber-50',
+  ACCEPTED: 'bg-emerald-50',
+  REJECTED: 'bg-red-50',
+  CANCELLED: 'bg-surface-page',
+  COMPLETED: 'bg-surface-page',
+  NO_SHOW: 'bg-red-50',
 };
 
 /**
@@ -53,22 +54,22 @@ export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect }
   }, [appointments, days]);
 
   return (
-    <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-lg bg-white shadow-2xs">
       <div className="min-w-[820px]">
         {/* Day headers */}
-        <div className="grid grid-cols-7 border-b border-[#e5e7eb]">
+        <div className="grid grid-cols-7 border-b border-line">
           {days.map((day) => (
             <div
               key={toDateKey(day)}
               className={cn(
-                'border-r border-[#e5e7eb] px-2 py-2.5 text-center last:border-r-0',
-                isToday(day) && 'bg-orange-50/50',
+                'border-r border-line px-2 py-2.5 text-center last:border-r-0',
+                isToday(day) && 'bg-brand-soft/50',
               )}
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#98a2b3]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 {day.toLocaleDateString('en-US', { weekday: 'short' })}
               </p>
-              <p className={cn('mt-0.5 text-[13px] font-bold', isToday(day) ? 'text-[#F26F21]' : 'text-[#151c27]')}>
+              <p className={cn('mt-0.5 text-[13px] font-semibold', isToday(day) ? 'text-brand' : 'text-ink-primary')}>
                 {day.getDate()}
               </p>
             </div>
@@ -84,17 +85,17 @@ export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect }
               <div
                 key={key}
                 className={cn(
-                  'min-h-[320px] border-r border-[#e5e7eb] p-2 last:border-r-0',
-                  isToday(day) && 'bg-orange-50/30',
+                  'min-h-[320px] border-r border-line p-2 last:border-r-0',
+                  isToday(day) && 'bg-brand-soft/30',
                 )}
               >
                 {isLoading ? (
                   <div className="space-y-2">
-                    <div className="h-12 animate-pulse rounded-lg bg-gray-100" />
-                    <div className="h-12 animate-pulse rounded-lg bg-gray-100" />
+                    <div className="h-12 animate-pulse rounded-md bg-surface-page" />
+                    <div className="h-12 animate-pulse rounded-md bg-surface-page" />
                   </div>
                 ) : items.length === 0 ? (
-                  <p className="pt-6 text-center text-[11px] font-medium text-[#c4cad4]">Free</p>
+                  <p className="pt-6 text-center text-[11px] font-medium text-ink-subtle">Free</p>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {items.map((appointment) => (
@@ -103,18 +104,18 @@ export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect }
                         type="button"
                         onClick={() => onSelect(appointment)}
                         className={cn(
-                          'rounded-lg border border-[#e5e7eb] border-l-[3px] p-2 text-left transition-shadow hover:shadow-sm',
+                          'rounded-md border border-line border-l-[3px] p-2 text-left transition-colors hover:border-ink-subtle/50',
                           STATUS_BG[appointment.status],
                           STATUS_BORDER[appointment.status],
                         )}
                       >
-                        <p className="text-[12px] font-bold text-[#151c27]">
+                        <p className="text-[12px] font-semibold text-ink-primary">
                           {formatIsoTime(appointment.startTime)}
                         </p>
-                        <p className="mt-0.5 truncate text-[12px] font-medium text-[#151c27]">
+                        <p className="mt-0.5 truncate text-[12px] font-medium text-ink-primary">
                           {appointment.studentName ?? '—'}
                         </p>
-                        <p className="mt-1 line-clamp-2 text-[11px] text-[#555f6f]">{appointment.reason}</p>
+                        <p className="mt-1 line-clamp-2 text-[11px] text-ink-muted">{appointment.reason}</p>
                         <div className="mt-1.5">
                           <BookingStatusBadge status={appointment.status} />
                         </div>

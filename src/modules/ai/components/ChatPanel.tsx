@@ -99,28 +99,28 @@ export function ChatPanel({
         </div>
       )}
 
-      <section className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-2xs">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+      <section className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
               aria-label={sidebarOpen ? 'Hide chat history' : 'Show chat history'}
               title={sidebarOpen ? 'Hide chat history' : 'Show chat history'}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary"
             >
               <SidebarSimple className="size-4" />
             </button>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#F26F21]">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20">
               <Sparkles className="size-4" weight="fill" />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-gray-900">
+              <h1 className="truncate text-sm font-semibold tracking-tight text-ink-primary">
                 {activeConversation?.title && activeConversation.title !== 'New Advising Chat'
                   ? activeConversation.title
                   : 'Advisor Assistant'}
               </h1>
-              <p className="truncate text-xs text-gray-500">
+              <p className="truncate text-xs text-ink-muted">
                 Personalized FPTU study guidance &amp; academic coaching
               </p>
             </div>
@@ -129,30 +129,30 @@ export function ChatPanel({
           {!studentContext.isLoading && !studentContext.hasTranscript && (
             <Link
               to="/student/transcript"
-              className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-semibold text-[#C2410C] transition-colors hover:bg-orange-100 sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 rounded-md border border-brand/20 bg-brand-soft/70 px-3 py-1.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft sm:inline-flex"
             >
               <UploadSimple className="size-3.5" /> Upload transcript
             </Link>
           )}
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-gray-50/40 px-4 py-5 sm:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-surface-page px-4 py-5 sm:px-6">
           {messagesQuery.isLoading && activeId ? (
             <div className="mx-auto max-w-3xl space-y-4">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className={cn('h-14 animate-pulse rounded-2xl bg-white', i % 2 === 0 ? 'ml-auto w-2/3' : 'w-2/3')}
+                  className={cn('h-14 animate-pulse rounded-lg bg-white', i % 2 === 0 ? 'ml-auto w-2/3' : 'w-2/3')}
                 />
               ))}
             </div>
           ) : messagesQuery.isError && activeId ? (
             <div className="flex flex-col items-center gap-2 py-12 text-center">
-              <p className="text-sm font-semibold text-gray-900">Unable to load messages</p>
+              <p className="text-sm font-semibold text-ink-primary">Unable to load messages</p>
               <button
                 type="button"
                 onClick={() => messagesQuery.refetch()}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                className="rounded-md border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
               >
                 Try again
               </button>

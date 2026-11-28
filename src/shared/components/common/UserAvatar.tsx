@@ -38,7 +38,7 @@ export function UserAvatar({
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-100 font-semibold text-[#C2410C] ring-1 ring-inset ring-black/5',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft font-semibold text-brand-ink ring-1 ring-inset ring-black/5',
         className,
       )}
     >

@@ -12,6 +12,12 @@ import { AcademicLookupHeader } from '../components/lookup/AcademicLookupHeader'
 import { CourseLookupModal } from '../components/lookup/CourseLookupModal';
 import { CoursesLookupView } from '../components/lookup/AcademicLookupViews';
 import { CurriculaLookupView } from '../components/lookup/CurriculaLookupView';
+import {
+  studentInputClass,
+  studentSegmentClass,
+  studentSegmentListClass,
+  studentSelectClass,
+} from '@/shared/components/learning/studentStyles';
 
 type ViewMode = 'curricula' | 'courses';
 
@@ -94,9 +100,9 @@ export default function AdvisorAcademicLookup() {
         categoriesCount={Math.max(0, categories.length - 1)}
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Catalog view">
+          <div className={studentSegmentListClass} role="tablist" aria-label="Catalog view">
             {([
               { key: 'curricula', label: 'Curricula', icon: GraduationCap },
               { key: 'courses', label: 'Courses', icon: BookOpen },
@@ -113,10 +119,7 @@ export default function AdvisorAcademicLookup() {
                     setView(v.key);
                     setPage(0);
                   }}
-                  className={cn(
-                    'flex h-11 items-center gap-1.5 rounded-lg px-4 text-sm font-bold transition-all',
-                    active ? 'bg-white text-[#F26F21] shadow-sm' : 'text-slate-600 hover:text-slate-900',
-                  )}
+                  className={cn(studentSegmentClass(active), 'h-8 gap-1.5 px-3 text-[13px]')}
                 >
                   <Icon className="size-4" aria-hidden />
                   {v.label}
@@ -127,8 +130,8 @@ export default function AdvisorAcademicLookup() {
 
           {view === 'courses' && (
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex h-11 w-full max-w-xs items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 transition-colors focus-within:border-[#F26F21] focus-within:ring-2 focus-within:ring-[#F26F21]/30 sm:w-64">
-                <Search className="size-4 shrink-0 text-slate-600" aria-hidden />
+              <label className={cn(studentInputClass(), 'flex max-w-xs items-center gap-2 px-3 sm:w-64')}>
+                <Search className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                 <input
                   value={search}
                   onChange={(e) => {
@@ -137,7 +140,7 @@ export default function AdvisorAcademicLookup() {
                   }}
                   placeholder="Search by code or name..."
                   aria-label="Search courses"
-                  className="flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-500"
+                  className="w-full flex-1 bg-transparent text-sm font-medium text-ink-primary outline-none placeholder:font-normal placeholder:text-ink-subtle"
                 />
               </label>
               <select
@@ -147,7 +150,7 @@ export default function AdvisorAcademicLookup() {
                   setPage(0);
                 }}
                 aria-label="Filter by category"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-sm focus:border-[#F26F21] focus:outline-none focus:ring-2 focus:ring-[#F26F21]/30"
+                className={studentSelectClass()}
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>

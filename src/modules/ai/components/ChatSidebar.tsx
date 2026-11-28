@@ -3,6 +3,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { CheckCircle, MagnifyingGlass as Search, ChatCircleText as MessageSquareText, Plus, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import {
+  studentEyebrowClass,
+  studentInputClass,
+  studentPrimaryButtonClass,
+} from '@/shared/components/learning/studentStyles';
 
 export interface ChatSidebarConversation {
   id: string; title?: string | null; messageCount: number; lastMessageAt: string | null; status?: string | null;
@@ -46,34 +52,34 @@ export function ChatSidebar({
   const missingData = !studentContext.isLoading && (!studentContext.hasCurriculum || !studentContext.hasTranscript);
 
   return (
-    <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-2xs">
-      <div className="space-y-2.5 border-b border-gray-200/70 p-3">
+    <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
+      <div className="space-y-2.5 border-b border-line p-3">
         <button
           type="button"
           onClick={onNewChat}
           disabled={isCreating}
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#F26F21] px-3 text-[13px] font-semibold text-white shadow-2xs transition-colors hover:bg-[#e05f14] disabled:opacity-60"
+          className={cn(studentPrimaryButtonClass, 'w-full')}
         >
           <Plus className="size-4" weight="bold" />
           {isCreating ? 'Creating…' : 'New chat'}
         </button>
 
         <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search past chats…"
             aria-label="Search past conversations"
-            className="h-8 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-7 text-xs text-gray-900 placeholder:text-gray-400 focus:border-[#F26F21] focus:outline-none focus:ring-2 focus:ring-[#F26F21]/15"
+            className={cn(studentInputClass(), 'h-8 pl-8 pr-7 text-xs')}
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-ink-subtle transition-colors hover:text-ink-secondary"
             >
               <X className="size-3" />
             </button>
@@ -82,18 +88,18 @@ export function ChatSidebar({
       </div>
 
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2.5">
-        <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+        <p className={cn(studentEyebrowClass, 'px-2 pb-1')}>
           Recent chats {conversations.length > 0 ? `(${conversations.length})` : ''}
         </p>
 
         {isLoading ? (
           <div className="space-y-2 px-1">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-11 animate-pulse rounded-lg bg-gray-200/70" />
+              <div key={i} className="h-11 animate-pulse rounded-md bg-surface-page" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <p className="px-2 py-8 text-center text-xs text-gray-500">
+          <p className="px-2 py-8 text-center text-xs text-ink-muted">
             {query ? 'No matching conversations.' : 'No chats yet. Start a conversation to get personalized advising.'}
           </p>
         ) : (
@@ -105,21 +111,21 @@ export function ChatSidebar({
                 type="button"
                 onClick={() => onSelect(c.id)}
                 className={cn(
-                  'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                  'w-full rounded-md px-2.5 py-2 text-left transition-colors',
                   active
-                    ? 'bg-white text-gray-900 shadow-2xs ring-1 ring-orange-200'
-                    : 'text-gray-700 hover:bg-white/70',
+                    ? 'bg-surface-page text-ink-primary shadow-2xs ring-1 ring-brand/20'
+                    : 'text-ink-secondary hover:bg-surface-hover',
                 )}
               >
                 <span className="flex items-center gap-2">
                   <MessageSquareText
-                    className={cn('size-3.5 shrink-0', active ? 'text-[#F26F21]' : 'text-gray-400')}
+                    className={cn('size-3.5 shrink-0', active ? 'text-brand' : 'text-ink-subtle')}
                   />
                   <span className="truncate text-[13px] font-medium">
                     {c.title || 'New Advising Chat'}
                   </span>
                 </span>
-                <span className="mt-0.5 flex items-center justify-between pl-5.5 text-[11px] text-gray-400">
+                <span className="mt-0.5 flex items-center justify-between pl-5.5 text-[11px] text-ink-subtle">
                   <span>{c.messageCount} msg{c.messageCount === 1 ? '' : 's'}</span>
                   <span>{formatRelativeTime(c.lastMessageAt)}</span>
                 </span>
@@ -129,16 +135,16 @@ export function ChatSidebar({
         )}
       </div>
 
-      <div className="border-t border-gray-200/70 p-3">
+      <div className="border-t border-line p-3">
         {studentContext.isLoading ? (
-          <div className="h-14 animate-pulse rounded-lg bg-gray-200/60" />
+          <div className="h-14 animate-pulse rounded-md bg-surface-page" />
         ) : missingData ? (
-          <div className="rounded-xl border border-amber-200/90 bg-amber-50/80 p-2.5 text-xs text-amber-900">
+          <InlineAlert tone="warning" role="status" className="block p-2.5 text-xs">
             <div className="flex items-start gap-2">
-              <WarningCircle className="mt-0.5 size-4 shrink-0 text-amber-600" weight="fill" />
+              <WarningCircle className="mt-0.5 size-4 shrink-0" weight="fill" />
               <div className="min-w-0">
                 <p className="font-semibold">Academic data incomplete</p>
-                <p className="mt-0.5 text-[11px] text-amber-800/90">
+                <p className="mt-0.5 text-[11px] opacity-90">
                   {!studentContext.hasTranscript
                     ? 'Upload your transcript so AI can analyze strengths & weaknesses.'
                     : 'Set your major & curriculum for tailored course advice.'}
@@ -147,7 +153,7 @@ export function ChatSidebar({
                   {!studentContext.hasTranscript && (
                     <Link
                       to="/student/transcript"
-                      className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-[#C2410C] ring-1 ring-amber-200 hover:bg-orange-50"
+                      className="inline-flex items-center gap-1 rounded-sm bg-white px-2 py-1 text-[11px] font-semibold text-brand-ink ring-1 ring-inset ring-amber-600/20 hover:bg-brand-soft"
                     >
                       <UploadSimple className="size-3" /> Upload transcript
                     </Link>
@@ -155,7 +161,7 @@ export function ChatSidebar({
                   {!studentContext.hasCurriculum && (
                     <Link
                       to="/student/curriculum-goals"
-                      className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100/60"
+                      className="inline-flex items-center gap-1 rounded-sm bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-600/20 hover:bg-amber-50"
                     >
                       Set curriculum
                     </Link>
@@ -163,9 +169,9 @@ export function ChatSidebar({
                 </div>
               </div>
             </div>
-          </div>
+          </InlineAlert>
         ) : (
-          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-2.5 text-xs">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50/60 p-2.5 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-emerald-800">
               <CheckCircle className="size-3.5 text-emerald-600" weight="fill" />
               Academic data synced

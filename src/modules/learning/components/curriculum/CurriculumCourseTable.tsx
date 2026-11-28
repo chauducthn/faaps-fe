@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cn } from '@/shared/lib/utils';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { BlockSection, PlannedCourseRow } from './curriculumBlockPlanner';
 import type { EffectiveCurriculumCourse, EligibilityResult, RegularBlockMeta } from './curriculumBlockRules';
@@ -63,7 +64,7 @@ export function CurriculumCourseTable({
   const matchesFilter = (course: EffectiveCurriculumCourse) =>
     statusFilter === 'ALL' || classifyStatus(transcriptByCode.get(course.code.trim().toUpperCase())) === statusFilter;
   if (courses.length === 0 && (!sections || sections.length === 0)) {
-    return <div className="py-12 text-center text-sm text-gray-500">No courses found.</div>;
+    return <p className="py-12 text-center text-sm text-ink-muted">No courses found.</p>;
   }
 
   const renderCard = (item: PlannedCourseRow) => {
@@ -120,14 +121,15 @@ export function CurriculumCourseTable({
               key={f.key}
               type="button"
               onClick={() => setStatusFilter(f.key)}
-              className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-[11px] font-medium transition-colors',
                 statusFilter === f.key
-                  ? 'bg-[#F26F21] text-white shadow-2xs'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200/80 hover:text-gray-900'
-              }`}
+                  ? 'bg-brand text-white'
+                  : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line hover:bg-surface-hover hover:text-ink-primary',
+              )}
             >
               <span>{f.label}</span>
-              <span className="opacity-80">{f.count}</span>
+              <span className="tabular-nums opacity-80">{f.count}</span>
             </button>
           ))}
         </div>

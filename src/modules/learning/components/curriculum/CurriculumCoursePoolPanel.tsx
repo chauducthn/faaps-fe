@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle, MagnifyingGlass, Stack, X } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
 import { classifyStatus } from './curriculumCourseHelpers';
@@ -36,12 +37,17 @@ export function CurriculumCoursePoolPanel({
       .map((course) => {
         const status = classifyStatus(transcriptByCode.get(course.code.trim().toUpperCase()));
         const isFailed = status === 'FAILED';
-        const isOverdue = status === 'NOT_TAKEN' && course.defaultSemesterNumber > 0 && course.defaultSemesterNumber < currentSem;
+        const isOverdue =
+          status === 'NOT_TAKEN' && course.defaultSemesterNumber > 0 && course.defaultSemesterNumber < currentSem;
         return { course, isFailed, isOverdue };
       });
     return items.sort((a, b) => {
       const rank = (x: typeof a) => (x.isFailed ? 0 : x.isOverdue ? 1 : 2);
-      return rank(a) - rank(b) || a.course.defaultSemesterNumber - b.course.defaultSemesterNumber || a.course.code.localeCompare(b.course.code);
+      return (
+        rank(a) - rank(b) ||
+        a.course.defaultSemesterNumber - b.course.defaultSemesterNumber ||
+        a.course.code.localeCompare(b.course.code)
+      );
     });
   }, [allCourses, poolCourseCodes, transcriptByCode, currentSem]);
 
@@ -76,22 +82,23 @@ export function CurriculumCoursePoolPanel({
         setIsDragOver(false);
         onDropToPool?.(draggingCourse);
       }}
-      className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-2xs transition-colors lg:h-full ${
-        isDragOver ? 'border-[#F26F21] ring-2 ring-[#F26F21]/20' : 'border-gray-200/80'
-      }`}
+      className={cn(
+        'flex flex-col overflow-hidden rounded-lg border bg-white shadow-2xs transition-colors lg:h-full',
+        isDragOver ? 'border-brand ring-2 ring-brand/20' : 'border-line',
+      )}
     >
-      <div className="shrink-0 space-y-2.5 border-b border-gray-100 p-4">
+      <div className="shrink-0 space-y-2.5 border-b border-line-soft p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-orange-50 text-[#F26F21]">
-              <Stack className="size-4" />
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+              <Stack className="size-[18px]" aria-hidden />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-gray-900">Course Pool</h3>
-              <p className="text-[11px] text-gray-500">Drag into {draftLabel} or drop here to unschedule</p>
+              <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Course Pool</h3>
+              <p className="text-[11px] text-ink-muted">Drag into {draftLabel} or drop here to unschedule</p>
             </div>
           </div>
-          <span className="rounded-full bg-orange-50 px-2 py-0.5 font-mono text-[11px] font-bold text-[#C2410C]">
+          <span className="rounded-sm bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-brand-ink ring-1 ring-inset ring-brand/20">
             {pooled.length} left
           </span>
         </div>
@@ -102,28 +109,36 @@ export function CurriculumCoursePoolPanel({
               key={c.key}
               type="button"
               onClick={() => setFilter(c.key)}
-              className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
-                filter === c.key ? 'bg-[#F26F21] text-white shadow-2xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200/80 hover:text-gray-900'
-              }`}
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-[11px] font-medium transition-colors',
+                filter === c.key
+                  ? 'bg-brand text-white'
+                  : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line hover:bg-surface-hover hover:text-ink-primary',
+              )}
             >
               <span>{c.label}</span>
-              <span className="opacity-80">{c.count}</span>
+              <span className="tabular-nums opacity-80">{c.count}</span>
             </button>
           ))}
         </div>
 
         <div className="relative">
-          <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-gray-400" />
+          <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter pool courses..."
-            className="h-8 w-full rounded-lg border border-gray-200 bg-white pr-7 pl-8 text-xs text-gray-900 placeholder:text-gray-400 focus:border-[#F26F21] focus:outline-none"
+            className="h-8 w-full rounded-md border border-line bg-white pr-7 pl-8 text-xs text-ink-primary placeholder:text-ink-subtle transition-colors hover:border-ink-subtle/50 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
           />
           {query && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Clear pool filter" className="absolute top-1/2 right-2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-              <X className="size-3.5" />
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear pool filter"
+              className="absolute top-1/2 right-2 -translate-y-1/2 text-ink-subtle transition-colors hover:text-ink-secondary"
+            >
+              <X className="size-3.5" aria-hidden />
             </button>
           )}
         </div>
@@ -132,8 +147,8 @@ export function CurriculumCoursePoolPanel({
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-center">
-            <CheckCircle className="size-8 text-emerald-500" weight="fill" />
-            <p className="mt-2 text-xs font-semibold text-gray-700">No courses match this filter</p>
+            <CheckCircle className="size-8 text-emerald-500" weight="fill" aria-hidden />
+            <p className="mt-2 text-xs font-semibold text-ink-secondary">No courses match this filter</p>
           </div>
         ) : (
           visible.map(({ course, isFailed, isOverdue }) => (

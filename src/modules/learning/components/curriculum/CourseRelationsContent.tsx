@@ -1,3 +1,4 @@
+import { cn } from '@/shared/lib/utils';
 import type { CourseDetail } from '../../../academic/types/course';
 
 interface Props {
@@ -7,14 +8,14 @@ interface Props {
   onNavigate: (code: string) => void;
 }
 
+const SECTION_LABEL = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle';
+
 export function CourseRelationsContent({ prereqs, replacements, referencedBy, onNavigate }: Props) {
   return (
     <div className="space-y-3">
       {prereqs.length > 0 && (
         <div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-400">
-            Prerequisites ({prereqs.length})
-          </p>
+          <p className={cn('mb-1.5', SECTION_LABEL)}>Prerequisites ({prereqs.length})</p>
           <div className="flex flex-wrap gap-1.5">
             {prereqs.map((r, idx) => (
               <button
@@ -22,7 +23,7 @@ export function CourseRelationsContent({ prereqs, replacements, referencedBy, on
                 type="button"
                 onClick={() => onNavigate(r.otherCourseCode)}
                 title={r.otherCourseName}
-                className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 font-mono font-semibold text-gray-800 hover:border-orange-300 hover:bg-orange-50 hover:text-[#C2410C]"
+                className="rounded-md border border-line bg-surface-page px-2.5 py-1 font-mono text-[12px] font-semibold text-ink-secondary transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand-ink"
               >
                 {r.otherCourseCode}
               </button>
@@ -32,16 +33,14 @@ export function CourseRelationsContent({ prereqs, replacements, referencedBy, on
       )}
       {replacements.length > 0 && (
         <div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-400">
-            Equivalent / Replacement
-          </p>
+          <p className={cn('mb-1.5', SECTION_LABEL)}>Equivalent / Replacement</p>
           <div className="flex flex-wrap gap-1.5">
             {replacements.map((r, idx) => (
               <button
                 key={`${r.otherCourseCode}-${idx}`}
                 type="button"
                 onClick={() => onNavigate(r.otherCourseCode)}
-                className="rounded-lg border border-indigo-200 bg-indigo-50/60 px-2.5 py-1 font-mono font-semibold text-indigo-700 hover:bg-indigo-100"
+                className="rounded-md border border-line bg-surface-page px-2.5 py-1 font-mono text-[12px] font-semibold text-ink-secondary transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand-ink"
               >
                 {r.otherCourseCode}
               </button>
@@ -51,9 +50,7 @@ export function CourseRelationsContent({ prereqs, replacements, referencedBy, on
       )}
       {referencedBy.length > 0 && (
         <div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-400">
-            Unlocks ({referencedBy.length})
-          </p>
+          <p className={cn('mb-1.5', SECTION_LABEL)}>Unlocks ({referencedBy.length})</p>
           <div className="flex flex-wrap gap-1.5">
             {referencedBy.map((r) => (
               <button
@@ -61,7 +58,7 @@ export function CourseRelationsContent({ prereqs, replacements, referencedBy, on
                 type="button"
                 onClick={() => onNavigate(r.courseCode)}
                 title={r.courseName}
-                className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-2.5 py-1 font-mono font-semibold text-emerald-700 hover:bg-emerald-100"
+                className="rounded-md border border-line bg-surface-page px-2.5 py-1 font-mono text-[12px] font-semibold text-ink-secondary transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand-ink"
               >
                 {r.courseCode}
               </button>

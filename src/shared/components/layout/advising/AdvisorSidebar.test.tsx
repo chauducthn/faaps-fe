@@ -53,6 +53,7 @@ describe('AdvisorSidebar', () => {
     expect(links).toEqual([
       'Overview',
       'Advising Requests',
+      'Students to Advise',
       'Study Plan Reviews',
       'Appointments',
       'Notifications',

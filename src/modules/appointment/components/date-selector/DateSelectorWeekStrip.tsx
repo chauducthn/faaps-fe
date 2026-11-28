@@ -40,9 +40,9 @@ export function DateSelectorWeekStrip({
           onClick={onPrevWeek}
           disabled={!canPrevWeek}
           aria-label="Previous week"
-          className="flex w-7 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#555f6f] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-30"
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4" aria-hidden />
         </button>
 
         <div className="grid flex-1 grid-cols-7 gap-1.5">
@@ -66,29 +66,34 @@ export function DateSelectorWeekStrip({
                     : `${formatColumnDay(day)} – ${count === 0 ? 'fully booked' : `${count} free slots`}`
                 }
                 className={cn(
-                  'flex min-w-0 flex-col items-center rounded-xl border px-0.5 py-2 transition-all',
+                  'flex min-w-0 flex-col items-center rounded-md border px-0.5 py-2 transition-colors',
                   active
-                    ? 'border-[#F26F21] bg-[#F26F21] text-white shadow-md shadow-orange-200'
-                    : 'border-[#e5e7eb] bg-white text-[#555f6f] hover:border-orange-300 hover:bg-orange-50/40',
-                  disabled && 'cursor-not-allowed opacity-35 hover:border-[#e5e7eb] hover:bg-white',
-                  !active && isToday(day) && 'border-orange-400 ring-1 ring-orange-200',
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-line bg-white text-ink-muted hover:border-brand/40 hover:bg-brand-soft/40',
+                  disabled && 'cursor-not-allowed opacity-35 hover:border-line hover:bg-white',
+                  !active && isToday(day) && 'border-brand/50 ring-1 ring-brand/20',
                 )}
               >
                 <span
                   className={cn(
                     'text-[10px] font-semibold uppercase',
-                    active ? 'text-white/85' : weekend ? 'text-[#c2570b]' : 'text-[#98a2b3]',
+                    active ? 'text-white/85' : weekend ? 'text-brand-ink' : 'text-ink-subtle',
                   )}
                 >
                   {WEEKDAY_SHORT[day.getDay()]}
                 </span>
-                <span className={cn('mt-0.5 text-base font-bold leading-none', active ? 'text-white' : 'text-[#151c27]')}>
+                <span
+                  className={cn(
+                    'mt-0.5 text-base font-semibold leading-none',
+                    active ? 'text-white' : 'text-ink-primary',
+                  )}
+                >
                   {day.getDate()}
                 </span>
                 <span
                   className={cn(
-                    'mt-1.5 flex h-3.5 items-center text-[9px] font-bold leading-none',
-                    active ? 'text-white/90' : isToday(day) ? 'text-[#F26F21]' : 'text-[#98a2b3]',
+                    'mt-1.5 flex h-3.5 items-center text-[9px] font-semibold leading-none',
+                    active ? 'text-white/90' : isToday(day) ? 'text-brand-ink' : 'text-ink-subtle',
                   )}
                 >
                   {disabled ? (
@@ -96,9 +101,9 @@ export function DateSelectorWeekStrip({
                   ) : isToday(day) && (count == null || count === 0) && !active ? (
                     'Today'
                   ) : loading || count == null ? (
-                    <span className="inline-block size-1 animate-pulse rounded-full bg-gray-300" />
+                    <span className="inline-block size-1 animate-pulse rounded-full bg-line" />
                   ) : count === 0 ? (
-                    <span className={cn(active ? 'text-white/70' : 'text-[#c4cad4]')}>Full</span>
+                    <span className={cn(active ? 'text-white/70' : 'text-ink-subtle')}>Full</span>
                   ) : (
                     <span className="inline-flex items-center gap-1">
                       <span
@@ -122,13 +127,13 @@ export function DateSelectorWeekStrip({
           onClick={onNextWeek}
           disabled={!canNextWeek}
           aria-label="Next week"
-          className="flex w-7 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#555f6f] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-30"
         >
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-4" aria-hidden />
         </button>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-[#98a2b3]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-ink-subtle">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block size-1.5 rounded-full bg-emerald-500" /> Plenty
         </span>
@@ -136,7 +141,7 @@ export function DateSelectorWeekStrip({
           <span className="inline-block size-1.5 rounded-full bg-amber-400" /> Few left (≤ 2)
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-1.5 rounded-full bg-gray-300" /> Full
+          <span className="inline-block size-1.5 rounded-full bg-line" /> Full
         </span>
       </div>
     </>

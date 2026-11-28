@@ -12,6 +12,12 @@ import {
 } from '@phosphor-icons/react';
 import { shiftWeek, weekLabel } from '../../../appointment/components/WeeklyCalendar';
 import { cn } from '@/shared/lib/utils';
+import {
+  studentSegmentClass,
+  studentSegmentListClass,
+  studentTabClass,
+  studentTabListClass,
+} from '@/shared/components/learning/studentStyles';
 
 export type AppointmentsViewMode = 'calendar' | 'list';
 export type AppointmentsListTab = 'upcoming' | 'history';
@@ -47,7 +53,7 @@ export function AdvisorAppointmentsToolbar({
 }: AdvisorAppointmentsToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="View mode">
+      <div className={studentSegmentListClass} role="tablist" aria-label="View mode">
         {(
           [
             { key: 'calendar', label: 'Calendar', icon: CalendarDays },
@@ -63,10 +69,7 @@ export function AdvisorAppointmentsToolbar({
               role="tab"
               aria-selected={active}
               onClick={() => onViewChange(v.key)}
-              className={cn(
-                'flex h-11 items-center gap-1.5 rounded-lg px-4 text-sm font-bold transition-all',
-                active ? 'bg-white text-[#F26F21] shadow-sm' : 'text-slate-600 hover:text-slate-900',
-              )}
+              className={cn(studentSegmentClass(active), 'h-8 gap-1.5 px-3 text-[13px]')}
             >
               <Icon className="size-4" aria-hidden />
               {v.label}
@@ -82,7 +85,7 @@ export function AdvisorAppointmentsToolbar({
             onClick={onRefresh}
             disabled={isFetching}
             aria-label="Refresh appointments"
-            className="flex size-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60"
+            className="flex size-9 items-center justify-center rounded-md border border-line bg-white text-ink-secondary transition-colors hover:bg-surface-hover disabled:opacity-60"
           >
             <RefreshCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} />
           </button>
@@ -90,25 +93,25 @@ export function AdvisorAppointmentsToolbar({
             type="button"
             onClick={() => onWeekAnchorChange((d) => shiftWeek(d, -1))}
             aria-label="Previous week"
-            className="flex size-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
+            className="flex size-9 items-center justify-center rounded-md border border-line bg-white text-ink-secondary transition-colors hover:bg-surface-hover"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="min-w-[170px] text-center text-sm font-bold text-slate-900">
+          <span className="min-w-[170px] text-center text-sm font-semibold text-ink-primary">
             {weekLabel(weekAnchor)}
           </span>
           <button
             type="button"
             onClick={() => onWeekAnchorChange((d) => shiftWeek(d, 1))}
             aria-label="Next week"
-            className="flex size-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
+            className="flex size-9 items-center justify-center rounded-md border border-line bg-white text-ink-secondary transition-colors hover:bg-surface-hover"
           >
             <ChevronRight className="size-4" />
           </button>
           <button
             type="button"
             onClick={() => onWeekAnchorChange(new Date())}
-            className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+            className="inline-flex h-9 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
           >
             Today
           </button>
@@ -117,10 +120,10 @@ export function AdvisorAppointmentsToolbar({
             onClick={onToggleAvailability}
             aria-pressed={showAvailability}
             className={cn(
-              'flex h-11 items-center gap-1.5 rounded-xl border px-4 text-sm font-bold shadow-sm transition-colors',
+              'flex h-9 items-center gap-1.5 rounded-md border px-4 text-sm font-medium transition-colors',
               showAvailability
-                ? 'border-[#F26F21] bg-[#fff3ea] text-[#F26F21]'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                ? 'border-brand bg-brand-soft text-brand-ink'
+                : 'border-line bg-white text-ink-secondary hover:bg-surface-hover',
             )}
           >
             <SlidersHorizontal className="size-4" />
@@ -128,7 +131,7 @@ export function AdvisorAppointmentsToolbar({
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3" role="tablist" aria-label="Appointment period">
+        <div className={studentTabListClass} role="tablist" aria-label="Appointment period">
           {(
             [
               { key: 'upcoming', label: `Upcoming (${upcomingCount})`, icon: Clock3 },
@@ -144,12 +147,7 @@ export function AdvisorAppointmentsToolbar({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(t.key)}
-                className={cn(
-                  'inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-sm font-bold ring-1 ring-inset transition-colors',
-                  active
-                    ? 'bg-[#F26F21] text-white ring-[#F26F21] shadow-sm'
-                    : 'bg-white text-slate-700 ring-slate-200 hover:bg-[#fff7f0] hover:text-slate-900',
-                )}
+                className={cn(studentTabClass(active), 'px-4')}
               >
                 <Icon className="size-3.5" aria-hidden />
                 {t.label}

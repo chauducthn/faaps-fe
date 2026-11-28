@@ -20,9 +20,10 @@ function formatSize(bytes: number): string {
 
 function FileTypeIcon({ name }: { name: string }) {
   const lower = name.toLowerCase();
-  if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) return <FileXls className="size-4 text-emerald-600" weight="duotone" />;
+  if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv'))
+    return <FileXls className="size-4 text-emerald-600" weight="duotone" />;
   if (lower.endsWith('.pdf')) return <FilePdf className="size-4 text-red-600" weight="duotone" />;
-  return <FileText className="size-4 text-[#F26F21]" weight="duotone" />;
+  return <FileText className="size-4 text-brand" weight="duotone" />;
 }
 
 export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatComposerProps) {
@@ -95,30 +96,30 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'mx-auto max-w-3xl rounded-2xl border bg-gray-50/70 transition-all',
-          'focus-within:border-[#F26F21]/70 focus-within:bg-white focus-within:shadow-sm focus-within:ring-2 focus-within:ring-[#F26F21]/15',
-          dragging ? 'border-[#F26F21] bg-orange-50/40 ring-2 ring-[#F26F21]/20' : 'border-gray-200/90',
+          'mx-auto max-w-3xl rounded-lg border bg-surface-page transition-colors',
+          'focus-within:border-brand focus-within:bg-white focus-within:ring-2 focus-within:ring-brand/15',
+          dragging ? 'border-brand bg-brand-soft/40 ring-2 ring-brand/20' : 'border-line',
         )}
       >
         {file && (
-          <div className="flex items-center gap-2 border-b border-gray-200/70 px-3.5 py-2.5">
-            <div className="inline-flex max-w-full items-center gap-2.5 rounded-xl border border-gray-200 bg-white py-1.5 pl-2 pr-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
+            <div className="inline-flex max-w-full items-center gap-2.5 rounded-md border border-line bg-white py-1.5 pl-2 pr-2.5 shadow-2xs">
               {previewUrl ? (
-                <img src={previewUrl} alt={file.name} className="size-9 rounded-lg object-cover ring-1 ring-black/5" />
+                <img src={previewUrl} alt={file.name} className="size-9 rounded-md object-cover ring-1 ring-black/5" />
               ) : (
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 ring-1 ring-gray-200/80">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-page ring-1 ring-inset ring-line">
                   <FileTypeIcon name={file.name} />
                 </span>
               )}
               <div className="min-w-0">
-                <p className="max-w-[220px] truncate text-xs font-semibold text-gray-900">{file.name}</p>
-                <p className="text-[11px] text-gray-400">{formatSize(file.size)}</p>
+                <p className="max-w-[220px] truncate text-xs font-semibold text-ink-primary">{file.name}</p>
+                <p className="text-[11px] text-ink-subtle">{formatSize(file.size)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setFile(null)}
                 aria-label="Remove attachment"
-                className="ml-1 rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+                className="ml-1 rounded-sm p-1 text-ink-subtle transition-colors hover:bg-surface-hover hover:text-ink-secondary"
               >
                 <X className="size-3.5" />
               </button>
@@ -145,24 +146,24 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
               : 'Nhắn với AI Advisor hoặc kéo thả ảnh / file transcript (.xlsx, .csv, .pdf)...'
           }
           aria-label="Enter a message for AI"
-          className="block max-h-36 min-h-[44px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-sm leading-relaxed text-gray-900 outline-none placeholder:text-gray-400"
+          className="block max-h-36 min-h-[44px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-sm leading-relaxed text-ink-primary outline-none placeholder:text-ink-subtle"
         />
 
         <div className="flex items-center justify-between gap-2 px-2.5 pb-2 pt-1">
           <div className="flex items-center gap-1">
             <input ref={fileInputRef} type="file" accept={ACCEPT_FILES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
             <input ref={imageInputRef} type="file" accept={ACCEPT_IMAGES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" disabled={isBusy} onClick={() => fileInputRef.current?.click()} title="Attach transcript or document (.xlsx, .csv, .pdf, .txt)" aria-label="Attach file" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200/60 hover:text-gray-900 disabled:opacity-50">
+            <button type="button" disabled={isBusy} onClick={() => fileInputRef.current?.click()} title="Attach transcript or document (.xlsx, .csv, .pdf, .txt)" aria-label="Attach file" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
               <Paperclip className="size-4" /><span className="hidden sm:inline">File</span>
             </button>
-            <button type="button" disabled={isBusy} onClick={() => imageInputRef.current?.click()} title="Attach image (PNG, JPG, WebP)" aria-label="Attach image" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200/60 hover:text-gray-900 disabled:opacity-50">
+            <button type="button" disabled={isBusy} onClick={() => imageInputRef.current?.click()} title="Attach image (PNG, JPG, WebP)" aria-label="Attach image" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
               <ImageIcon className="size-4" /><span className="hidden sm:inline">Image</span>
             </button>
           </div>
 
           <div className="flex items-center gap-2.5">
             {draft.length > 0 && (
-              <span className="text-[11px] tabular-nums text-gray-400">
+              <span className="text-[11px] tabular-nums text-ink-subtle">
                 {draft.length}/{MAX_MESSAGE}
               </span>
             )}
@@ -170,7 +171,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
               type="submit"
               disabled={!canSend}
               aria-label="Send message"
-              className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-[#F26F21] text-white shadow-2xs transition-colors hover:bg-[#e05f14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-brand text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" weight="bold" />}
             </button>

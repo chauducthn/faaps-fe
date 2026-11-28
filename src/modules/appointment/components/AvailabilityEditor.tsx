@@ -35,17 +35,17 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
   } = useAvailabilityEditor(initialSlots);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+    <div className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-7">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-            <CalendarCheck2 className="size-5 text-[#F26F21]" aria-hidden />
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink-primary">
+            <CalendarCheck2 className="size-5 text-brand" aria-hidden />
             Weekly availability
           </h2>
-          <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">
+          <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
             Turn days on, then add slots. Students can only book inside these windows.
           </p>
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700">
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-surface-page px-3 py-1 text-sm font-medium text-ink-secondary ring-1 ring-inset ring-line">
             {slots.length} slot{slots.length === 1 ? '' : 's'} · {(totalMinutes / 60).toFixed(1)}h / week
           </p>
         </div>
@@ -53,7 +53,7 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
           <button
             type="button"
             onClick={applyWeekdays}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-[#F26F21]/40 hover:text-[#F26F21]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand"
           >
             <CalendarCheck2 className="size-4" aria-hidden />
             Mon–Fri 9:00–11:30
@@ -62,7 +62,7 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
             type="button"
             onClick={clearAll}
             disabled={slots.length === 0}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-hover disabled:opacity-40"
           >
             <Eraser className="size-4" aria-hidden />
             Clear all
@@ -88,10 +88,10 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
-        <p className="mr-auto text-sm font-medium text-slate-600">
+      <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
+        <p className="mr-auto text-sm font-medium text-ink-muted">
           {dirty ? (
-            <span className="font-bold text-[#c2410c]">● Unsaved changes — remember to save.</span>
+            <span className="font-semibold text-brand-ink">● Unsaved changes — remember to save.</span>
           ) : slots.length === 0 ? (
             'No slots published yet. Students cannot book until you add some.'
           ) : (
@@ -102,7 +102,7 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
           type="button"
           onClick={handleReset}
           disabled={!dirty || isSaving}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-40"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-hover disabled:opacity-40"
         >
           <RotateCcw className="size-4" aria-hidden />
           Reset
@@ -111,7 +111,7 @@ export function AvailabilityEditor({ initialSlots }: AvailabilityEditorProps) {
           type="button"
           onClick={handleSave}
           disabled={isSaving || !dirty}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#F26F21] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#d95f14] disabled:opacity-50"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-brand px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           <Save className="size-4" aria-hidden />
           {isSaving ? 'Saving…' : 'Save availability'}

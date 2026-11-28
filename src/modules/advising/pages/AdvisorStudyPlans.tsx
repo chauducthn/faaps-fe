@@ -120,7 +120,7 @@ export default function AdvisorStudyPlans() {
         countsFailed={countsQuery.isError}
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <StudyPlanFilterBar
           status={status}
           search={search}
@@ -129,7 +129,10 @@ export default function AdvisorStudyPlans() {
         />
 
         {message && (
-          <p role="status" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
+          <p
+            role="status"
+            className="mt-4 rounded-md border border-line bg-surface-page px-4 py-3 text-sm font-medium text-ink-secondary"
+          >
             {message}
           </p>
         )}

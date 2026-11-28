@@ -9,7 +9,27 @@ export const ADVISOR_REPORT_KEYS = {
   overview: ['advisor', 'reports', 'overview'] as const,
   gpaTrend: ['advisor', 'reports', 'gpa-trend'] as const,
   statusDistribution: ['advisor', 'reports', 'status-distribution'] as const,
+  semester: (semesterId: string) => ['advisor', 'reports', 'semester', semesterId] as const,
+  semesterTrend: ['advisor', 'reports', 'semester-trend'] as const,
 };
+
+/** Advising activity in one semester (Flow 5). */
+export const useAdvisorSemesterReport = (semesterId: string) =>
+  useQuery({
+    queryKey: ADVISOR_REPORT_KEYS.semester(semesterId),
+    queryFn: () => advisorReportService.getSemesterReport(semesterId || undefined),
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+
+/** Advising activity across the last semesters. */
+export const useAdvisorSemesterTrend = () =>
+  useQuery({
+    queryKey: ADVISOR_REPORT_KEYS.semesterTrend,
+    queryFn: () => advisorReportService.getSemesterTrend(6),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
 /** KPI tong quan. */
 export const useAdvisorReportOverview = () =>

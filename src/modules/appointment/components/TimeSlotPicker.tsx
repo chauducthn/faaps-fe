@@ -4,6 +4,12 @@ import { Clock, SunHorizon as Sunrise, Sun, MoonStars as MoonStar } from '@phosp
 import { formatIsoTime, formatSlotRange, slotDurationMinutes } from '../../../shared/lib/appointmentDate';
 import type { AvailableSlot } from '../types/appointment';
 import { cn } from '@/shared/lib/utils';
+import {
+  studentEyebrowClass,
+  studentPaneClass,
+  studentPaneHeaderClass,
+  studentPaneScrollClass,
+} from '@/shared/components/learning/studentStyles';
 
 interface TimeSlotPickerProps {
   slots: AvailableSlot[];
@@ -13,6 +19,8 @@ interface TimeSlotPickerProps {
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  /** Sizing from the page, e.g. to fill a workspace column. The slots scroll inside. */
+  className?: string;
 }
 
 interface SlotGroup {
@@ -35,7 +43,7 @@ function periodOf(startIso: string): 'morning' | 'afternoon' | 'evening' {
  * not hardcoded — so a 30-min slot shows "09:00 – 09:30 · 30 min",
  * and an irregular slot (e.g. 39 min) still displays correctly.
  */
-export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onRetry }: TimeSlotPickerProps) {
+export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onRetry, className }: TimeSlotPickerProps) {
   const sorted = useMemo(
     () => [...slots].sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [slots],
@@ -76,9 +84,13 @@ export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onR
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-white p-8 text-center shadow-sm">
-        <p className="text-sm text-[#555f6f]">Could not load the available slots.</p>
-        <button type="button" onClick={onRetry} className="text-[13px] font-semibold text-orange-600 hover:underline">
+      <div className={cn('flex flex-col items-center justify-center gap-2 rounded-lg border border-line bg-white p-8 text-center shadow-2xs', className)}>
+        <p className="text-sm text-ink-muted">Could not load the available slots.</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="text-[13px] font-semibold text-brand-ink transition-colors hover:underline"
+        >
           Retry
         </button>
       </div>
@@ -86,42 +98,43 @@ export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onR
   }
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.05em] text-[#555f6f]">
-          <Clock className="size-3.5" />
+    <div className={cn(studentPaneClass, className)}>
+      <div className={studentPaneHeaderClass}>
+        <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
+          <Clock className="size-3.5" aria-hidden />
           Available times
         </p>
         {!isLoading && sorted.length > 0 && (
-          <p className="text-[11px] font-semibold text-[#98a2b3]">
+          <p className="text-[11px] font-semibold tabular-nums text-ink-subtle">
             {sorted.length} free
             {commonDuration != null && <span> · {commonDuration} min each</span>}
           </p>
         )}
       </div>
 
+      <div className={cn(studentPaneScrollClass, 'p-4')}>
       {isLoading ? (
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-[52px] animate-pulse rounded-lg bg-gray-100" />
+            <div key={i} className="h-[52px] animate-pulse rounded-md bg-line-soft" />
           ))}
         </div>
       ) : sorted.length === 0 ? (
-        <p className="mt-3 rounded-lg bg-[#f7f8fa] px-4 py-6 text-center text-sm text-[#555f6f]">
+        <p className="rounded-md bg-surface-page px-4 py-6 text-center text-sm text-ink-muted">
           No free slots on this date. Please pick another day.
         </p>
       ) : (
-        <div className="mt-3 flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {groups.map((group) => {
             const Icon = group.icon;
             return (
               <div key={group.id}>
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#98a2b3]">
-                  <Icon className="size-3.5" />
+                <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
+                  <Icon className="size-3.5" aria-hidden />
                   {group.label}
-                  <span className="font-semibold normal-case">· {group.slots.length}</span>
+                  <span className="font-medium normal-case tabular-nums text-ink-muted">· {group.slots.length}</span>
                 </p>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
                   {group.slots.map((slot) => {
                     const active = value === slot.startTime;
                     const minutes = slotDurationMinutes(slot.startTime, slot.endTime);
@@ -133,27 +146,27 @@ export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onR
                         aria-pressed={active}
                         title={`${formatSlotRange(slot.startTime, slot.endTime)}${minutes != null ? ` (${minutes} minutes)` : ''}`}
                         className={cn(
-                          'flex flex-col items-center rounded-lg border px-2 py-2 transition-colors',
+                          'flex flex-col items-center rounded-md border px-2 py-2 transition-colors',
                           active
-                            ? 'border-[#F26F21] bg-[#F26F21] text-white shadow-md shadow-orange-200'
-                            : 'border-[#e5e7eb] bg-white text-[#151c27] hover:border-orange-300 hover:bg-orange-50/40',
+                            ? 'border-brand bg-brand text-white'
+                            : 'border-line bg-white text-ink-primary hover:border-brand/40 hover:bg-brand-soft/40',
                         )}
                       >
-                        <span className="text-[13px] font-bold leading-tight">
+                        <span className="text-[13px] font-semibold leading-tight">
                           {formatIsoTime(slot.startTime)}
                         </span>
                         <span
                           className={cn(
                             'mt-0.5 text-[11px] font-medium leading-tight',
-                            active ? 'text-white/85' : 'text-[#555f6f]',
+                            active ? 'text-white/85' : 'text-ink-muted',
                           )}
                         >
                           – {formatIsoTime(slot.endTime)}
                           {minutes != null && (
                             <span
                               className={cn(
-                                'ml-1 rounded-full px-1.5 py-px text-[10px] font-bold',
-                                active ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#98a2b3]',
+                                'ml-1 rounded-sm px-1.5 py-px text-[10px] font-semibold',
+                                active ? 'bg-white/20 text-white' : 'bg-surface-page text-ink-subtle',
                               )}
                             >
                               {minutes}m
@@ -169,6 +182,7 @@ export function TimeSlotPicker({ slots, value, onChange, isLoading, isError, onR
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

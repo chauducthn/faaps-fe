@@ -47,8 +47,8 @@ export function StudyPlanValidationBanner({
   return (
     <>
       {issues.length > 0 && (
-        <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3.5">
-          <p className="flex items-center gap-2 text-sm font-extrabold text-red-900">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3.5">
+          <p className="flex items-center gap-2 text-sm font-semibold text-red-900">
             <ShieldAlert className="size-4 shrink-0" aria-hidden />
             Prerequisite check failed — saving is blocked ({issues.length})
           </p>
@@ -60,7 +60,10 @@ export function StudyPlanValidationBanner({
         </div>
       )}
       {validated && issues.length === 0 && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950">
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
+        >
           <ShieldCheck className="size-4 shrink-0" aria-hidden />
           Plan is valid — every prerequisite is satisfied in an earlier semester. You can save now.
         </p>
@@ -78,12 +81,12 @@ export function StudyPlanErrorState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-        <CircleAlert className="size-6" />
+      <span className="flex size-12 items-center justify-center rounded-md bg-red-50 text-red-500">
+        <CircleAlert className="size-6" aria-hidden />
       </span>
       <div>
-        <p className="text-sm font-bold text-gray-900">Could not load your study plan</p>
-        <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-gray-500">
+        <p className="text-sm font-semibold tracking-tight text-ink-primary">Could not load your study plan</p>
+        <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-ink-muted">
           {hasNoErrorDetail
             ? 'Your academic curriculum has not been assigned yet. The board appears after assignment.'
             : 'The board failed to load. Check your connection and retry.'}
@@ -92,7 +95,7 @@ export function StudyPlanErrorState({
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-gray-700"
+        className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover"
       >
         Retry loading
       </button>
@@ -103,22 +106,29 @@ export function StudyPlanErrorState({
 export function StudyPlanBoardSkeleton() {
   return (
     <div className="w-full space-y-5" aria-label="Loading study plan">
-      <div className="rounded-2xl bg-[var(--brand)] px-6 py-7">
-        <div className="h-7 w-56 animate-pulse rounded bg-white/30" />
-        <div className="mt-2 h-4 w-96 max-w-full animate-pulse rounded bg-white/20" />
+      <div className="rounded-lg bg-brand px-6 py-6">
+        <div className="h-7 w-56 animate-pulse rounded-sm bg-white/30" />
+        <div className="mt-2 h-4 w-96 max-w-full animate-pulse rounded-sm bg-white/20" />
       </div>
-      <div className="h-16 animate-pulse rounded-2xl bg-white shadow-sm" />
+      <div className="h-16 animate-pulse rounded-lg bg-white shadow-2xs" />
       <div className="flex gap-4 overflow-hidden" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="w-[280px] shrink-0 space-y-2.5 rounded-2xl border border-gray-200/80 bg-white p-3">
-            <div className="h-8 animate-pulse rounded-xl bg-orange-50" style={{ animationDelay: `${i * 70}ms` }} />
+          <div key={i} className="w-[280px] shrink-0 space-y-2.5 rounded-lg border border-line bg-white p-3">
+            <div
+              className="h-8 animate-pulse rounded-sm bg-brand-soft"
+              style={{ animationDelay: `${i * 70}ms` }}
+            />
             {[0, 1, 2].map((j) => (
-              <div key={j} className="h-20 animate-pulse rounded-xl bg-gray-100" style={{ animationDelay: `${(i * 3 + j) * 60}ms` }} />
+              <div
+                key={j}
+                className="h-20 animate-pulse rounded-md bg-line-soft"
+                style={{ animationDelay: `${(i * 3 + j) * 60}ms` }}
+              />
             ))}
           </div>
         ))}
       </div>
-      <p className="text-center text-[11px] font-medium text-gray-400">Loading your study plan...</p>
+      <p className="text-center text-[11px] font-medium text-ink-subtle">Loading your study plan...</p>
     </div>
   );
 }
