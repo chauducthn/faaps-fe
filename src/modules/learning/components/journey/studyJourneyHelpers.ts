@@ -11,7 +11,15 @@ export interface GraduationTermOption {
   label: string;
   termsFromNow: number;
   recommended: boolean;
+  /** The last term the school allows (FPT: twice the planned study time). */
+  isDeadline?: boolean;
 }
+
+/** FPT plans 9 terms (English prep not counted); a student may take at most twice that before being dismissed. */
+export const PLANNED_TERMS = 9;
+export const MAX_STUDY_TERMS = PLANNED_TERMS * 2;
+
+const ENGLISH_PREP_RE = /^(PEN|TRS|LUK)\d/i;
 
 export function advanceSemCode(code: string, steps: number): string {
   const m = /^(SP|SU|FA)(\d{4})$/i.exec(code.trim());
@@ -52,25 +60,65 @@ export function computeEffectiveCurrentSem(
   return Math.min(maxSem, Math.max(profileCurrentSem ?? 1, highestCompleted + 1));
 }
 
-export function buildGraduationTermOptions(
-  transcriptByCode: Map<string, TranscriptRow>,
-  effectiveCurrentSem: number,
-  maxCurriculumSem = 9,
-): GraduationTermOption[] {
+function semRank(code: string): number | null {
+  const m = /^(SP|SU|FA)(\d{4})$/i.exec(code.trim());
+  return m ? Number(m[2]) * 3 + SEASONS.indexOf(m[1].toUpperCase() as (typeof SEASONS)[number]) : null;
+}
+
+/** The first term of the main program: the earliest term with a course that is not English prep. */
+export function firstProgramTerm(transcriptByCode: Map<string, TranscriptRow>): string | null {
+  let best: { code: string; rank: number } | null = null;
+  for (const row of new Set(transcriptByCode.values())) {
+    if (ENGLISH_PREP_RE.test(row.courseCode.trim())) continue;
+    const code = row.semesterCode?.trim().toUpperCase() ?? '';
+    const rank = semRank(code);
+    if (rank != null && (!best || rank < best.rank)) best = { code, rank };
+  }
+  return best?.code ?? null;
+}
+
+interface GraduationWindowInput {
+  transcriptByCode: Map<string, TranscriptRow>;
+  effectiveCurrentSem: number;
+  /** Credits still to register (not passed, not being studied now). */
+  plannableCredits: number;
+  /** Registration limit per term. */
+  maxCreditsPerTerm: number;
+  maxCurriculumSem?: number;
+}
+
+/**
+ * Every term the student can graduate in: from the earliest one (studying at the credit limit every term) to
+ * the last one the school allows (twice the planned 9 terms, counted from the first term of the main program).
+ * The recommended term follows the curriculum pace.
+ */
+export function buildGraduationTermOptions({
+  transcriptByCode,
+  effectiveCurrentSem,
+  plannableCredits,
+  maxCreditsPerTerm,
+  maxCurriculumSem = PLANNED_TERMS,
+}: GraduationWindowInput): GraduationTermOption[] {
   const nextRaw = computeNextCalendarSemCode(transcriptByCode);
   const startCode = /^(SP|SU|FA)\d{4}$/.test(nextRaw) ? nextRaw : `SP${new Date().getFullYear() + 1}`;
-  const remainingTerms = Math.max(1, maxCurriculumSem - effectiveCurrentSem + 1);
-  const count = Math.max(6, remainingTerms + 3);
-  return Array.from({ length: count }, (_, idx) => {
-    const code = advanceSemCode(startCode, idx);
-    const termsFromNow = idx + 1;
-    return {
+  const startRank = semRank(startCode) ?? 0;
+  const earliest = Math.max(1, Math.ceil(Math.max(0, plannableCredits) / Math.max(1, maxCreditsPerTerm)));
+  const first = firstProgramTerm(transcriptByCode);
+  const deadlineRank = first ? (semRank(first) ?? startRank) + MAX_STUDY_TERMS - 1 : startRank + MAX_STUDY_TERMS - 1;
+  const latest = Math.max(earliest, deadlineRank - startRank + 1);
+  const paced = Math.max(earliest, Math.min(latest, maxCurriculumSem - effectiveCurrentSem + 1));
+  const options: GraduationTermOption[] = [];
+  for (let termsFromNow = earliest; termsFromNow <= latest; termsFromNow++) {
+    const code = advanceSemCode(startCode, termsFromNow - 1);
+    options.push({
       code,
       label: formatSemLong(code),
       termsFromNow,
-      recommended: termsFromNow === remainingTerms,
-    };
-  });
+      recommended: termsFromNow === paced,
+      isDeadline: termsFromNow === latest && first != null,
+    });
+  }
+  return options;
 }
 
 export interface GpaFeasibility {
@@ -86,38 +134,38 @@ export function evaluateGpaFeasibility(
   targetGpa: number,
 ): GpaFeasibility {
   if (remainingCredits <= 0) {
-    return { requiredAvg: null, status: 'DONE', message: 'All curriculum credits completed.' };
+    return { requiredAvg: null, status: 'DONE', message: 'All credits completed.' };
   }
   if (currentGpa == null || passedCredits <= 0) {
     return {
       requiredAvg: targetGpa,
       status: targetGpa <= 8.5 ? 'ON_TRACK' : 'AMBITIOUS',
-      message: `Aim for an average of ${targetGpa.toFixed(2)} across your upcoming courses.`,
+      message: `Aim for ${targetGpa.toFixed(2)} avg in upcoming courses.`,
     };
   }
   const totalCredits = passedCredits + remainingCredits;
   const required = (targetGpa * totalCredits - currentGpa * passedCredits) / remainingCredits;
   if (required <= 0) {
-    return { requiredAvg: 5.0, status: 'ON_TRACK', message: 'Your current GPA already exceeds this target.' };
+    return { requiredAvg: 5.0, status: 'ON_TRACK', message: 'Already above this target.' };
   }
   if (required > 10) {
     return {
       requiredAvg: required,
       status: 'UNREALISTIC',
-      message: `Needs ${required.toFixed(2)}/10 on remaining credits — retake lower-grade courses or lower target.`,
+      message: `Out of reach · needs ${required.toFixed(2)}/10. Retake low grades or lower the target.`,
     };
   }
   if (required > 8.8) {
     return {
       requiredAvg: required,
       status: 'AMBITIOUS',
-      message: `Challenging — needs ${required.toFixed(2)} avg across ${remainingCredits} remaining credits.`,
+      message: `Challenging · ${required.toFixed(2)} avg on ${remainingCredits} cr left`,
     };
   }
   return {
     requiredAvg: required,
     status: 'ON_TRACK',
-    message: `Achievable — maintain ${required.toFixed(2)} avg across ${remainingCredits} remaining credits.`,
+    message: `Achievable · ${required.toFixed(2)} avg on ${remainingCredits} cr left`,
   };
 }
 
@@ -139,24 +187,37 @@ export const GPA_PRESETS = [
   { value: 9.0, label: '9.0', rank: 'Excellent' },
 ] as const;
 
+const COMMON_ROLES = [
+  'Backend Engineer',
+  'Frontend Developer',
+  'Full-stack Developer',
+  'Mobile Developer',
+  'DevOps / Cloud Engineer',
+  'QA / Automation Engineer',
+  'Data Engineer',
+  'Data Analyst',
+  'Business Analyst',
+  'Product Manager',
+  'Solution Architect',
+  'Embedded Software Engineer',
+  'IC Design Engineer',
+  'Game Developer',
+  'AI / ML Engineer',
+  'Security Analyst',
+  'UI/UX Designer',
+  'Researcher (Master / PhD track)',
+  'Startup Founder',
+];
+
+/** Job roles to suggest, the ones closest to the major first. */
 export function roleSuggestionsForMajor(majorCode?: string | null): string[] {
   const m = (majorCode ?? '').toUpperCase();
-  if (m.startsWith('AI')) {
-    return ['AI / ML Engineer', 'Data Scientist', 'Computer Vision Engineer', 'NLP / LLM Engineer', 'MLOps Engineer'];
-  }
-  if (m.startsWith('IA')) {
-    return ['Security Analyst', 'Penetration Tester', 'DevSecOps Engineer', 'Cloud Security Engineer'];
-  }
-  if (m.startsWith('GD')) {
-    return ['UI/UX Designer', 'Product Designer', 'Motion Designer', 'Brand Designer'];
-  }
-  return [
-    'Backend Engineer',
-    'Full-stack Developer',
-    'Mobile Developer',
-    'IC Design Engineer',
-    'AI / ML Engineer',
-    'DevOps / Cloud Engineer',
-    'QA / Automation Engineer',
-  ];
+  const first = m.startsWith('AI')
+    ? ['AI / ML Engineer', 'Data Scientist', 'Computer Vision Engineer', 'NLP / LLM Engineer', 'MLOps Engineer']
+    : m.startsWith('IA')
+      ? ['Security Analyst', 'Penetration Tester', 'DevSecOps Engineer', 'Cloud Security Engineer', 'SOC Analyst']
+      : m.startsWith('GD')
+        ? ['UI/UX Designer', 'Product Designer', 'Motion Designer', 'Brand Designer', '3D Artist']
+        : ['Backend Engineer', 'Full-stack Developer', 'Mobile Developer', 'Embedded Software Engineer', 'IC Design Engineer'];
+  return Array.from(new Set([...first, ...COMMON_ROLES]));
 }

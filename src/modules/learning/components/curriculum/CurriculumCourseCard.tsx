@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CheckCircle, Clock, DotsSixVertical, WarningCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { StatusPill } from '@/shared/components/ui/StatusPill';
@@ -67,6 +68,8 @@ interface Props {
   onDragStart: (course: EffectiveCurriculumCourse) => void;
   onDragEnd: () => void;
   onRemoveFromDraft?: (course: EffectiveCurriculumCourse) => void;
+  /** Extra lines under the card (Study Journey puts its review or study advice here). */
+  note?: ReactNode;
 }
 
 function shortGroupTag(groupName: string): string {
@@ -89,6 +92,7 @@ export function CurriculumCourseCard({
   onDragStart,
   onDragEnd,
   onRemoveFromDraft,
+  note,
 }: Props) {
   const { course } = item;
   const draggable = allowDrag && isCourseDraggable(course) && classifyStatus(row) !== 'PASSED';
@@ -142,7 +146,8 @@ export function CurriculumCourseCard({
       onDragEnd={onDragEnd}
       className={cn(
         // Fixed height: line 1 = identity + status, line 2 = name + meta tags.
-        'group flex h-[76px] min-w-0 flex-col justify-center gap-2 overflow-hidden rounded-lg border px-3.5 py-3 text-left transition-colors',
+        'group flex min-w-0 flex-col gap-2 overflow-hidden rounded-lg border px-3.5 py-3 text-left transition-colors',
+        note ? 'justify-start' : 'h-[76px] justify-center',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         isDragging && 'scale-[0.98] opacity-50',
         isSelected
@@ -229,6 +234,7 @@ export function CurriculumCourseCard({
           </div>
         )}
       </div>
+      {note}
     </div>
   );
 }

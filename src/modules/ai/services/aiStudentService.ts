@@ -5,6 +5,7 @@
 import { apiClient } from '../../../shared/lib/apiClient';
 import { getCsrfHeaders } from '../../../shared/lib/csrf';
 import type {
+  AiPlanProposal,
   AiChatMessage,
   AiConversation,
   AiMessageFeedbackDto,
@@ -121,6 +122,14 @@ export const aiStudentService = {
 
   saveCustomRoadmap: async (body: SaveCustomRoadmapDto): Promise<StudyRoadmap> => {
     const { data } = await apiClient.put<StudyRoadmap>('/student/ai/roadmap/custom', body, {
+      headers: await getCsrfHeaders(),
+    });
+    return data;
+  },
+
+  /** Applies or dismisses a roadmap change the AI advisor proposed. */
+  decideProposal: async (id: string, decision: 'apply' | 'dismiss'): Promise<AiPlanProposal> => {
+    const { data } = await apiClient.post<AiPlanProposal>(`/student/ai/proposals/${id}/${decision}`, undefined, {
       headers: await getCsrfHeaders(),
     });
     return data;

@@ -12,6 +12,7 @@ import {
 } from '../../ai/hooks/mutations/useAiStudentMutations';
 import { useRoadmapVersions } from '../../ai/hooks/queries/useAiStudentQueries';
 import type { GenerateRoadmapDto, RoadmapOrientation, RoadmapVersionKind } from '../../ai/types/ai-student';
+import { ACADEMIC_BLOCK_QUERY_KEY, academicBlockService } from '../../management/services/academic-block.service';
 import { buildTranscriptMap, classifyStatus } from '../components/curriculum/curriculumCourseHelpers';
 import { StudyJourneyGoalCards } from '../components/journey/StudyJourneyGoalCards';
 import { StudyJourneyGoalActions } from '../components/journey/StudyJourneyGoalActions';
@@ -24,7 +25,6 @@ import {
 } from '../components/journey/studyJourneyHelpers';
 import { useMyCurriculumCourses, useMyProfile, useMyProgress, useMyTranscript } from '../hooks/queries/useStudentQueries';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
-import { StudentPageHeader } from '@/shared/components/learning/StudentPageHeader';
 import { studentWorkspaceClass, studentWorkspaceGridClass } from '@/shared/components/learning/studentStyles';
 import { cn } from '@/shared/lib/utils';
 
@@ -76,9 +76,33 @@ export default function StudentCurriculumGoals() {
     () => computeEffectiveCurrentSem(rawCourses, transcriptByCode, profile.data?.currentSemester),
     [rawCourses, transcriptByCode, profile.data?.currentSemester],
   );
+  const blockConfigQuery = useQuery({
+    queryKey: [...ACADEMIC_BLOCK_QUERY_KEY, 'student'],
+    queryFn: academicBlockService.getStudentConfig,
+    staleTime: 5 * 60_000,
+  });
+  const totalCredits = useMemo(() => rawCourses.reduce((s, c) => s + c.credits, 0), [rawCourses]);
+  const { passedCredits, studyingCredits } = useMemo(() => {
+    let passed = 0;
+    let studying = 0;
+    for (const c of rawCourses) {
+      const kind = classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase()));
+      if (kind === 'PASSED') passed += c.credits;
+      else if (kind === 'IN_PROGRESS') studying += c.credits;
+    }
+    return { passedCredits: passed, studyingCredits: studying };
+  }, [rawCourses, transcriptByCode]);
+  const remainingCredits = Math.max(0, totalCredits - passedCredits);
+  const maxCreditsPerTerm = blockConfigQuery.data?.limits.maxCreditsPerSemester ?? 21;
   const termOptions = useMemo(
-    () => buildGraduationTermOptions(transcriptByCode, effectiveCurrentSem),
-    [transcriptByCode, effectiveCurrentSem],
+    () =>
+      buildGraduationTermOptions({
+        transcriptByCode,
+        effectiveCurrentSem,
+        plannableCredits: remainingCredits - studyingCredits,
+        maxCreditsPerTerm,
+      }),
+    [transcriptByCode, effectiveCurrentSem, remainingCredits, studyingCredits, maxCreditsPerTerm],
   );
   const recommendedTerm = useMemo(
     () => termOptions.find((t) => t.recommended) ?? termOptions[0] ?? null,
@@ -108,22 +132,12 @@ export default function StudentCurriculumGoals() {
     [termOptions, activeTermCode, recommendedTerm],
   );
 
-  const totalCredits = useMemo(() => rawCourses.reduce((s, c) => s + c.credits, 0), [rawCourses]);
-  const passedCredits = useMemo(
-    () =>
-      rawCourses.reduce(
-        (s, c) => (classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase())) === 'PASSED' ? s + c.credits : s),
-        0,
-      ),
-    [rawCourses, transcriptByCode],
-  );
-  const remainingCredits = Math.max(0, totalCredits - passedCredits);
   const currentGpa = progress.data?.currentGpa ?? profile.data?.currentGpa ?? null;
   const feasibility = useMemo(
     () => evaluateGpaFeasibility(currentGpa, passedCredits, remainingCredits, targetGpa),
     [currentGpa, passedCredits, remainingCredits, targetGpa],
   );
-  const roleChips = useMemo(() => roleSuggestionsForMajor(profile.data?.majorCode), [profile.data?.majorCode]);
+  const roleOptions = useMemo(() => roleSuggestionsForMajor(profile.data?.majorCode), [profile.data?.majorCode]);
   const hasTranscript = (transcriptQuery.data?.length ?? 0) > 0;
 
   const buildPayload = (): StudyJourneyGoal => {
@@ -189,12 +203,6 @@ export default function StudentCurriculumGoals() {
 
   return (
     <div className={studentWorkspaceClass}>
-      <StudentPageHeader
-        eyebrow="Student / Study Journey"
-        title="Study Journey"
-        description="Set your goals on the right. Follow the system roadmap, let AI improve it, or arrange your own."
-      />
-
       {!hasTranscript && !transcriptQuery.isLoading && (
         <InlineAlert tone="warning" title="Import your transcript first" role="status">
           <span className="flex flex-wrap items-center gap-2">
@@ -226,15 +234,20 @@ export default function StudentCurriculumGoals() {
           }
           isSavingCustom={saveCustomRoadmap.isPending}
           onSaveCustom={(basedOn, terms) => saveCustomRoadmap.mutateAsync({ basedOn, terms })}
+          progress={{ currentGpa, passedCredits, remainingCredits, totalCredits }}
         />
         <StudyJourneyGoalCards
           termOptions={termOptions}
           recommendedTerm={recommendedTerm}
           activeTermCode={activeTermCode}
           remainingCredits={remainingCredits}
+          passedCredits={passedCredits}
+          totalCredits={totalCredits}
+          currentGpa={currentGpa}
+          feasibility={feasibility}
           orientation={orientation}
           targetJobRole={targetJobRole}
-          roleChips={roleChips}
+          roleOptions={roleOptions}
           targetGpa={targetGpa}
           onSelectTerm={setSelectedTermCode}
           onSelectOrientation={setOrientation}
@@ -242,10 +255,6 @@ export default function StudentCurriculumGoals() {
           onChangeGpa={setTargetGpa}
           footer={
             <StudyJourneyGoalActions
-              passedCredits={passedCredits}
-              totalCredits={totalCredits}
-              selectedTerm={selectedTerm}
-              feasibility={feasibility}
               isSaving={saveGoalMutation.isPending}
               isGeneratingSystem={generateRoadmap.isPending}
               isGeneratingAi={generateAiRoadmap.isPending}

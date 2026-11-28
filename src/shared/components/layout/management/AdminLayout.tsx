@@ -1,5 +1,6 @@
 import {
   Pulse as Activity,
+  BookBookmark,
   ChartBar as BarChart3,
   Book,
   Briefcase,
@@ -100,6 +101,12 @@ export const ADMIN_NAV_SECTIONS: PortalNavSection[] = [
         description: 'Manage AI models, prompts, retrieval settings, and quotas.',
         to: '/admin/ai-config',
         icon: Cpu,
+      },
+      {
+        label: 'AI Knowledge',
+        description: 'Official facts the AI may quote, and tips students shared for review.',
+        to: '/admin/ai-knowledge',
+        icon: BookBookmark,
       },
       {
         label: 'AI Performance',
