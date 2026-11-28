@@ -31,6 +31,7 @@ const CoursesPage = lazy(() => import('../modules/management/pages/Courses'));
 const AttendancePage = lazy(() => import('../modules/management/pages/Attendance'));
 const AcademicRulesPage = lazy(() => import('../modules/management/pages/AcademicRules'));
 const AiConfigPage = lazy(() => import('../modules/management/pages/AiConfig'));
+const AiKnowledgePage = lazy(() => import('../modules/management/pages/AiKnowledge'));
 const AiPerformancePage = lazy(() => import('../modules/management/pages/AiPerformance'));
 const DatabaseManagementPage = lazy(() => import('../modules/management/pages/DatabaseManagement'));
 const StudentBookAppointment = lazy(() => import('../modules/learning/pages/BookAppointment'));
@@ -86,6 +87,7 @@ export const router = createBrowserRouter([
           { path: '/admin/attendance', element: suspense(<AttendancePage />) },
           { path: '/admin/rules', element: suspense(<AcademicRulesPage />) },
           { path: '/admin/ai-config', element: suspense(<AiConfigPage />) },
+          { path: '/admin/ai-knowledge', element: suspense(<AiKnowledgePage />) },
           { path: '/admin/ai-performance', element: suspense(<AiPerformancePage />) },
           { path: '/admin/appointments', element: suspense(<Appointments />) },
           { path: '/admin/reports', element: suspense(<AdvisingReports />) },

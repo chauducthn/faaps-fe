@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { BlockSection, PlannedCourseRow } from './curriculumBlockPlanner';
@@ -23,6 +23,8 @@ interface CurriculumCourseTableProps {
   onDragEndCourse: () => void;
   onDropToBlock: (course: EffectiveCurriculumCourse, block: RegularBlockMeta) => void;
   onRemoveFromDraft?: (course: EffectiveCurriculumCourse) => void;
+  /** Extra content under each card. */
+  renderNote?: (course: EffectiveCurriculumCourse) => ReactNode;
 }
 
 export function CurriculumCourseTable({
@@ -41,6 +43,7 @@ export function CurriculumCourseTable({
   onDragEndCourse,
   onDropToBlock,
   onRemoveFromDraft,
+  renderNote,
 }: CurriculumCourseTableProps) {
   const [statusFilter, setStatusFilter] = useState<'ALL' | CourseStatusKind>('ALL');
   const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(new Set());
@@ -87,6 +90,7 @@ export function CurriculumCourseTable({
           onDragEndCourse();
         }}
         onRemoveFromDraft={onRemoveFromDraft}
+        note={renderNote?.(item.course)}
       />
     );
   };

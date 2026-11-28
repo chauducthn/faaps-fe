@@ -5,6 +5,7 @@ import { aiStudentService } from '../../services/aiStudentService';
 import { apiErrorMessage } from '../../../../shared/lib/apiError';
 import { AI_STUDENT_QUERY_KEYS } from '../queries/useAiStudentQueries';
 import type {
+  AiChatMessage,
   AiMessageFeedbackDto,
   CreateAiConversationDto,
   GenerateRoadmapDto,
@@ -41,8 +42,15 @@ export const useSendAiMessage = (conversationId: string | null) => {
       }
       return aiStudentService.sendMessage(targetId as string, { content: input.content });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
       const targetId = variables.conversationId ?? conversationId ?? '';
+      // Put the saved question and answer in the thread right away: the pending bubble disappears when the
+      // request ends, and waiting for the refetch would leave the student's message missing for a moment.
+      queryClient.setQueryData<AiChatMessage[]>(AI_STUDENT_QUERY_KEYS.messages(targetId), (old = []) => {
+        const added = [data.userMessage, data.assistantMessage].filter(Boolean);
+        const ids = new Set(added.map((m) => m.id));
+        return [...old.filter((m) => !ids.has(m.id)), ...added];
+      });
       queryClient.invalidateQueries({
         queryKey: AI_STUDENT_QUERY_KEYS.messages(targetId),
       });
@@ -53,6 +61,28 @@ export const useSendAiMessage = (conversationId: string | null) => {
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'Unable to send the message.'));
+    },
+  });
+};
+
+/** Applies (it becomes the custom roadmap the student follows) or dismisses an AI roadmap proposal. */
+export const useDecideAiProposal = (conversationId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: 'apply' | 'dismiss' }) =>
+      aiStudentService.decideProposal(id, decision),
+    onSuccess: (proposal) => {
+      queryClient.setQueryData<AiChatMessage[]>(AI_STUDENT_QUERY_KEYS.messages(conversationId), (old) =>
+        old?.map((m) => (m.proposal?.id === proposal.id ? { ...m, proposal } : m)),
+      );
+      queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+      if (proposal.status === 'APPLIED') {
+        toast.success('Your roadmap was updated. You can switch back on the Study Journey page.');
+      }
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Unable to update this proposal.'));
     },
   });
 };

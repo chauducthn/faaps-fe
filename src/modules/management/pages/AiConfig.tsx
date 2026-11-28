@@ -3,13 +3,13 @@ import type { PaginationState } from '@tanstack/react-table';
 import AiConfigForm from '../components/ai-config/AiConfigForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable } from '../../../shared/components/common/DataTable';
-import { useAiConfigsQuery, useAiPresetsQuery } from '../../ai/hooks/queries/useAiConfigQuery';
+import { useAiConfigsQuery } from '../../ai/hooks/queries/useAiConfigQuery';
 import { useAiConfigMutations } from '../../ai/hooks/mutations/useAiConfigMutations';
-import type { AiConfig, AiPreset } from '../../ai/types/ai-config';
+import type { AiConfig } from '../../ai/types/ai-config';
 import type { CreateAiConfigFormValues } from '../../ai/validations/ai-config.schema';
 import { createAiConfigColumns } from './ai/aiConfigColumns';
 import { AiConfigFilterBar, AiConfigTopBar } from './ai/AiConfigHeader';
-import { AiConfigEmptyState, AiConfigErrorState, PresetsModal } from './ai/AiConfigPanels';
+import { AiConfigEmptyState, AiConfigErrorState } from './ai/AiConfigPanels';
 
 const PAGE_SIZE = 10;
 type FormMode = 'create' | 'edit' | 'view';
@@ -24,8 +24,6 @@ export default function AiConfigPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>('create');
   const [selected, setSelected] = useState<AiConfig | null>(null);
-  const [selectedPreset, setSelectedPreset] = useState<AiPreset | null>(null);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const [deleting, setDeleting] = useState<AiConfig | null>(null);
 
   const params = useMemo(
@@ -41,7 +39,6 @@ export default function AiConfigPage() {
   );
 
   const listQuery = useAiConfigsQuery(params);
-  const presetsQuery = useAiPresetsQuery();
   const { create, isCreating, update, isUpdating, setSecret, testConnection, remove, isRemoving } = useAiConfigMutations();
 
   const items = useMemo(() => listQuery.data?.items ?? [], [listQuery.data]);
@@ -70,13 +67,12 @@ export default function AiConfigPage() {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   };
 
-  const openForm = (mode: FormMode, cfg: AiConfig | null = null, preset: AiPreset | null = null) => {
+  const openForm = (mode: FormMode, cfg: AiConfig | null = null) => {
     setSelected(cfg);
-    setSelectedPreset(preset);
     setFormMode(mode);
     setFormOpen(true);
   };
-  const openCreate = (preset?: AiPreset) => openForm('create', null, preset ?? null);
+  const openCreate = () => openForm('create', null);
 
   const columns = useMemo(
     () => createAiConfigColumns({
@@ -106,8 +102,6 @@ export default function AiConfigPage() {
         onToggleActive={() => resetPage(setStatus)(status === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
         onToggleChat={() => resetPage(setPurpose)(purpose === 'CHAT' ? 'ALL' : 'CHAT')}
         onSelectPurpose={resetPage(setPurpose)}
-        presetCount={(presetsQuery.data ?? []).length}
-        onOpenPresets={() => setPresetsOpen(true)}
         onCreate={() => openCreate()}
       />
 
@@ -150,14 +144,8 @@ export default function AiConfigPage() {
       </section>
       <style>{`@keyframes slide { 0% { transform: translateX(-100%);} 100% { transform: translateX(300%);} }`}</style>
 
-      <PresetsModal
-        open={presetsOpen} presets={presetsQuery.data ?? []} isLoading={presetsQuery.isLoading}
-        onClose={() => setPresetsOpen(false)}
-        onSelect={(preset) => { setPresetsOpen(false); openCreate(preset); }}
-      />
-
       <AiConfigForm
-        open={formOpen} mode={formMode} initial={selected} preset={selectedPreset} isLoading={isCreating || isUpdating}
+        open={formOpen} mode={formMode} initial={selected} isLoading={isCreating || isUpdating}
         onClose={() => setFormOpen(false)}
         onSubmit={async (values: CreateAiConfigFormValues, apiKey?: string) => {
           try {
@@ -166,7 +154,6 @@ export default function AiConfigPage() {
               : await create(values);
             if (apiKey) await setSecret({ id: saved.id, body: { apiKey } });
             setFormOpen(false);
-            setSelectedPreset(null);
           } catch { return; }
         }}
       />

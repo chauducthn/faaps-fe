@@ -1,15 +1,32 @@
-import type { ReactNode } from 'react';
-import { Briefcase, CalendarBlank, Flask, GraduationCap, RocketLaunch, TrendUp } from '@phosphor-icons/react';
+// Right column of Study Journey: where the student stands, then the three goals. Each goal keeps one short line
+// on what it means for the plan; longer explanations live in tooltips so the column stays light.
+
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  Briefcase,
+  CaretDown,
+  CheckCircle,
+  Flask,
+  GraduationCap,
+  RocketLaunch,
+  WarningCircle,
+} from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { RoadmapOrientation } from '../../../ai/types/ai-student';
-import { GPA_PRESETS, ORIENTATION_OPTIONS, type GraduationTermOption } from './studyJourneyHelpers';
 import {
-  studentChipActiveClass,
-  studentChipClass,
+  GPA_PRESETS,
+  ORIENTATION_OPTIONS,
+  type GpaFeasibility,
+  type GraduationTermOption,
+} from './studyJourneyHelpers';
+import {
+  studentEyebrowClass,
   studentInputClass,
-  studentLabelClass,
   studentPaneClass,
   studentPaneScrollClass,
+  studentProgressFillClass,
+  studentProgressTrackClass,
+  studentSelectClass,
   studentTagClass,
 } from '@/shared/components/learning/studentStyles';
 
@@ -20,195 +37,287 @@ const ORIENTATION_ICONS: Record<RoadmapOrientation, typeof Briefcase> = {
   ENTREPRENEURIAL: RocketLaunch,
 };
 
+/** Credits per term above 18 get heavy; above 21 they break the usual registration limit. */
+function paceOf(creditsPerTerm: number) {
+  if (creditsPerTerm > 21) return { label: 'Overload', cls: 'bg-red-50 text-red-700 ring-red-600/15' };
+  if (creditsPerTerm > 18) return { label: 'Heavy', cls: 'bg-amber-50 text-amber-700 ring-amber-600/15' };
+  return { label: 'Comfortable', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15' };
+}
+
+const FEASIBILITY_TONE: Record<GpaFeasibility['status'], string> = {
+  DONE: 'border-emerald-200 bg-emerald-50/70 text-emerald-800',
+  ON_TRACK: 'border-emerald-200 bg-emerald-50/70 text-emerald-800',
+  AMBITIOUS: 'border-amber-200 bg-amber-50/70 text-amber-900',
+  UNREALISTIC: 'border-red-200 bg-red-50/70 text-red-800',
+  NO_DATA: 'border-line bg-surface-page text-ink-muted',
+};
+
 interface Props {
   termOptions: GraduationTermOption[];
   recommendedTerm: GraduationTermOption | null;
   activeTermCode: string;
   remainingCredits: number;
+  passedCredits: number;
+  totalCredits: number;
+  currentGpa: number | null;
+  feasibility: GpaFeasibility;
   orientation: RoadmapOrientation;
   targetJobRole: string;
-  roleChips: string[];
+  /** Job roles to suggest while the student types. */
+  roleOptions: string[];
   targetGpa: number;
   onSelectTerm: (code: string) => void;
   onSelectOrientation: (v: RoadmapOrientation) => void;
   onChangeRole: (v: string) => void;
   onChangeGpa: (v: number) => void;
-  /** Sizing from the page; the three steps scroll inside one pane. */
+  /** Sizing from the page; the goals scroll inside one pane. */
   className?: string;
-  /** Pinned under the scrolling steps (summary and actions). */
+  /** Pinned under the scrolling goals (actions). */
   footer?: ReactNode;
 }
 
+function GoalSection({
+  step,
+  title,
+  value,
+  children,
+}: {
+  step: number;
+  title: string;
+  value?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="px-4 py-3.5" aria-label={title}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-tight text-ink-primary">
+          <span className="flex size-5 items-center justify-center rounded-sm bg-ink-primary text-[10px] font-semibold text-surface-page">
+            {step}
+          </span>
+          {title}
+        </h2>
+        {value && <span className="min-w-0 truncate text-[12px] font-semibold text-brand-ink">{value}</span>}
+      </div>
+      <div className="mt-2.5">{children}</div>
+    </section>
+  );
+}
+
+/** A text field with a suggestion list: pick a suggested role or keep whatever the student types. */
+function RoleCombobox({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const query = value.trim().toLowerCase();
+  const matches = useMemo(() => {
+    const list = query ? options.filter((o) => o.toLowerCase().includes(query)) : options;
+    return list.filter((o) => o.toLowerCase() !== query).slice(0, 8);
+  }, [options, query]);
+  const showCustom = query.length > 0 && !options.some((o) => o.toLowerCase() === query);
+
+  const pick = (role: string) => {
+    onChange(role);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative mt-1">
+      <input
+        id="target-job-role"
+        type="text"
+        role="combobox"
+        aria-expanded={open && matches.length > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setHighlight(0);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setOpen(true);
+            setHighlight((h) => Math.min(h + 1, matches.length - 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setHighlight((h) => Math.max(h - 1, 0));
+          } else if (e.key === 'Enter' && open && matches[highlight]) {
+            e.preventDefault();
+            pick(matches[highlight]);
+          } else if (e.key === 'Escape') {
+            setOpen(false);
+          }
+        }}
+        placeholder="Type or pick a role, e.g. Backend Engineer"
+        className={cn(studentInputClass(), 'pr-8')}
+      />
+      <CaretDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden />
+      {open && (matches.length > 0 || showCustom) && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Suggested roles"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-line bg-white py-1 shadow-md"
+        >
+          {showCustom && (
+            <li className="px-3 py-1.5 text-[11px] text-ink-subtle">Keep “{value.trim()}” as your own role, or pick one:</li>
+          )}
+          {matches.map((role, i) => (
+            <li
+              key={role}
+              role="option"
+              aria-selected={i === highlight}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(role);
+              }}
+              onMouseEnter={() => setHighlight(i)}
+              className={cn(
+                'cursor-pointer px-3 py-1.5 text-[13px] text-ink-secondary',
+                i === highlight && 'bg-brand-soft text-brand-ink',
+              )}
+            >
+              {role}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function StudyJourneyGoalCards({
-  termOptions, recommendedTerm, activeTermCode, remainingCredits,
-  orientation, targetJobRole, roleChips, targetGpa,
-  onSelectTerm, onSelectOrientation, onChangeRole, onChangeGpa, className, footer,
+  termOptions,
+  recommendedTerm,
+  activeTermCode,
+  remainingCredits,
+  passedCredits,
+  totalCredits,
+  currentGpa,
+  feasibility,
+  orientation,
+  targetJobRole,
+  roleOptions,
+  targetGpa,
+  onSelectTerm,
+  onSelectOrientation,
+  onChangeRole,
+  onChangeGpa,
+  className,
+  footer,
 }: Props) {
+  const progressPct = totalCredits > 0 ? Math.min(100, Math.round((passedCredits / totalCredits) * 100)) : 0;
+  const activeTerm = termOptions.find((t) => t.code === activeTermCode) ?? null;
+  const termsLeft = Math.max(1, activeTerm?.termsFromNow ?? 1);
+  const creditsPerTerm = remainingCredits > 0 ? Math.ceil(remainingCredits / termsLeft) : 0;
+  const pace = paceOf(creditsPerTerm);
+  const unreachable = feasibility.status === 'UNREALISTIC';
+
   return (
     <div className={cn(studentPaneClass, className)}>
-    <div className={cn(studentPaneScrollClass, 'divide-y divide-line-soft')}>
-      <section className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
-              <CalendarBlank className="size-[18px]" aria-hidden />
+      {/* Where the student stands: the numbers every goal below is measured against. */}
+      <div className="shrink-0 border-b border-line-soft px-4 py-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={studentEyebrowClass}>Your progress</p>
+          <p className="text-[12px] font-semibold tabular-nums text-ink-primary">
+            {passedCredits}
+            <span className="font-normal text-ink-subtle">/{totalCredits} cr · {progressPct}%</span>
+          </p>
+        </div>
+        <div className={cn(studentProgressTrackClass, 'mt-1.5')}>
+          <div className={studentProgressFillClass} style={{ width: `${progressPct}%` }} />
+        </div>
+      </div>
+
+      <div className={cn(studentPaneScrollClass, 'divide-y divide-line-soft')}>
+        <GoalSection step={1} title="Graduate in">
+          {/* Options show only the term code; pace and limits are summed up once, under the control. */}
+          <select
+            value={activeTermCode}
+            onChange={(e) => onSelectTerm(e.target.value)}
+            aria-label="Expected graduation semester"
+            title={
+              termOptions.length > 0
+                ? `${termOptions[0].code} at the credit limit · ${termOptions[termOptions.length - 1].code} is the last term FPT allows`
+                : undefined
+            }
+            className={studentSelectClass()}
+          >
+            {!activeTerm && activeTermCode && <option value={activeTermCode}>{activeTermCode}</option>}
+            {termOptions.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.code}
+              </option>
+            ))}
+          </select>
+          <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-ink-muted">
+            <span className="truncate">
+              {termsLeft} {termsLeft === 1 ? 'term' : 'terms'} · ~{creditsPerTerm} cr/term
+              {activeTerm?.recommended && <span className="text-emerald-700"> · best fit</span>}
+              {activeTerm?.isDeadline && <span className="text-amber-700"> · last allowed</span>}
             </span>
-            <div>
-              <h2 className="text-sm font-semibold tracking-tight text-ink-primary">1. Expected Graduation Semester</h2>
-              <p className="text-xs text-ink-muted">Choose when you plan to complete your final capstone semester.</p>
-            </div>
+            <span className={cn(studentTagClass, 'ring-1 ring-inset', pace.cls)}>{pace.label}</span>
           </div>
-          {recommendedTerm && (
-            <span className={cn(studentTagClass, 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20')}>
-              On-track: {recommendedTerm.code}
-            </span>
+          {recommendedTerm && recommendedTerm.code !== activeTermCode && (
+            <button
+              type="button"
+              onClick={() => onSelectTerm(recommendedTerm.code)}
+              className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-subtle transition-colors hover:text-brand-ink"
+            >
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+              Best fit: {recommendedTerm.code}
+            </button>
           )}
-        </div>
+        </GoalSection>
 
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2">
-          {termOptions.map((opt) => {
-            const active = opt.code === activeTermCode;
-            const avgCr = remainingCredits > 0 ? Math.ceil(remainingCredits / opt.termsFromNow) : 0;
-            return (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => onSelectTerm(opt.code)}
-                className={cn(
-                  'relative rounded-lg border px-3 py-2.5 text-left transition-colors',
-                  active
-                    ? 'border-brand bg-brand-soft/60 ring-2 ring-brand/15'
-                    : 'border-line bg-white hover:border-brand/40',
-                )}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={cn(
-                      'font-mono text-sm font-semibold',
-                      active ? 'text-brand-ink' : 'text-ink-primary',
-                    )}
-                  >
-                    {opt.code}
-                  </span>
-                  {opt.recommended && (
-                    <span
-                      className={cn(
-                        studentTagClass,
-                        'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15',
-                      )}
-                    >
-                      Best fit
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-[11px] text-ink-muted">{opt.label}</p>
-                <p className="mt-1.5 font-mono text-[10px] font-semibold tabular-nums text-ink-subtle">
-                  {opt.termsFromNow} {opt.termsFromNow === 1 ? 'term' : 'terms'} · ~{avgCr} cr/term
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="p-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
-            <Briefcase className="size-[18px]" aria-hidden />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">2. Career &amp; Outcome Orientation</h2>
-            <p className="text-xs text-ink-muted">Select your post-graduation direction and target job role.</p>
-          </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {ORIENTATION_OPTIONS.map((opt) => {
-            const Icon = ORIENTATION_ICONS[opt.value];
-            const active = orientation === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => onSelectOrientation(opt.value)}
-                className={cn(
-                  'flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
-                  active
-                    ? 'border-brand bg-brand-soft/60 ring-2 ring-brand/15'
-                    : 'border-line bg-white hover:border-brand/40',
-                )}
-              >
-                <span
-                  className={cn(
-                    'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md',
-                    active ? 'bg-brand text-white' : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      'text-xs font-semibold',
-                      active ? 'text-brand-ink' : 'text-ink-primary',
-                    )}
-                  >
-                    {opt.label}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">{opt.hint}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-3">
-          <label htmlFor="target-job-role" className={studentLabelClass}>
-            Target Job Role / Specialization Focus
-          </label>
-          <input
-            id="target-job-role"
-            type="text"
-            value={targetJobRole}
-            onChange={(e) => onChangeRole(e.target.value)}
-            placeholder="e.g. Backend Java Engineer, IC Design Engineer, AI/ML Engineer…"
-            className={studentInputClass()}
-          />
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {roleChips.map((role) => {
-              const selected = targetJobRole.trim().toLowerCase() === role.toLowerCase();
+        <GoalSection step={2} title="Career direction">
+          <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Career orientation">
+            {ORIENTATION_OPTIONS.map((opt) => {
+              const Icon = ORIENTATION_ICONS[opt.value];
+              const active = orientation === opt.value;
               return (
                 <button
-                  key={role}
+                  key={opt.value}
                   type="button"
-                  onClick={() => onChangeRole(role)}
-                  className={selected ? studentChipActiveClass : studentChipClass}
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onSelectOrientation(opt.value)}
+                  title={opt.hint}
+                  className={cn(
+                    'flex h-9 items-center gap-2 rounded-md border px-2.5 text-left text-[12px] font-semibold transition-colors',
+                    active
+                      ? 'border-brand bg-brand-soft text-brand-ink'
+                      : 'border-line bg-white text-ink-secondary hover:border-brand/40',
+                  )}
                 >
-                  {role}
+                  <Icon className={cn('size-4 shrink-0', active ? 'text-brand' : 'text-ink-subtle')} aria-hidden />
+                  <span className="truncate">{opt.short}</span>
                 </button>
               );
             })}
           </div>
-        </div>
-      </section>
 
-      <section className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
-              <TrendUp className="size-[18px]" aria-hidden />
+          <label htmlFor="target-job-role" className="mt-3 block text-[12px] font-medium text-ink-secondary">
+            Target job role
+          </label>
+          <RoleCombobox value={targetJobRole} options={roleOptions} onChange={onChangeRole} />
+        </GoalSection>
+
+        <GoalSection
+          step={3}
+          title="Target GPA"
+          value={
+            <span className="tabular-nums">
+              {currentGpa != null ? `${currentGpa.toFixed(2)} → ` : ''}
+              {targetGpa.toFixed(1)}
             </span>
-            <div>
-              <h2 className="text-sm font-semibold tracking-tight text-ink-primary">3. Desired GPA Target</h2>
-              <p className="text-xs text-ink-muted">Set your cumulative graduation GPA goal on the 10-point scale.</p>
-            </div>
-          </div>
-          <span className="rounded-md bg-brand-soft px-3 py-1 font-mono text-base font-semibold tabular-nums text-brand-ink ring-1 ring-inset ring-brand/20">
-            {targetGpa.toFixed(1)}
-          </span>
-        </div>
-
-        <div className="mt-3">
+          }
+        >
           <input
             type="range"
             min={5.0}
@@ -217,42 +326,45 @@ export function StudyJourneyGoalCards({
             value={targetGpa}
             onChange={(e) => onChangeGpa(Number(e.target.value))}
             aria-label="Target GPA"
-            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-line-soft accent-brand"
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line accent-brand"
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] tabular-nums text-ink-subtle">
-            <span>5.0</span>
-            <span>6.5</span>
-            <span>7.0</span>
-            <span>8.0</span>
-            <span>9.0</span>
-            <span>9.5</span>
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            {GPA_PRESETS.map((p) => {
+              const active = Math.abs(targetGpa - p.value) < 0.05;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => onChangeGpa(p.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'rounded-md border px-2 py-1 text-center transition-colors',
+                    active ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line bg-white text-ink-secondary hover:border-brand/40',
+                  )}
+                >
+                  <span className="block text-[12px] font-semibold tabular-nums">≥ {p.label}</span>
+                  <span className="block text-[10px] text-ink-subtle">{p.rank}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {GPA_PRESETS.map((p) => {
-            const active = Math.abs(targetGpa - p.value) < 0.05;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => onChangeGpa(p.value)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors',
-                  active
-                    ? 'border-brand bg-brand-soft text-brand-ink'
-                    : 'border-line bg-white text-ink-secondary hover:border-brand/40',
-                )}
-              >
-                <span className="font-mono font-semibold">≥ {p.label}</span>
-                <span className="text-[11px] opacity-75">{p.rank}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    </div>
-    {footer}
+          <p
+            className={cn(
+              'mt-2.5 flex items-start gap-1.5 rounded-md border px-2.5 py-2 text-[12px] font-medium leading-snug',
+              FEASIBILITY_TONE[feasibility.status],
+            )}
+            role="status"
+          >
+            {unreachable ? (
+              <WarningCircle className="mt-0.5 size-3.5 shrink-0" weight="fill" aria-hidden />
+            ) : (
+              <CheckCircle className="mt-0.5 size-3.5 shrink-0" weight="fill" aria-hidden />
+            )}
+            <span>{feasibility.message}</span>
+          </p>
+        </GoalSection>
+      </div>
+      {footer}
     </div>
   );
 }

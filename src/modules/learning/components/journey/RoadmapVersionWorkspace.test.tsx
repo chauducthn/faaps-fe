@@ -1,8 +1,20 @@
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RoadmapCourse, RoadmapVersions, StudyRoadmap } from '../../../ai/types/ai-student';
 import { RoadmapVersionWorkspace } from './RoadmapVersionWorkspace';
+
+// The board reads the curriculum workspace (many queries); this test is about the version controls.
+vi.mock('../../../ai/components/RoadmapJourneyBoard', () => ({
+  RoadmapJourneyBoard: ({ leading, trailing, overview }: Record<string, ReactNode>) => (
+    <div>
+      {leading}
+      {trailing}
+      {overview}
+    </div>
+  ),
+}));
 
 const course = (id: string, code: string, prerequisites: string[] = []): RoadmapCourse => ({
   courseId: id,
@@ -62,29 +74,60 @@ function setup(viewKind: 'SYSTEM' | 'AI' | 'CUSTOM' = 'SYSTEM') {
 }
 
 describe('RoadmapVersionWorkspace', () => {
-  it('marks the version in use and offers to switch to another one', async () => {
+  it('turns a journey on with the use switch and moves between System and AI', async () => {
     const props = setup('AI');
 
-    expect(screen.getByText('AI plan summary')).toBeInTheDocument();
-    expect(screen.getByText('Improved by gemini-2.5-flash')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Use this version' }));
+    expect(screen.getByText('AI · gemini-2.5-flash')).toBeInTheDocument();
+    const toggle = screen.getByRole('switch', { name: 'Use this journey' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(toggle);
     expect(props.onUseVersion).toHaveBeenCalledWith('AI');
 
     await userEvent.click(screen.getByRole('tab', { name: /System/ }));
     expect(props.onViewKind).toHaveBeenCalledWith('SYSTEM');
   });
 
-  it('shows the in-use tag instead of the switch button on the active version', () => {
-    setup('SYSTEM');
+  it('turning off the journey in use switches to the other one', async () => {
+    const props = setup('SYSTEM');
 
-    expect(screen.getByText('In use')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Use this version' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('switch', { name: 'Use this journey' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('In use')).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(props.onUseVersion).toHaveBeenCalledWith('AI');
   });
 
-  it('explains how to get a version that does not exist yet', () => {
-    setup('CUSTOM');
+  it('has no separate Custom tab', () => {
+    setup('SYSTEM');
 
-    expect(screen.getByText('No custom roadmap yet')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Custom/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the custom edit inside the tab it was edited from', () => {
+    render(
+      <RoadmapVersionWorkspace
+        versions={{
+          ...versions,
+          activeKind: 'CUSTOM',
+          custom: { ...roadmap('Mine', 'CUSTOM'), generatedAt: '2026-11-29T10:00:00' },
+          customBasedOn: 'SYSTEM',
+        }}
+        isLoading={false}
+        isError={false}
+        onRetry={vi.fn()}
+        viewKind="CUSTOM"
+        onViewKind={vi.fn()}
+        generatingKind={null}
+        isSelecting={false}
+        onUseVersion={vi.fn()}
+        isSavingCustom={false}
+        onSaveCustom={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'System' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Your edit of system')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Use this journey' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('customizes a version, warns about prerequisite order and saves the arrangement', async () => {

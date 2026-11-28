@@ -87,7 +87,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
   };
 
   return (
-    <form onSubmit={submit} className="shrink-0 bg-white px-4 pb-4 pt-2 sm:px-6">
+    <form onSubmit={submit} className="shrink-0 border-t border-line bg-white px-3 py-3 sm:px-5">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -97,7 +97,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
         onDrop={handleDrop}
         className={cn(
           'mx-auto max-w-3xl rounded-lg border bg-surface-page transition-colors',
-          'focus-within:border-brand focus-within:bg-white focus-within:ring-2 focus-within:ring-brand/15',
+          'focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15',
           dragging ? 'border-brand bg-brand-soft/40 ring-2 ring-brand/20' : 'border-line',
         )}
       >
@@ -105,7 +105,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
           <div className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
             <div className="inline-flex max-w-full items-center gap-2.5 rounded-md border border-line bg-white py-1.5 pl-2 pr-2.5 shadow-2xs">
               {previewUrl ? (
-                <img src={previewUrl} alt={file.name} className="size-9 rounded-md object-cover ring-1 ring-black/5" />
+                <img src={previewUrl} alt={file.name} className="size-9 rounded-md object-cover ring-1 ring-line" />
               ) : (
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-page ring-1 ring-inset ring-line">
                   <FileTypeIcon name={file.name} />
@@ -146,10 +146,10 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
               : 'Nhắn với AI Advisor hoặc kéo thả ảnh / file transcript (.xlsx, .csv, .pdf)...'
           }
           aria-label="Enter a message for AI"
-          className="block max-h-36 min-h-[44px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-sm leading-relaxed text-ink-primary outline-none placeholder:text-ink-subtle"
+          className="block max-h-36 min-h-[40px] w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm leading-relaxed text-ink-primary outline-none placeholder:text-ink-subtle"
         />
 
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-2 pt-1">
+        <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
           <div className="flex items-center gap-1">
             <input ref={fileInputRef} type="file" accept={ACCEPT_FILES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
             <input ref={imageInputRef} type="file" accept={ACCEPT_IMAGES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -171,7 +171,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
               type="submit"
               disabled={!canSend}
               aria-label="Send message"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-brand text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" weight="bold" />}
             </button>

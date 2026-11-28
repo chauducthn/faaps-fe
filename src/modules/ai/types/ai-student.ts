@@ -53,6 +53,28 @@ export interface AiChatSource {
   rankPosition: number | null;
 }
 
+/** A roadmap change proposed by the AI advisor (ai_plan_proposals). */
+export interface AiPlanProposal {
+  id: string;
+  status: 'PENDING' | 'APPLIED' | 'DISMISSED';
+  summary: string;
+  /** e.g. "PRO192 Object-Oriented Programming: SP2027 -> SU2027" */
+  changes: string[];
+  warnings: string[];
+  terms: { semesterCode: string; totalCredits: number; courses: string[] }[];
+  projectedGraduationTerm: string | null;
+}
+
+/** A link attached to an advisor answer (ai_message_attachments). */
+export interface AiChatAttachment {
+  kind: 'SYLLABUS' | 'LEARNING_PLAN' | 'DOCUMENT' | 'PAGE' | 'WEB' | 'SEARCH' | string;
+  title: string;
+  /** http(s) URL, or an in-app path starting with "/". */
+  url: string;
+  description: string | null;
+  courseCode: string | null;
+}
+
 /** Một tin nhắn chat (ai_messages + sources). */
 export interface AiChatMessage {
   id: string;
@@ -68,6 +90,10 @@ export interface AiChatMessage {
   confidenceScore: number | null;
   aiConfigurationId: string | null;
   sources: AiChatSource[];
+  /** Links the advisor attached: syllabus, learning-plan resources, documents, FAAPS pages, web results. */
+  attachments?: AiChatAttachment[];
+  /** A roadmap change the advisor prepared in this answer; applied only when the student confirms. */
+  proposal?: AiPlanProposal | null;
   wasHelpful: boolean | null;
   feedback: string | null;
   /** ISO-8601 */
@@ -123,6 +149,10 @@ export interface RoadmapCourse {
   retake?: boolean;
   /** How to study this course (coding, maths, language, OJT, capstone...). */
   studyTip?: string | null;
+  /** Score to aim for so the target GPA is reached (10-point scale). */
+  targetScore?: number | null;
+  /** The student's usual score in courses of this kind, from the transcript. */
+  expectedScore?: number | null;
 }
 
 /** Một học kỳ trong lộ trình. */
@@ -138,6 +168,42 @@ export interface RoadmapSemester {
   note: string | null;
   /** Study method suggested for the term as a whole. */
   studyMethod?: string | null;
+  /** Credit-weighted average of the course targets of this term. */
+  targetGpa?: number | null;
+  /** Cumulative GPA after this term if every target is met. */
+  projectedCumulativeGpa?: number | null;
+  /** Curriculum semester(s) of the term's courses: "Sem 7", "Sem 7–8", "Prep". */
+  semesterLabel?: string | null;
+}
+
+/** A course already in the transcript. */
+export interface JourneyCourse {
+  courseCode: string;
+  courseName: string;
+  credits: number;
+  score: number | null;
+  status: 'PASSED' | 'FAILED' | 'EXEMPTED' | 'IN_PROGRESS' | string;
+  /** For a course in progress: the score to aim for. */
+  targetScore: number | null;
+  /** For a course in progress: the usual score in this kind of course. */
+  expectedScore?: number | null;
+  studyTip: string | null;
+  /** For a finished course: how it went and what to do about it. */
+  review?: string | null;
+  reviewTone?: 'STRONG' | 'GOOD' | 'OK' | 'IMPROVE' | 'RETAKE' | 'EXEMPT' | null;
+}
+
+/** A term from the transcript: completed, or the one in progress now. */
+export interface JourneyTerm {
+  semesterCode: string;
+  title: string;
+  status: 'COMPLETED' | 'IN_PROGRESS';
+  credits: number;
+  termGpa: number | null;
+  cumulativeGpa: number | null;
+  courses: JourneyCourse[];
+  /** Curriculum semester(s) of the term's courses: "Sem 5", "Prep". */
+  semesterLabel?: string | null;
 }
 
 /** How the plan compares with the Study Journey goals. */
@@ -178,6 +244,10 @@ export interface StudyRoadmap {
   warnings?: string[];
   /** General study methods for this student. */
   studyMethods?: string[];
+  /** Terms already in the transcript, oldest first. */
+  completedTerms?: JourneyTerm[];
+  /** The term in progress now, with targets for its courses. */
+  currentTerm?: JourneyTerm | null;
 }
 
 /** Định hướng nghề nghiệp mà sinh viên chọn — quyết định trọng tâm của lộ trình. */
