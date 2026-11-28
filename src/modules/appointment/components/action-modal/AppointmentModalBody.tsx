@@ -1,7 +1,12 @@
 // Scrollable details and inline form body for the advisor appointment action modal.
 
-import { Clock, FileText, ChatCenteredDots as MessageSquareWarning, User } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Clock, FileText, ChatCenteredDots as MessageSquareWarning, Sparkle, SpinnerGap, User } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { advisorCopilotApi } from '@/modules/advising/services/advisorCopilotApi';
+import { apiMessage } from '@/shared/lib/apiMessage';
 import { cn } from '@/shared/lib/utils';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
 import type { AdvisorAppointment } from '../../types/appointment';
 import { APPOINTMENT_RESULT_UPDATE_ENABLED, type ActionMode } from './types';
 import { AppointmentContextLinks } from './AppointmentContextLinks';
@@ -36,59 +41,62 @@ export function AppointmentModalBody({
     mode === 'cancel' ? 'Reason for cancelling' : mode === 'noShow' ? 'Reason for no-show' : 'Reason for declining';
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-[#fafbfd] p-5">
+    <div className="min-h-0 flex-1 overflow-auto bg-surface-page p-5">
       <div className="space-y-4">
-        <div className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:grid-cols-2">
-          <p className="flex items-center gap-2 text-sm">
-            <User className="size-4 shrink-0 text-[#F26F21]" aria-hidden />
-            <span className="text-slate-500">Student:</span>
-            <strong className="truncate">{appointment.studentName}</strong>
+        <div className="grid gap-3 rounded-lg border border-line bg-white p-4 sm:grid-cols-2">
+          <p className="flex items-center gap-2 text-sm text-ink-primary">
+            <User className="size-4 shrink-0 text-brand" aria-hidden />
+            <span className="text-ink-muted">Student:</span>
+            <strong className="truncate font-semibold">{appointment.studentName}</strong>
           </p>
-          <p className="flex items-center gap-2 text-sm">
-            <Clock className="size-4 shrink-0 text-[#F26F21]" aria-hidden />
-            <span className="text-slate-500">Duration:</span>
-            <strong>30 min</strong>
+          <p className="flex items-center gap-2 text-sm text-ink-primary">
+            <Clock className="size-4 shrink-0 text-brand" aria-hidden />
+            <span className="text-ink-muted">Duration:</span>
+            <strong className="font-semibold">30 min</strong>
           </p>
         </div>
 
         <AppointmentContextLinks appointment={appointment} />
 
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
-          <h3 className="text-sm font-bold text-[#151c27]">Booking reason</h3>
-          <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#f7f8fa] px-4 py-3 text-sm text-[#151c27]">
+        <div className="rounded-lg border border-line bg-white p-4">
+          <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Booking reason</h3>
+          <p className="mt-2 whitespace-pre-wrap rounded-md bg-surface-page px-4 py-3 text-sm text-ink-primary">
             {appointment.reason || 'No reason provided.'}
           </p>
         </div>
 
         {appointment.decisionNote && (
-          <div className="rounded-2xl border border-slate-100 bg-white p-4">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#151c27]">
-              <MessageSquareWarning className="size-4 text-[#F26F21]" aria-hidden />
+          <div className="rounded-lg border border-line bg-white p-4">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-ink-primary">
+              <MessageSquareWarning className="size-4 text-brand" aria-hidden />
               Decision note
             </h3>
-            <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#fff7f0] px-4 py-3 text-sm text-[#9a4a12]">
+            <p className="mt-2 whitespace-pre-wrap rounded-md bg-brand-soft/60 px-4 py-3 text-sm text-brand-ink">
               {appointment.decisionNote}
             </p>
           </div>
         )}
 
         {(isCompleted || mode === 'complete' || mode === 'editSummary') && (
-          <div className="rounded-2xl border border-slate-100 bg-white p-4">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#151c27]">
-              <FileText className="size-4 text-[#F26F21]" aria-hidden />
+          <div className="rounded-lg border border-line bg-white p-4">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-ink-primary">
+              <FileText className="size-4 text-brand" aria-hidden />
               Consultation summary
               {isCompleted && mode !== 'editSummary' && (
-                <span className="ml-auto rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                  Completed
+                <span className="ml-auto">
+                  <StatusPill tone="neutral">Completed</StatusPill>
                 </span>
               )}
             </h3>
 
             {mode === 'complete' || mode === 'editSummary' ? (
               <div className="mt-3 flex flex-col gap-1.5">
-                <label htmlFor="consultation-summary" className="text-xs font-semibold text-slate-600">
-                  Summary <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="consultation-summary" className="text-xs font-medium text-ink-secondary">
+                    Summary <span className="text-red-500">*</span>
+                  </label>
+                  <SummaryAiButton appointmentId={appointment.id} notes={summary} onDraft={onSummaryChange} />
+                </div>
                 <textarea
                   id="consultation-summary"
                   rows={4}
@@ -97,9 +105,9 @@ export function AppointmentModalBody({
                   onBlur={onTouch}
                   maxLength={1000}
                   placeholder="Record the advice given, the decisions made, and the next steps for the student..."
-                  className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#151c27] outline-none placeholder:text-slate-400 focus:border-[#F26F21] focus:ring-1 focus:ring-[#F26F21]/40"
+                  className="w-full resize-none rounded-md border border-line bg-white px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-subtle transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
-                <p className={cn('text-[11px]', summaryMissing ? 'font-semibold text-red-500' : 'text-slate-400')}>
+                <p className={cn('text-[11px]', summaryMissing ? 'font-semibold text-red-600' : 'text-ink-subtle')}>
                   {summaryMissing
                     ? 'Please enter a summary before completing.'
                     : 'The student will see this summary in their history.'}
@@ -108,11 +116,11 @@ export function AppointmentModalBody({
             ) : (
               <div className="mt-2">
                 {appointment.consultationSummary ? (
-                  <p className="whitespace-pre-wrap rounded-xl bg-blue-50/60 px-4 py-3 text-sm text-slate-700">
+                  <p className="whitespace-pre-wrap rounded-md bg-surface-page px-4 py-3 text-sm text-ink-secondary">
                     {appointment.consultationSummary}
                   </p>
                 ) : (
-                  <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-400">
+                  <p className="rounded-md bg-surface-page px-4 py-3 text-sm text-ink-subtle">
                     There is no summary for this appointment yet.
                   </p>
                 )}
@@ -122,8 +130,8 @@ export function AppointmentModalBody({
         )}
 
         {(mode === 'reject' || mode === 'cancel' || mode === 'noShow') && (
-          <div className="rounded-2xl border border-slate-100 bg-white p-4">
-            <label htmlFor="cancel-reason" className="text-xs font-semibold text-slate-600">
+          <div className="rounded-lg border border-line bg-white p-4">
+            <label htmlFor="cancel-reason" className="text-xs font-medium text-ink-secondary">
               {reasonLabel} <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -140,27 +148,77 @@ export function AppointmentModalBody({
                     ? 'Enter the reason the student did not attend the advising session...'
                     : 'Let the student know why this request was not accepted...'
               }
-              className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#151c27] outline-none placeholder:text-slate-400 focus:border-red-400 focus:ring-1 focus:ring-red-400"
+              className="mt-2 w-full resize-none rounded-md border border-line bg-white px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-subtle transition-colors focus:border-red-400 focus:ring-1 focus:ring-red-400"
             />
-            <p className={cn('mt-1 text-[11px]', reasonMissing ? 'font-semibold text-red-500' : 'text-slate-400')}>
+            <p className={cn('mt-1 text-[11px]', reasonMissing ? 'font-semibold text-red-600' : 'text-ink-subtle')}>
               {reasonMissing ? 'A reason is required.' : 'The student will see this note.'}
             </p>
           </div>
         )}
 
         {isAccepted && mode === 'idle' && (
-          <p className="rounded-xl border border-dashed border-[#F26F21]/30 bg-[#fff7f0] px-3 py-2 text-xs text-[#9a4a12]">
+          <p className="rounded-md border border-dashed border-brand/30 bg-brand-soft/50 px-3 py-2 text-xs text-brand-ink">
             {APPOINTMENT_RESULT_UPDATE_ENABLED
               ? 'Accepted — you can cancel (with notice to the student), mark it completed with a summary, or mark a no-show with a reason.'
               : 'Accepted — you can cancel (with notice to the student). Recording the outcome (completed / no-show) is still being built.'}
           </p>
         )}
         {isPending && mode === 'idle' && (
-          <p className="rounded-xl border border-dashed border-[#F26F21]/30 bg-[#fff7f0] px-3 py-2 text-xs text-[#9a4a12]">
+          <p className="rounded-md border border-dashed border-brand/30 bg-brand-soft/50 px-3 py-2 text-xs text-brand-ink">
             Waiting for your response — accept to hold the slot, or decline with a clear reason.
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+/** Plain text that fits the summary field: AI answers may contain markdown. */
+function toPlainSummary(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .trim()
+    .slice(0, 1000);
+}
+
+/** Flow 4: turns the advisor's rough notes into a structured consultation summary. */
+function SummaryAiButton({
+  appointmentId,
+  notes,
+  onDraft,
+}: {
+  appointmentId: string;
+  notes: string;
+  onDraft: (value: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const empty = notes.trim().length === 0;
+
+  const run = async () => {
+    setBusy(true);
+    try {
+      const result = await advisorCopilotApi.draftSessionSummary(appointmentId, { rawNotes: notes.trim() });
+      onDraft(toPlainSummary(result.content));
+      if (result.fallback) toast.info('AI is not available right now; your notes were formatted with a template.');
+    } catch (error) {
+      toast.error(apiMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void run()}
+      disabled={busy || empty}
+      title={empty ? 'Type a few rough notes first' : 'Rewrite your notes as a structured summary'}
+      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {busy ? <SpinnerGap className="size-3.5 animate-spin" aria-hidden /> : <Sparkle className="size-3.5" aria-hidden />}
+      Structure with AI
+    </button>
   );
 }

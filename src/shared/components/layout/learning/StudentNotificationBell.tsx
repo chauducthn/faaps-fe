@@ -64,13 +64,13 @@ export function StudentNotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-expanded={open}
-        className="relative cursor-pointer rounded-lg p-2 text-[#555f6f] hover:bg-gray-100"
+        className="relative cursor-pointer rounded-md p-2 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
         <Bell className="size-5" />
         {unread > 0 && (
           <span
             data-testid="student-bell-badge"
-            className="absolute right-0.5 top-0.5 flex min-w-4 items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[10px] font-bold leading-4 text-white"
+            className="absolute right-0.5 top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[10px] font-semibold leading-4 text-white"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -78,16 +78,16 @@ export function StudentNotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg">
-          <div className="flex items-center justify-between gap-2 border-b border-[#e5e7eb] px-4 py-3">
-            <p className="text-sm font-semibold text-[#151c27]">Notifications</p>
+        <div className="absolute right-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line bg-white shadow-lg">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <p className="text-sm font-semibold text-ink-primary">Notifications</p>
             <div className="flex items-center gap-3">
               {unread > 0 && (
                 <button
                   type="button"
                   onClick={() => markAll.mutate()}
                   disabled={markAll.isPending}
-                  className="text-xs font-semibold text-orange-600 hover:underline disabled:opacity-60"
+                  className="text-xs font-semibold text-brand hover:underline disabled:opacity-60"
                 >
                   Mark all as read
                 </button>
@@ -97,7 +97,7 @@ export function StudentNotificationBell() {
                   type="button"
                   onClick={() => clearAll.mutate()}
                   disabled={clearAll.isPending}
-                  className="text-xs font-semibold text-[#555f6f] hover:text-red-600 hover:underline disabled:opacity-60"
+                  className="text-xs font-semibold text-ink-muted transition-colors hover:text-red-600 hover:underline disabled:opacity-60"
                 >
                   Clear all
                 </button>
@@ -106,7 +106,7 @@ export function StudentNotificationBell() {
           </div>
 
           {items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-[#555f6f]">No notifications yet.</p>
+            <p className="px-4 py-8 text-center text-sm text-ink-muted">No notifications yet.</p>
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {items.map((n) => (
@@ -115,22 +115,22 @@ export function StudentNotificationBell() {
                     type="button"
                     onClick={() => openItem(n.id, n.isRead, n.actionUrl)}
                     className={cn(
-                      'flex w-full cursor-pointer flex-col gap-0.5 border-b border-[#f1f5f9] px-4 py-3 text-left hover:bg-gray-50',
-                      !n.isRead && 'bg-[#fff7ed]/60',
+                      'flex w-full cursor-pointer flex-col gap-0.5 border-b border-line-soft px-4 py-3 text-left transition-colors hover:bg-surface-hover',
+                      !n.isRead && 'bg-brand-soft/50',
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span
                         className={cn(
-                          'text-[13px] text-[#151c27]',
+                          'text-[13px] text-ink-primary',
                           n.isRead ? 'font-medium' : 'font-semibold',
                         )}
                       >
                         {n.title}
                       </span>
-                      <span className="shrink-0 text-[11px] text-[#98a2b3]">{ago(n.createdAt)}</span>
+                      <span className="shrink-0 text-[11px] text-ink-subtle">{ago(n.createdAt)}</span>
                     </span>
-                    <span className="text-[13px] text-[#555f6f]">{n.message}</span>
+                    <span className="text-[13px] text-ink-muted">{n.message}</span>
                   </button>
                 </li>
               ))}

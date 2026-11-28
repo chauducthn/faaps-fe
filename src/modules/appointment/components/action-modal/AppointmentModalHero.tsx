@@ -1,4 +1,4 @@
-// Solid orange hero header for the advisor appointment action modal.
+// Solid brand hero header for the advisor appointment action modal.
 
 import { CalendarBlank as CalendarDays, Clock } from '@phosphor-icons/react';
 import { formatIsoDay, formatIsoTime } from '../../../../shared/lib/appointmentDate';
@@ -12,18 +12,16 @@ interface AppointmentModalHeroProps {
 
 export function AppointmentModalHero({ appointment }: AppointmentModalHeroProps) {
   return (
-    <div className="relative overflow-hidden bg-[var(--brand)] px-6 pb-5 pt-6 text-white">
-      <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 size-48 rounded-full bg-white/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-16 right-24 size-32 rounded-full bg-white/10" />
+    <div className="relative overflow-hidden bg-brand px-6 pb-5 pt-6 text-white">
       <div className="relative flex flex-wrap items-center gap-4">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-white/95 text-lg font-bold text-[#F26F21] shadow">
+        <span className="flex size-14 items-center justify-center rounded-lg bg-white/95 text-lg font-semibold text-brand shadow-2xs">
           {initialsOf(appointment.studentName)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
             Appointment · {appointment.studentCode ?? '—'}
           </p>
-          <h2 className="mt-0.5 truncate text-xl font-bold">{appointment.studentName}</h2>
+          <h2 className="mt-0.5 truncate text-xl font-semibold tracking-tight">{appointment.studentName}</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-white/90">
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="size-3.5" aria-hidden />

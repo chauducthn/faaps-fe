@@ -13,6 +13,7 @@ import {
   ClipboardText as ClipboardCheck,
   Tray as Inbox,
   SquaresFour as LayoutDashboard,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import {
   PortalSidebar,
@@ -20,6 +21,8 @@ import {
 } from '@/shared/components/layout/portal/PortalLayout';
 import { useAdvisorAdvisingRequests } from '@/modules/advising/hooks/queries/useAdvisorQueries';
 import { useAllAdvisorAppointments } from '@/modules/appointment/hooks/queries/useAppointmentQueries';
+import { useAtRiskStudents } from '@/modules/advising/hooks/queries/useAtRiskStudents';
+import { isRecentlyContacted } from '@/modules/advising/components/outreach/outreachFormat';
 
 /** Bộ mục điều hướng gốc — badge được gắn động ở component bên dưới. */
 const NAV_SECTIONS: PortalNavSection[] = [
@@ -43,6 +46,12 @@ const NAV_SECTIONS: PortalNavSection[] = [
         to: '/advisor/advising-requests',
         icon: Inbox,
         description: 'Review and respond to incoming academic advising requests.',
+      },
+      {
+        label: 'Students to Advise',
+        to: '/advisor/outreach',
+        icon: WarningCircle,
+        description: 'Advisees flagged for high absence or low grades — schedule a meeting or email them.',
       },
       {
         label: 'Study Plan Reviews',
@@ -94,6 +103,11 @@ export const ADVISOR_NAV_SECTIONS: PortalNavSection[] = NAV_SECTIONS;
 export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pendingRequests = useAdvisorAdvisingRequests({ status: 'PENDING' });
   const appointments = useAllAdvisorAppointments();
+  const atRisk = useAtRiskStudents();
+  const notContacted = useMemo(
+    () => (atRisk.data?.data ?? []).filter((s) => !isRecentlyContacted(s)).length,
+    [atRisk.data?.data],
+  );
 
   const pendingAppointments = useMemo(
     () => (appointments.data ?? []).filter((a) => a.status === 'PENDING').length,
@@ -111,10 +125,13 @@ export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
           if (item.to === '/advisor/appointments') {
             return { ...item, badge: pendingAppointments };
           }
+          if (item.to === '/advisor/outreach') {
+            return { ...item, badge: notContacted };
+          }
           return item;
         }),
       })),
-    [pendingRequests.data?.length, pendingAppointments],
+    [pendingRequests.data?.length, pendingAppointments, notContacted],
   );
 
   return (

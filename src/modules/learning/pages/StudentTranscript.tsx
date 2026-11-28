@@ -10,6 +10,8 @@ import { SemesterSummary } from '../components/SemesterSummary';
 import { TranscriptImport } from '../components/TranscriptImport';
 import { TranscriptRecords } from '../components/TranscriptRecords';
 import { useMyCurriculumCourses } from '../hooks/queries/useStudentQueries';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { studentPrimaryButtonClass, studentTabClass, studentTabListClass } from '@/shared/components/learning/studentStyles';
 
 type TableTab = 'records' | 'semesters';
 
@@ -47,23 +49,15 @@ export default function StudentTranscript() {
   }, [transcript.data, curriculumCourses.data, equivalents.data]);
 
   const tableToggle = (
-    <div
-      role="tablist"
-      aria-label="Transcript table view"
-      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-gray-200/80 bg-gray-50 p-1"
-    >
+    <div role="tablist" aria-label="Transcript table view" className={studentTabListClass}>
       <button
         type="button"
         role="tab"
         aria-selected={tableTab === 'records'}
         onClick={() => setTableTab('records')}
-        className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
-          tableTab === 'records'
-            ? 'bg-[#F26F21] text-white shadow-2xs'
-            : 'text-gray-600 hover:bg-white hover:text-gray-900'
-        }`}
+        className={studentTabClass(tableTab === 'records')}
       >
-        <FileText className="size-3.5" aria-hidden />
+        <FileText className="size-4" aria-hidden />
         Course Records
       </button>
       <button
@@ -71,13 +65,9 @@ export default function StudentTranscript() {
         role="tab"
         aria-selected={tableTab === 'semesters'}
         onClick={() => setTableTab('semesters')}
-        className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
-          tableTab === 'semesters'
-            ? 'bg-[#F26F21] text-white shadow-2xs'
-            : 'text-gray-600 hover:bg-white hover:text-gray-900'
-        }`}
+        className={studentTabClass(tableTab === 'semesters')}
       >
-        <CalendarBlank className="size-3.5" aria-hidden />
+        <CalendarBlank className="size-4" aria-hidden />
         Semester Summary
       </button>
     </div>
@@ -87,16 +77,14 @@ export default function StudentTranscript() {
     <div className="flex w-full flex-col gap-4 lg:h-[calc(100vh-116px)] lg:overflow-hidden">
       <div className="shrink-0">
         {progress.isError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-            <span>Unable to load your academic progress.</span>
-            <button
-              type="button"
-              onClick={() => progress.refetch()}
-              className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100"
-            >
-              Try again
-            </button>
-          </div>
+          <InlineAlert tone="error" title="Unable to load your academic progress" role="alert">
+            <span className="flex flex-wrap items-center gap-2">
+              Your academic progress could not be loaded.
+              <button type="button" onClick={() => progress.refetch()} className={studentPrimaryButtonClass}>
+                Try again
+              </button>
+            </span>
+          </InlineAlert>
         ) : (
           <ProgressSummary progress={progress.data} isLoading={progress.isLoading} />
         )}

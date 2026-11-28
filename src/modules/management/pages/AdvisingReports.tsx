@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowUpRight, ChartBar as BarChart3, CaretDown as ChevronDown, DownloadSimple as Download,
+  ArrowUpRight, ChartBar as BarChart3, ChartLineUp, CaretDown as ChevronDown, DownloadSimple as Download,
   SpinnerGap as Loader2, MagnifyingGlassMinus, EnvelopeSimple as Mail, ArrowsClockwise as RefreshCw,
   MagnifyingGlass as Search, ShieldWarning as ShieldAlert, Users, VideoCamera as Video,
 } from '@phosphor-icons/react';
@@ -14,6 +14,8 @@ import { AdminStatTile } from '../components/AdminStatTile';
 import { AdminTabBar } from '../components/AdminTabBar';
 import { AdvisingBreakdownPanel } from '../components/AdvisingBreakdownPanel';
 import { advisingReportService, type AdvisorEffectivenessRow } from '../services/advising-report.service';
+import { SemesterActivityChart } from '@/modules/advising/components/reports/SemesterActivityChart';
+import type { SemesterActivity } from '@/modules/advising/types/reports';
 
 type SortKey = 'completed' | 'assigned' | 'pending' | 'name';
 
@@ -25,7 +27,7 @@ const SELECT_CLASS =
 export default function AdvisingReports() {
   const navigate = useNavigate();
   const [semesterId, setSemesterId] = useState<string>('');
-  const [reportTab, setReportTab] = useState<'all' | 'pending'>('all');
+  const [reportTab, setReportTab] = useState<'all' | 'pending' | 'trend'>('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>('completed');
   const [isExporting, setIsExporting] = useState(false);
@@ -33,6 +35,7 @@ export default function AdvisingReports() {
   const semestersQuery = useQuery({ queryKey: ['admin', 'semesters'], queryFn: advisingReportService.getSemesters });
   const overviewQuery = useQuery({ queryKey: ['admin', 'advising-reports', 'overview', semesterId], queryFn: () => advisingReportService.getOverview(semesterId || undefined) });
   const advisorsQuery = useQuery({ queryKey: ['admin', 'advising-reports', 'by-advisor', semesterId], queryFn: () => advisingReportService.getByAdvisor(semesterId || undefined) });
+  const trendQuery = useQuery({ queryKey: ['admin', 'advising-reports', 'semester-trend'], queryFn: () => advisingReportService.getSemesterTrend(8), enabled: reportTab === 'trend' });
 
   const semesters = useMemo(() => (Array.isArray(semestersQuery.data) ? semestersQuery.data : []), [semestersQuery.data]);
   const advisorRows = useMemo(() => (Array.isArray(advisorsQuery.data) ? advisorsQuery.data : []), [advisorsQuery.data]);
@@ -106,6 +109,7 @@ export default function AdvisingReports() {
         tabs={[
           { key: 'all', label: 'All advisors', icon: Users, count: advisorRows.length, badgeTone: 'slate' },
           { key: 'pending', label: 'With pending', icon: ShieldAlert, count: pendingAdvisorCount, badgeTone: 'amber' },
+          { key: 'trend', label: 'By semester', icon: ChartLineUp },
         ]}
         actions={
           <>
@@ -156,6 +160,9 @@ export default function AdvisingReports() {
 
       <AdvisingBreakdownPanel overview={overview} loading={overviewQuery.isLoading} />
 
+      {reportTab === 'trend' ? (
+        <SemesterTrendPanel rows={trendQuery.data ?? []} loading={trendQuery.isLoading} failed={trendQuery.isError} onRetry={() => void trendQuery.refetch()} />
+      ) : (
       <section className="overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
           <div className="flex items-center gap-2">
@@ -191,6 +198,46 @@ export default function AdvisingReports() {
           )}
         </div>
       </section>
+      )}
     </div>
+  );
+}
+
+const TREND_COLUMNS: StaticColumn<SemesterActivity>[] = [
+  { key: 'semester', header: 'Semester', render: (r) => <span className="font-semibold text-ink-primary">{r.semesterCode}<span className="block text-xs font-normal text-ink-muted">{r.semesterName}</span></span> },
+  { key: 'total', header: 'Sessions', align: 'right', render: (r) => <span className="font-semibold tabular-nums">{r.sessions.total}</span> },
+  { key: 'online', header: 'Online', align: 'right', render: (r) => <span className="tabular-nums">{r.sessions.online}</span> },
+  { key: 'offline', header: 'Offline', align: 'right', render: (r) => <span className="tabular-nums">{r.sessions.offline}</span> },
+  { key: 'email', header: 'Email', align: 'right', render: (r) => <span className="tabular-nums">{r.sessions.email}</span> },
+  { key: 'completed', header: 'Completed', align: 'right', render: (r) => <span className="tabular-nums text-emerald-700">{r.sessions.completed}</span> },
+  { key: 'noShow', header: 'No-show', align: 'right', render: (r) => <span className={r.sessions.noShow > 0 ? 'tabular-nums text-red-700' : 'tabular-nums text-ink-subtle'}>{r.sessions.noShow}</span> },
+  { key: 'students', header: 'Students advised', align: 'right', render: (r) => <span className="tabular-nums">{r.studentsAdvised}</span> },
+  { key: 'flagged', header: 'Flagged', align: 'right', render: (r) => <span className="tabular-nums">{r.flaggedStudents}</span> },
+  { key: 'resolved', header: 'Requests resolved', align: 'right', render: (r) => <span className="tabular-nums">{r.requestsResolved}</span> },
+];
+
+function SemesterTrendPanel({ rows, loading, failed, onRetry }: { rows: SemesterActivity[]; loading: boolean; failed: boolean; onRetry: () => void }) {
+  return (
+    <section className="admin-fill flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
+      <div className="flex items-center gap-2 border-b border-line-soft px-4 py-3">
+        <ChartLineUp className="size-4 text-brand" />
+        <h2 className="text-sm font-semibold text-ink-primary">Advising activity by semester</h2>
+        <span className="text-xs text-ink-muted">· school-wide, last {rows.length || 8} semesters</span>
+      </div>
+      <div className="grid min-h-0 flex-1 gap-4 overflow-auto p-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div className="min-h-[220px]">
+          {loading ? <div className="h-full min-h-[220px] animate-pulse rounded-md bg-surface-page" /> : <SemesterActivityChart data={rows} height={240} />}
+        </div>
+        <StaticTable
+          className="min-h-0 overflow-auto"
+          columns={TREND_COLUMNS}
+          rows={[...rows].reverse()}
+          rowKey={(row) => row.semesterId}
+          loading={loading}
+          onRetry={onRetry}
+          error={failed ? 'Could not load the semester trend.' : undefined}
+        />
+      </div>
+    </section>
   );
 }

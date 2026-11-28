@@ -2,13 +2,19 @@ import { useEffect, useState } from 'react';
 import { CaretDown as ChevronDown, Plus, SpinnerGap as Loader2 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { CourseDetail, RelationKind } from '../../../academic/types/course';
+import { curriculumService } from '../../services/curriculum.service';
 import { CoursePicker, courseRelationInputClass, courseRelationLabelClass } from './CoursePicker';
+import { CourseSubstitutionSuggestions } from './CourseSubstitutionSuggestions';
 
 export interface NewCourseRelation {
   kind: RelationKind;
   groupNo: number;
   otherCourseId: string;
   minimumScore: number | null;
+  /** For a REPLACEMENT relation: the cohort the substitution starts at (null = all cohorts). */
+  scopeCurriculumVersionId?: string | null;
+  /** Why the substitution was declared. */
+  reason?: string | null;
 }
 
 export function CourseAddRelationForm({
@@ -24,6 +30,9 @@ export function CourseAddRelationForm({
   const [groupNo, setGroupNo] = useState('1');
   const [minScore, setMinScore] = useState('');
   const [other, setOther] = useState<{ id: string; code: string; name: string } | null>(null);
+  const [scope, setScope] = useState('');
+  const [reason, setReason] = useState('');
+  const [cohorts, setCohorts] = useState<{ id: string; label: string }[]>([]);
   const replacement = kind === 'REPLACEMENT';
   const excluded = [course.id, ...(replacement ? [] : course.referencedBy.map((r) => r.courseId))];
 
@@ -31,7 +40,35 @@ export function CourseAddRelationForm({
     setOther(null);
     setGroupNo('1');
     setMinScore('');
+    setScope('');
+    setReason('');
   }, [course.id]);
+
+  // The cohorts are only needed for a replacement, which may start at one cohort.
+  useEffect(() => {
+    if (!replacement) {
+      setCohorts([]);
+      return;
+    }
+    let cancelled = false;
+    void curriculumService
+      .list({ page: 0, size: 200 })
+      .then((page) => {
+        if (cancelled) return;
+        setCohorts(
+          page.items.map((item) => ({
+            id: item.id,
+            label: `${item.majorCode ?? ''} ${item.version}`.trim() || item.name,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setCohorts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [replacement]);
 
   const group = Number(groupNo);
   const score = minScore === '' ? null : Number(minScore);
@@ -50,9 +87,18 @@ export function CourseAddRelationForm({
   const submit = async () => {
     if (!other || !canAdd) return;
     try {
-      await onAdd({ kind, groupNo: replacement ? 1 : group, otherCourseId: other.id, minimumScore: replacement ? null : score });
+      await onAdd({
+        kind,
+        groupNo: replacement ? 1 : group,
+        otherCourseId: other.id,
+        minimumScore: replacement ? null : score,
+        scopeCurriculumVersionId: replacement ? scope || null : null,
+        reason: replacement && reason.trim() ? reason.trim() : null,
+      });
       setOther(null);
       setMinScore('');
+      setScope('');
+      setReason('');
     } catch {
       return;
     }
@@ -123,6 +169,56 @@ export function CourseAddRelationForm({
           Add
         </button>
       </div>
+
+      {replacement && (
+        <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
+          <div>
+            <label className={courseRelationLabelClass}>Applies from cohort</label>
+            <div className="relative">
+              <select
+                value={scope}
+                onChange={(e) => setScope(e.target.value)}
+                aria-label="Cohort the substitution starts at"
+                className={cn(courseRelationInputClass, 'appearance-none pr-7')}
+              >
+                <option value="">All cohorts</option>
+                {cohorts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" />
+            </div>
+          </div>
+          <div>
+            <label className={courseRelationLabelClass}>Reason</label>
+            <input
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={255}
+              placeholder="e.g. Replaced by CSI106 from K18 onwards"
+              aria-label="Reason for the substitution"
+              className={cn(courseRelationInputClass, 'px-2.5')}
+            />
+          </div>
+          <p className="text-[11px] text-ink-subtle sm:col-span-2">
+            A student who passed the replacement course is credited for this one. Leave the cohort empty to apply
+            the substitution to every cohort.
+          </p>
+          <div className="sm:col-span-2">
+            <CourseSubstitutionSuggestions
+              courseId={course.id}
+              onPick={(s) => {
+                setKind('REPLACEMENT');
+                setOther({ id: s.courseId, code: s.code, name: s.name });
+                setReason((prev) => prev || s.reason);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {validationError && (
         <p className="mt-2 text-[11px] font-medium text-red-600" role="status">

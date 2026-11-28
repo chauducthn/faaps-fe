@@ -33,18 +33,18 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children;
 
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 px-6">
-        <div className="w-full max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+      <div className="flex min-h-screen w-full items-center justify-center bg-surface-page px-6">
+        <div className="w-full max-w-lg rounded-lg border border-red-200 bg-white p-8 text-center shadow-2xs">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-lg bg-red-50 text-red-600">
             <CircleAlert className="size-7" aria-hidden />
           </span>
-          <h1 className="mt-4 text-lg font-bold text-gray-900">Something went wrong</h1>
-          <p className="mt-1 text-[13px] leading-relaxed text-gray-600">
+          <h1 className="mt-4 text-lg font-semibold tracking-tight text-ink-primary">Something went wrong</h1>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">
             This screen could not be displayed. The rest of the application is still working — you can go back
             and try again.
           </p>
           {import.meta.env.DEV && (
-            <pre className="mt-4 max-h-40 overflow-auto rounded-xl bg-gray-50 p-3 text-left text-[11px] leading-relaxed text-red-700">
+            <pre className="mt-4 max-h-40 overflow-auto rounded-md bg-surface-page p-3 text-left text-[11px] leading-relaxed text-red-700">
               {error.message}
             </pre>
           )}
@@ -52,14 +52,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReset}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-gray-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-ink-secondary"
             >
               <RotateCcw className="size-3.5" /> Try again
             </button>
             <button
               type="button"
               onClick={() => window.location.assign('/')}
-              className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-600 transition-colors hover:bg-gray-50"
+              className="inline-flex h-9 items-center rounded-md border border-line bg-white px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
             >
               Go to home
             </button>
@@ -76,17 +76,19 @@ export function RouteErrorElement({ error }: { error?: unknown }) {
     error instanceof Error ? error.message : 'This page could not be displayed right now.';
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 px-6">
-      <div className="w-full max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+    <div className="flex min-h-screen w-full items-center justify-center bg-surface-page px-6">
+      <div className="w-full max-w-lg rounded-lg border border-red-200 bg-white p-8 text-center shadow-2xs">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-lg bg-red-50 text-red-600">
           <CircleAlert className="size-7" aria-hidden />
         </span>
-        <h1 className="mt-4 text-lg font-bold text-gray-900">This page could not be loaded</h1>
-        <p className="mt-1 text-[13px] leading-relaxed text-gray-600">
+        <h1 className="mt-4 text-lg font-semibold tracking-tight text-ink-primary">
+          This page could not be loaded
+        </h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">
           The route failed while rendering. Go back to the home page and try again.
         </p>
         {import.meta.env.DEV && (
-          <pre className="mt-4 max-h-40 overflow-auto rounded-xl bg-gray-50 p-3 text-left text-[11px] leading-relaxed text-red-700">
+          <pre className="mt-4 max-h-40 overflow-auto rounded-md bg-surface-page p-3 text-left text-[11px] leading-relaxed text-red-700">
             {message}
           </pre>
         )}
@@ -94,14 +96,14 @@ export function RouteErrorElement({ error }: { error?: unknown }) {
           <button
             type="button"
             onClick={() => window.location.assign('/')}
-            className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-gray-700"
+            className="inline-flex h-9 items-center rounded-md bg-ink-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-ink-secondary"
           >
             Go to home
           </button>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-600 transition-colors hover:bg-gray-50"
+            className="inline-flex h-9 items-center rounded-md border border-line bg-white px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
           >
             Reload
           </button>

@@ -9,6 +9,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { WarningCircle as AlertCircle, Briefcase, CheckCircle as CheckCircle2, GraduationCap, Info } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { advisorService, type GraduationCheck } from '../../services/advisorService';
 import { ProgressBar } from './shared';
 
@@ -79,12 +80,12 @@ export default function StudentGraduationTab({ studentId }: Props) {
   // Chưa có dữ liệu tốt nghiệp ⇒ hiện Empty State thay vì `return null` (tab trắng).
   if (!check) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line bg-white px-6 py-12 text-center">
+        <span className="flex size-12 items-center justify-center rounded-lg bg-surface-page text-ink-subtle">
           <Info className="size-6" aria-hidden />
         </span>
-        <p className="text-sm font-bold text-[#151c27]">No graduation data available yet</p>
-        <p className="max-w-sm text-[13px] leading-relaxed text-slate-500">
+        <p className="text-sm font-semibold text-ink-primary">No graduation data available yet</p>
+        <p className="max-w-sm text-[13px] leading-relaxed text-ink-muted">
           {graduationQuery.isError
             ? 'The graduation check could not be loaded. Try again in a moment.'
             : 'There is not enough information yet to build the graduation checklist for this student.'}
@@ -98,68 +99,57 @@ export default function StudentGraduationTab({ studentId }: Props) {
 
   return (
     <div className="space-y-4">
-      <div
-        className={cn(
-          'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
-          check.eligible
-            ? 'border-green-200 bg-green-50 text-green-800'
-            : 'border-red-200 bg-red-50 text-red-800',
-        )}
-      >
-        {check.eligible ? (
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-        ) : (
-          <AlertCircle className="size-4 shrink-0" aria-hidden />
-        )}
+      <InlineAlert tone={check.eligible ? 'success' : 'error'} role="status">
         {check.eligible
           ? 'Eligible for graduation — every condition is satisfied.'
           : `Not eligible yet — ${check.unmetPrerequisites?.length ?? 0} condition(s) remaining.`}
-      </div>
+      </InlineAlert>
+
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#151c27]">
-            <GraduationCap className="size-4 text-[#F26F21]" aria-hidden /> Credit progress
+        <div className="rounded-lg border border-line bg-white p-4">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-ink-primary">
+            <GraduationCap className="size-4 text-brand" aria-hidden /> Credit progress
           </h3>
-          <p className="mt-2 text-2xl font-bold">
+          <p className="mt-2 text-2xl font-semibold text-ink-primary">
             {check.earnedCredits}
-            <span className="text-sm font-medium text-slate-400">/{check.requiredCredits}</span>
+            <span className="text-sm font-medium text-ink-subtle">/{check.requiredCredits}</span>
           </p>
           <ProgressBar value={check.earnedCredits} max={check.requiredCredits} />
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-ink-muted">
             Remaining: {Math.max(0, check.requiredCredits - check.earnedCredits)} credits
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#151c27]">
-            <Briefcase className="size-4 text-[#F26F21]" aria-hidden /> OJT status
+        <div className="rounded-lg border border-line bg-white p-4">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-ink-primary">
+            <Briefcase className="size-4 text-brand" aria-hidden /> OJT status
           </h3>
-          <p className="mt-2 text-2xl font-bold">{ojt.label}</p>
-          <p className="mt-1 text-xs text-slate-500">Reported by the graduation check</p>
+          <p className="mt-2 text-2xl font-semibold text-ink-primary">{ojt.label}</p>
+          <p className="mt-1 text-xs text-ink-muted">Reported by the graduation check</p>
         </div>
       </div>
-      <div className="rounded-2xl border border-slate-100 bg-white p-4">
-        <h3 className="text-sm font-bold text-[#151c27]">Graduation checklist</h3>
+
+      <div className="rounded-lg border border-line bg-white p-4">
+        <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Graduation checklist</h3>
         <ul className="mt-3 space-y-2.5">
           {conditions.map((c) => (
             <li key={c.label} className="flex items-start gap-2.5 text-sm">
               {c.done ? (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600" aria-hidden />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
               ) : (
-                <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#F26F21]" aria-hidden />
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
               )}
               <div>
-                <p className={cn('font-medium', c.done ? 'text-[#151c27]' : 'text-slate-600')}>
-                  {c.label}
-                </p>
-                <p className="text-xs text-slate-400">{c.hint}</p>
+                <p className={cn('font-medium', c.done ? 'text-ink-primary' : 'text-ink-secondary')}>{c.label}</p>
+                <p className="text-xs text-ink-subtle">{c.hint}</p>
               </div>
             </li>
           ))}
         </ul>
       </div>
+
       {check.unmetPrerequisites && check.unmetPrerequisites.length > 0 && (
-        <div className="rounded-2xl border border-red-100 bg-red-50/60 p-4">
-          <h3 className="text-sm font-bold text-red-800">Outstanding requirements</h3>
+        <div className="rounded-lg border border-red-200 bg-red-50/60 p-4">
+          <h3 className="text-sm font-semibold text-red-800">Outstanding requirements</h3>
           <ul className="mt-2 space-y-1.5">
             {check.unmetPrerequisites.map((item) => (
               <li key={item} className="flex items-start gap-2 text-[13px] text-red-700">

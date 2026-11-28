@@ -9,6 +9,7 @@ export const AI_STUDENT_QUERY_KEYS = {
   messages: (conversationId: string) =>
     ['student', 'ai', 'conversations', conversationId, 'messages'] as const,
   roadmap: ['student', 'ai', 'roadmap'] as const,
+  roadmapVersions: ['student', 'ai', 'roadmap', 'versions'] as const,
 };
 
 /** Danh sách hội thoại chat AI của sinh viên. */
@@ -44,4 +45,11 @@ export const useStudyRoadmap = () =>
   useQuery({
     queryKey: AI_STUDENT_QUERY_KEYS.roadmap,
     queryFn: aiStudentService.getRoadmap,
+  });
+
+/** The SYSTEM, AI and CUSTOM roadmap versions. */
+export const useRoadmapVersions = () =>
+  useQuery({
+    queryKey: AI_STUDENT_QUERY_KEYS.roadmapVersions,
+    queryFn: aiStudentService.getRoadmapVersions,
   });

@@ -4,7 +4,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { ChatCircleText } from '@phosphor-icons/react';
 import { Modal } from '@/shared/components/ui/Modal';
+import { ModalBody, ModalFooter, ModalHeader, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { apiMessage } from '../../../shared/lib/apiMessage';
 import { ConfirmDialog } from '../../management/components/ConfirmDialog';
 import { RequestStatusBadge } from '../../advising/components/RequestStatusBadge';
@@ -19,9 +21,7 @@ import { TicketConversation } from './ticket-detail/TicketConversation';
 import { TicketReplyBox } from './ticket-detail/TicketReplyBox';
 import { formatDateTime, isClosedStatus } from './ticket-detail/ticketFormat';
 
-const SECTION_LABEL = 'text-[11px] font-bold uppercase tracking-wide text-[#98a2b3]';
-const RESOLUTION_CLASS =
-  'mt-1 whitespace-pre-wrap break-words rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900';
+const SECTION_LABEL = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle';
 
 export function AdvisingRequestDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -92,35 +92,39 @@ export function AdvisingRequestDetailModal({ id, onClose }: { id: string | null;
   return (
     <>
       <Modal open={!!id} onClose={close} title="Advising Request Detail" className="max-w-[640px]">
-        <div className="border-b border-[#f1f5f9] p-5">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="min-w-0 break-words text-lg font-semibold text-[#151c27]">
-              {data?.request.title ?? 'Advising Request'}
-            </h2>
-            {data && <RequestStatusBadge status={status} />}
-          </div>
+        <ModalHeader
+          icon={<ChatCircleText />}
+          tone="brand"
+          title={data?.request.title ?? 'Advising Request'}
+          description={
+            data
+              ? `${ticketStatusLine(status, data.request.advisorName)} · Sent ${formatDateTime(data.request.createdAt)}`
+              : undefined
+          }
+          onClose={close}
+        >
           {data && (
-            <p className="mt-1 text-[13px] text-[#555f6f]">
-              {ticketStatusLine(status, data.request.advisorName)} · Sent {formatDateTime(data.request.createdAt)}
-            </p>
+            <div className="mt-2">
+              <RequestStatusBadge status={status} />
+            </div>
           )}
-        </div>
+        </ModalHeader>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {detail.isLoading && <p className="text-sm text-[#555f6f]">Loading request...</p>}
+        <ModalBody className="space-y-4">
+          {detail.isLoading && <p className="text-sm text-ink-muted">Loading request...</p>}
           {detail.isError && <p className="text-sm text-red-600">Unable to load this request.</p>}
           {data && (
             <>
               <section>
                 <p className={SECTION_LABEL}>Your question</p>
-                <p className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-[#f7f8fa] p-3 text-sm text-[#151c27]">
+                <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-surface-page p-3 text-sm text-ink-primary">
                   {data.request.description}
                 </p>
               </section>
               {data.request.resolutionSummary && (
                 <section>
                   <p className={SECTION_LABEL}>Resolution</p>
-                  <p className={RESOLUTION_CLASS}>
+                  <p className="mt-1 whitespace-pre-wrap break-words rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
                     {data.request.resolutionSummary}
                   </p>
                 </section>
@@ -133,7 +137,7 @@ export function AdvisingRequestDetailModal({ id, onClose }: { id: string | null;
               />
             </>
           )}
-        </div>
+        </ModalBody>
 
         {data && status === 'IN_PROGRESS' && (
           <TicketReplyBox
@@ -150,20 +154,16 @@ export function AdvisingRequestDetailModal({ id, onClose }: { id: string | null;
         )}
 
         {data && closed && (
-          <div className="border-t border-[#f1f5f9] px-5 py-3">
-            <p className="text-[13px] text-[#555f6f]">This request is closed and no longer accepts messages.</p>
+          <div className="border-t border-line px-6 py-3">
+            <p className="text-[13px] text-ink-muted">This request is closed and no longer accepts messages.</p>
           </div>
         )}
 
-        <div className="flex justify-end border-t border-[#f1f5f9] p-4">
-          <button
-            type="button"
-            onClick={close}
-            className="rounded-lg border border-[#e5e7eb] px-4 py-2 text-sm font-semibold text-[#555f6f] hover:bg-gray-50"
-          >
+        <ModalFooter>
+          <button type="button" onClick={close} className={modalButtonClass('secondary')}>
             Close
           </button>
-        </div>
+        </ModalFooter>
       </Modal>
 
       <ConfirmDialog

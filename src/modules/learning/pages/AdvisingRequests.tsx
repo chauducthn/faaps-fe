@@ -8,6 +8,15 @@ import { AdvisingRequestForm } from '../components/AdvisingRequestForm';
 import { RequestBoard, RequestBoardError, RequestBoardSkeleton } from '../components/request-board/RequestBoard';
 import { groupByColumn } from '../components/request-board/requestBoardModel';
 import { useMyAdvisingRequests } from '../hooks/queries/useStudentQueries';
+import { StudentPageHeader } from '@/shared/components/learning/StudentPageHeader';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import {
+  studentPaneClass,
+  studentPaneScrollClass,
+  studentPrimaryButtonClass,
+  studentWorkspaceClass,
+  studentWorkspaceGridClass,
+} from '@/shared/components/learning/studentStyles';
 import { cn } from '@/shared/lib/utils';
 
 export default function StudentAdvisingRequests() {
@@ -26,55 +35,63 @@ export default function StudentAdvisingRequests() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs text-[#555f6f]">Student / Advising Requests</p>
-          <h1 className="mt-1 text-2xl font-semibold text-[#151c27]">Advising Requests</h1>
-          <p className="mt-1 text-sm text-[#555f6f]">
-            Send your question to the queue — any available advisor can pick it up and help you.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreating((v) => !v)}
-          aria-expanded={creating}
-          aria-controls="advising-request-form"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#F26F21] px-3.5 text-sm font-bold text-white hover:bg-[#e05f14]"
-        >
-          {creating ? <X className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-          {creating ? 'Close form' : 'Create new request'}
-        </button>
-      </div>
+    <div className={studentWorkspaceClass}>
+      <StudentPageHeader
+        eyebrow="Advising"
+        title="Advising Requests"
+        description="Send your question to the queue — any available advisor can pick it up and help you."
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreating((v) => !v)}
+            aria-expanded={creating}
+            aria-controls="advising-request-form"
+            className={studentPrimaryButtonClass}
+          >
+            {creating ? <X className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+            {creating ? 'Close form' : 'Create new request'}
+          </button>
+        }
+      />
 
       {queuedNotice && (
-        <div
-          role="status"
-          className={cn(
-            'flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3.5',
-            'text-[13px] font-medium text-emerald-900',
-          )}
-        >
-          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Your request has been sent to the queue. An advisor will get back to you as soon as possible.
-        </div>
+        <InlineAlert tone="success" role="status" onDismiss={() => setQueuedNotice(false)}>
+          <span className="flex items-start gap-2">
+            <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Your request has been sent to the queue. An advisor will get back to you as soon as possible.
+            </span>
+          </span>
+        </InlineAlert>
       )}
 
-      {creating && (
-        <section id="advising-request-form" className="rounded-xl bg-white p-5 shadow-sm sm:p-6">
-          <AdvisingRequestForm onSubmitted={onSubmitted} />
-        </section>
-      )}
-
-      <section aria-label="Advising requests board">
-        {isLoading ? (
-          <RequestBoardSkeleton />
-        ) : isError ? (
-          <RequestBoardError onRetry={() => void refetch()} />
-        ) : (
-          <RequestBoard grouped={grouped} onOpen={setOpenId} />
+      {/* The form opens beside the board on wide screens, so the board keeps its place and height. */}
+      <div
+        className={cn(
+          studentWorkspaceGridClass,
+          creating
+            ? 'lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]'
+            : 'lg:grid-rows-[minmax(0,1fr)]',
         )}
-      </section>
+      >
+        {creating && (
+          <section id="advising-request-form" className={studentPaneClass}>
+            <div className={cn(studentPaneScrollClass, 'p-4')}>
+              <AdvisingRequestForm onSubmitted={onSubmitted} />
+            </div>
+          </section>
+        )}
+
+        <section aria-label="Advising requests board" className="flex min-h-0 flex-col">
+          {isLoading ? (
+            <RequestBoardSkeleton className="lg:flex-1" />
+          ) : isError ? (
+            <RequestBoardError onRetry={() => void refetch()} />
+          ) : (
+            <RequestBoard grouped={grouped} onOpen={setOpenId} className="lg:min-h-0 lg:flex-1" />
+          )}
+        </section>
+      </div>
 
       <AdvisingRequestDetailModal id={openId} onClose={() => setOpenId(null)} />
     </div>

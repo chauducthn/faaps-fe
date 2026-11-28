@@ -130,5 +130,23 @@ export function createRelationColumns(
         return <span className="font-semibold text-ink-secondary">{r.minimumScore ?? '—'}</span>;
       },
     },
+    {
+      key: 'scope',
+      header: 'Scope',
+      render: (r) => {
+        if (r.kind !== 'REPLACEMENT') return <span className="text-ink-subtle">—</span>;
+        const scope = r.scopeCurriculumVersion
+          ? `From ${r.scopeCurriculumVersion}`
+          : 'All cohorts';
+        return (
+          <span
+            title={r.reason ?? undefined}
+            className="text-[11px] font-semibold text-ink-secondary"
+          >
+            {scope}
+          </span>
+        );
+      },
+    },
   ];
 }

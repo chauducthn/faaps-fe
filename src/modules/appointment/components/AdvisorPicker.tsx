@@ -7,11 +7,18 @@
 //
 // Mỗi cố vấn hiện số slot trống trong ngày đang chọn (nếu BE gộp sẵn `slots`),
 // nếu không thì FE tự hỏi `/appointments/available-slots?advisorId=`.
-
 import { useMemo } from 'react';
 import { Check, Sparkle as Sparkles, User as UserRound } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { isSameMajorGroup, type AdvisorOption } from '../types/advisorOption';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
+import {
+  studentEyebrowClass,
+  studentPaneClass,
+  studentPaneHeaderClass,
+  studentPaneScrollClass,
+  studentTagClass,
+} from '@/shared/components/learning/studentStyles';
 
 interface AdvisorPickerProps {
   advisors: AdvisorOption[];
@@ -23,6 +30,8 @@ interface AdvisorPickerProps {
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
+  /** Sizing from the page, e.g. to fill a workspace column. The list scrolls inside. */
+  className?: string;
 }
 
 function initialsOf(name: string | null | undefined) {
@@ -44,6 +53,7 @@ export function AdvisorPicker({
   isLoading,
   isError,
   onRetry,
+  className,
 }: AdvisorPickerProps) {
   /** Cố vấn có slot trống trong ngày đang chọn (được xếp trước). */
   const advisorsWithSlots = useMemo(() => {
@@ -59,10 +69,14 @@ export function AdvisorPicker({
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-white p-8 text-center shadow-sm">
-        <p className="text-sm text-[#555f6f]">Could not load the advisors.</p>
+      <div className={cn('flex flex-col items-center justify-center gap-2 rounded-lg border border-line bg-white p-8 text-center shadow-2xs', className)}>
+        <p className="text-sm text-ink-muted">Could not load the advisors.</p>
         {onRetry && (
-          <button type="button" onClick={onRetry} className="text-[13px] font-semibold text-orange-600 hover:underline">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="text-[13px] font-semibold text-brand-ink transition-colors hover:underline"
+          >
             Retry
           </button>
         )}
@@ -71,24 +85,30 @@ export function AdvisorPicker({
   }
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.05em] text-[#555f6f]">
-        <UserRound className="size-3.5" />
-        Choose an advisor
-      </p>
+    <div className={cn(studentPaneClass, className)}>
+      <div className={studentPaneHeaderClass}>
+        <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
+          <UserRound className="size-3.5" aria-hidden />
+          Choose an advisor
+        </p>
+        {!isLoading && advisorsWithSlots.length > 0 && (
+          <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">{advisorsWithSlots.length}</span>
+        )}
+      </div>
+      <div className={cn(studentPaneScrollClass, 'p-2')}>
 
       {isLoading ? (
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-[62px] animate-pulse rounded-xl bg-gray-100" />
+            <div key={i} className="h-[58px] animate-pulse rounded-md bg-line-soft" />
           ))}
         </div>
       ) : advisorsWithSlots.length === 0 ? (
-        <p className="mt-3 rounded-lg bg-[#f7f8fa] px-4 py-6 text-center text-sm text-[#555f6f]">
+        <p className="rounded-md bg-surface-page px-4 py-6 text-center text-sm text-ink-muted">
           No advisors are available for booking right now.
         </p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="flex flex-col gap-1.5">
           {advisorsWithSlots.map((advisor) => {
             const active = value === advisor.id;
             const sameGroup = isSameMajorGroup(advisor);
@@ -100,19 +120,17 @@ export function AdvisorPicker({
                   onClick={() => onChange(advisor.id)}
                   aria-pressed={active}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                    'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors',
                     active
-                      ? 'border-[#F26F21] bg-orange-50/60 shadow-sm'
-                      : 'border-[#e5e7eb] bg-white hover:border-orange-300 hover:bg-orange-50/40',
+                      ? 'border-brand bg-brand-soft'
+                      : 'border-line bg-white hover:border-brand/40 hover:bg-surface-hover',
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
-                      'flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold text-white',
-                      active
-                        ? 'bg-[#F26F21]'
-                        : 'bg-gradient-to-br from-slate-500 to-slate-700',
+                      'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                      active ? 'bg-brand text-white' : 'bg-ink-primary text-surface-page',
                     )}
                   >
                     {initialsOf(advisor.fullName)}
@@ -120,23 +138,22 @@ export function AdvisorPicker({
 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-bold text-[#151c27]">
+                      <span className="truncate text-sm font-semibold tracking-tight text-ink-primary">
                         {advisor.fullName ?? '—'}
                       </span>
                       {sameGroup && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-800 ring-1 ring-inset ring-emerald-200">
-                          <Sparkles className="size-3" aria-hidden />
+                        <StatusPill tone="success" icon={<Sparkles className="size-3" aria-hidden />}>
                           Recommended · Same Major Group
-                        </span>
+                        </StatusPill>
                       )}
                       {advisor.assigned && (
-                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                        <span className={cn(studentTagClass, 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line')}>
                           Assigned advisor
                         </span>
                       )}
                     </span>
                     {advisor.email && (
-                      <span className="mt-0.5 block truncate text-xs text-[#98a2b3]">{advisor.email}</span>
+                      <span className="mt-0.5 block truncate text-xs text-ink-subtle">{advisor.email}</span>
                     )}
                   </span>
 
@@ -144,16 +161,16 @@ export function AdvisorPicker({
                     {free != null && (
                       <span
                         className={cn(
-                          'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                          studentTagClass,
                           free > 0
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500',
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15'
+                            : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
                         )}
                       >
                         {free > 0 ? `${free} free` : 'Full'}
                       </span>
                     )}
-                    {active && <Check className="size-4 shrink-0 text-[#F26F21]" aria-hidden />}
+                    {active && <Check className="size-4 shrink-0 text-brand" aria-hidden />}
                   </span>
                 </button>
               </li>
@@ -161,6 +178,7 @@ export function AdvisorPicker({
           })}
         </ul>
       )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // Charts and workload summary sections for AdvisorReports.
 
 import { apiMessage } from '@/shared/lib/apiMessage';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
 import GpaTrendChart from './GpaTrendChart';
 import StatusPieChart from './StatusPieChart';
 import { ChartEmpty, ChartError, ChartSkeleton } from './ReportStates';
@@ -33,19 +34,15 @@ export function AdvisorReportsCharts({
 }: AdvisorReportsChartsProps) {
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">GPA Trend</h2>
-            <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">
+            <h2 className="text-lg font-semibold tracking-tight text-ink-primary">GPA Trend</h2>
+            <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
               Average GPA of your students per semester.
             </p>
           </div>
-          {semesters && semesters.length > 0 && (
-            <span className="inline-flex h-7 items-center rounded-full bg-[#fff3ea] px-3 text-xs font-extrabold tabular-nums text-[#c2410c] ring-1 ring-inset ring-orange-200">
-              {semesters.length} semesters
-            </span>
-          )}
+          {semesters && semesters.length > 0 && <StatusPill tone="brand">{semesters.length} semesters</StatusPill>}
         </div>
 
         <div className="mt-6">
@@ -61,19 +58,15 @@ export function AdvisorReportsCharts({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">Status Distribution</h2>
-            <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">
+            <h2 className="text-lg font-semibold tracking-tight text-ink-primary">Status Distribution</h2>
+            <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
               How your students are spread across academic statuses.
             </p>
           </div>
-          {slices.length > 0 && (
-            <span className="inline-flex h-7 items-center rounded-full bg-[#fff3ea] px-3 text-xs font-extrabold tabular-nums text-[#c2410c] ring-1 ring-inset ring-orange-200">
-              {slices.length} statuses
-            </span>
-          )}
+          {slices.length > 0 && <StatusPill tone="brand">{slices.length} statuses</StatusPill>}
         </div>
 
         <div className="mt-6">
@@ -89,12 +82,12 @@ export function AdvisorReportsCharts({
         </div>
 
         {slices.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-4">
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
             {slices.map((s) => (
-              <li key={s.status} className="flex items-center gap-2 text-sm font-medium text-slate-600">
+              <li key={s.status} className="flex items-center gap-2 text-sm font-medium text-ink-muted">
                 <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
                 {s.label}
-                <span className="font-extrabold tabular-nums text-slate-900">{s.count}</span>
+                <span className="font-semibold tabular-nums text-ink-primary">{s.count}</span>
               </li>
             ))}
           </ul>
@@ -106,29 +99,27 @@ export function AdvisorReportsCharts({
 
 export function AdvisorWorkloadSection({ overview }: { overview: AdvisorReportOverview }) {
   const items = [
-    { label: 'Pending requests', value: overview.pendingRequests, tone: 'text-[#F26F21]', bar: 'bg-[#F26F21]' },
-    { label: 'Open appointments', value: overview.openAppointments, tone: 'text-slate-900', bar: 'bg-slate-300' },
+    { label: 'Pending requests', value: overview.pendingRequests, tone: 'text-brand', bar: 'bg-brand' },
+    { label: 'Open appointments', value: overview.openAppointments, tone: 'text-ink-primary', bar: 'bg-ink-subtle' },
     { label: 'Completed', value: overview.completedAppointments, tone: 'text-emerald-700', bar: 'bg-emerald-600' },
     { label: 'No-show', value: overview.noShowCount, tone: 'text-red-700', bar: 'bg-red-500' },
   ];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-lg font-bold tracking-tight text-slate-900">Advising Workload</h2>
-      <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">
+    <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
+      <h2 className="text-lg font-semibold tracking-tight text-ink-primary">Advising Workload</h2>
+      <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
         Requests and appointments in the current period.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {items.map((item) => (
-          <div key={item.label} className="rounded-xl bg-slate-50 p-5 ring-1 ring-inset ring-slate-200">
+          <div key={item.label} className="rounded-md bg-surface-page p-5 ring-1 ring-inset ring-line">
             <div className="flex items-center gap-2.5">
               <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${item.bar}`} />
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{item.label}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{item.label}</p>
             </div>
-            <p className={`mt-2.5 text-[26px] font-extrabold leading-none tabular-nums ${item.tone}`}>
-              {item.value}
-            </p>
+            <p className={`mt-2.5 text-[26px] font-semibold leading-none tabular-nums ${item.tone}`}>{item.value}</p>
           </div>
         ))}
       </div>

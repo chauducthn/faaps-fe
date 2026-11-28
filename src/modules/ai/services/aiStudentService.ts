@@ -10,6 +10,9 @@ import type {
   AiMessageFeedbackDto,
   CreateAiConversationDto,
   GenerateRoadmapDto,
+  RoadmapVersionKind,
+  RoadmapVersions,
+  SaveCustomRoadmapDto,
   SendAiMessageDto,
   SendAiMessageResult,
   StudyRoadmap,
@@ -95,6 +98,36 @@ export const aiStudentService = {
   /** Yêu cầu AI sinh lại lộ trình từ JSON cấu trúc. */
   generateRoadmap: async (body: GenerateRoadmapDto = {}): Promise<StudyRoadmap> => {
     const { data } = await apiClient.post<StudyRoadmap>('/student/ai/roadmap', body, {
+      headers: await getCsrfHeaders(),
+    });
+    return data;
+  },
+
+  /** The SYSTEM, AI and CUSTOM roadmap versions and the one the student follows. */
+  getRoadmapVersions: async (): Promise<RoadmapVersions> => {
+    const { data } = await apiClient.get<RoadmapVersions>('/student/ai/roadmap/versions');
+    return data;
+  },
+
+  /** Rebuilds the system plan for these goals, then asks the AI to improve it. */
+  generateAiRoadmap: async (body: GenerateRoadmapDto = {}): Promise<StudyRoadmap> => {
+    const { data } = await apiClient.post<StudyRoadmap>('/student/ai/roadmap/ai', body, {
+      headers: await getCsrfHeaders(),
+      // The AI call can take up to a minute.
+      timeout: 120_000,
+    });
+    return data;
+  },
+
+  saveCustomRoadmap: async (body: SaveCustomRoadmapDto): Promise<StudyRoadmap> => {
+    const { data } = await apiClient.put<StudyRoadmap>('/student/ai/roadmap/custom', body, {
+      headers: await getCsrfHeaders(),
+    });
+    return data;
+  },
+
+  selectRoadmapVersion: async (kind: RoadmapVersionKind): Promise<RoadmapVersions> => {
+    const { data } = await apiClient.put<RoadmapVersions>('/student/ai/roadmap/active', { kind }, {
       headers: await getCsrfHeaders(),
     });
     return data;

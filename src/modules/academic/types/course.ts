@@ -76,6 +76,12 @@ export interface CourseRelation {
   otherCourseCode: string;
   otherCourseName: string;
   minimumScore: number | null;
+  /** For a REPLACEMENT relation: the cohort the substitution starts at (null = all cohorts). */
+  scopeCurriculumVersionId?: string | null;
+  /** Human-readable label of the scope, e.g. "SE K18". */
+  scopeCurriculumVersion?: string | null;
+  /** Why the substitution was declared. */
+  reason?: string | null;
 }
 
 export interface CourseFilterParams {
@@ -130,6 +136,10 @@ export interface AddCourseRelationDto {
   groupNo: number;
   otherCourseId: string;
   minimumScore?: number | null;
+  /** For a REPLACEMENT relation: the cohort the substitution starts at (null = all cohorts). */
+  scopeCurriculumVersionId?: string | null;
+  /** Why the substitution was declared. */
+  reason?: string | null;
 }
 
 export interface UpdateCourseRelationDto {

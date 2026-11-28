@@ -2,13 +2,15 @@
 
 import { BookOpenText as BookOpenCheck, Clock as Clock3 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
 import type { StudyPlanSummary } from '../../types/study-plan';
 
-export const STUDY_PLAN_STATUS_BADGE: Record<string, string> = {
-  SUBMITTED: 'bg-orange-100 text-orange-950 ring-orange-300',
-  APPROVED: 'bg-emerald-100 text-emerald-950 ring-emerald-300',
-  REJECTED: 'bg-red-100 text-red-950 ring-red-300',
-  NEEDS_REVISION: 'bg-amber-100 text-amber-950 ring-amber-300',
+export const STUDY_PLAN_STATUS_TONE: Record<string, StatusPillTone> = {
+  SUBMITTED: 'brand',
+  APPROVED: 'success',
+  REJECTED: 'danger',
+  NEEDS_REVISION: 'warning',
 };
 
 export function initialsOf(name: string | null | undefined) {
@@ -55,24 +57,24 @@ export function StudyPlanList({
       {isLoading ? (
         <ul className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-2xl border border-slate-200 p-5">
-              <span className="size-12 shrink-0 animate-pulse rounded-xl bg-slate-100" />
+            <li key={i} className="flex items-center gap-3 rounded-lg border border-line p-5">
+              <span className="size-12 shrink-0 animate-pulse rounded-lg bg-surface-page" />
               <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-1/3 animate-pulse rounded bg-slate-100" />
-                <div className="h-3 w-1/4 animate-pulse rounded bg-slate-100" />
+                <div className="h-3.5 w-1/3 animate-pulse rounded bg-surface-page" />
+                <div className="h-3 w-1/4 animate-pulse rounded bg-surface-page" />
               </div>
             </li>
           ))}
         </ul>
       ) : isError ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm font-medium text-red-800">
+        <InlineAlert tone="error" role="alert">
           Could not load study plans.{' '}
-          <button type="button" onClick={onRetry} className="font-bold underline">
+          <button type="button" onClick={onRetry} className="font-semibold underline">
             Retry
           </button>
-        </div>
+        </InlineAlert>
       ) : items.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 px-4 py-10 text-center text-sm font-medium text-slate-600">
+        <p className="rounded-md bg-surface-page px-4 py-10 text-center text-sm font-medium text-ink-muted">
           {search.trim() ? 'No plans match your search.' : 'No study plans with this status.'}
         </p>
       ) : (
@@ -83,36 +85,31 @@ export function StudyPlanList({
               <li
                 key={plan.id}
                 className={cn(
-                  'flex flex-col gap-4 rounded-2xl border bg-white p-5 transition-shadow hover:shadow-md sm:flex-row sm:items-center',
-                  needsAction ? 'border-[#F26F21]/40' : 'border-slate-200',
+                  'flex flex-col gap-4 rounded-lg border bg-white p-5 transition-colors sm:flex-row sm:items-center',
+                  needsAction ? 'border-brand/40' : 'border-line',
                 )}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <span
                     aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-sm font-extrabold text-white shadow-sm"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-ink-primary text-sm font-semibold text-surface-page"
                   >
                     {initialsOf(plan.studentName)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold text-slate-900">{plan.studentName ?? '—'}</p>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-600">
+                    <p className="truncate text-[15px] font-semibold text-ink-primary">{plan.studentName ?? '—'}</p>
+                    <p className="mt-0.5 truncate font-mono text-xs text-ink-secondary">
                       {plan.studentCode} · {plan.semesterCode} · v{plan.version}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span
-                        className={cn(
-                          'inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ring-1 ring-inset',
-                          STUDY_PLAN_STATUS_BADGE[plan.status] ?? STUDY_PLAN_STATUS_BADGE.SUBMITTED,
-                        )}
-                      >
+                      <StatusPill tone={STUDY_PLAN_STATUS_TONE[plan.status] ?? 'brand'}>
                         {plan.status.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600">
-                        <BookOpenCheck className="size-3.5 text-slate-500" aria-hidden />
+                      </StatusPill>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
+                        <BookOpenCheck className="size-3.5 text-ink-subtle" aria-hidden />
                         {plan.totalCredits} credits
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted">
                         <Clock3 className="size-3.5" aria-hidden />
                         {formatStudyPlanStamp(plan.submittedAt)}
                       </span>
@@ -123,10 +120,10 @@ export function StudyPlanList({
                   type="button"
                   onClick={() => onOpenReview(plan.id)}
                   className={cn(
-                    'inline-flex h-11 shrink-0 items-center justify-center rounded-xl px-5 text-sm font-bold shadow-sm transition-colors',
+                    'inline-flex h-10 shrink-0 items-center justify-center rounded-md px-5 text-sm font-semibold transition-colors',
                     needsAction
-                      ? 'bg-[#F26F21] text-white hover:bg-[#d95f14]'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:border-[#F26F21]/40 hover:text-[#F26F21]',
+                      ? 'bg-brand text-white hover:bg-brand-hover'
+                      : 'border border-line bg-white text-ink-secondary hover:border-brand/40 hover:text-brand',
                   )}
                 >
                   {needsAction ? 'Review now' : 'View details'}
@@ -138,12 +135,12 @@ export function StudyPlanList({
       )}
 
       {totalPages > 1 && (
-        <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+        <div className="mt-5 flex items-center justify-between rounded-md bg-surface-page px-4 py-3 text-sm font-medium text-ink-secondary ring-1 ring-inset ring-line">
           <button
             type="button"
             disabled={page === 0}
             onClick={() => onPageChange((v) => v - 1)}
-            className="inline-flex h-11 items-center rounded-xl px-4 font-bold transition-colors hover:bg-white disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-md px-4 font-medium transition-colors hover:bg-white disabled:opacity-40"
           >
             Previous
           </button>
@@ -154,7 +151,7 @@ export function StudyPlanList({
             type="button"
             disabled={page + 1 >= totalPages}
             onClick={() => onPageChange((v) => v + 1)}
-            className="inline-flex h-11 items-center rounded-xl px-4 font-bold transition-colors hover:bg-white disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-md px-4 font-medium transition-colors hover:bg-white disabled:opacity-40"
           >
             Next
           </button>

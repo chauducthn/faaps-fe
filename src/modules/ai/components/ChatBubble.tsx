@@ -29,16 +29,16 @@ function AssistantMeta({ message }: { message: AiChatMessage }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {message.questionCategory && (
-        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-[#b45309] ring-1 ring-inset ring-orange-200">
+        <span className="inline-flex items-center rounded-sm bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand-ink ring-1 ring-inset ring-brand/20">
           {CATEGORY_LABELS[message.questionCategory]}
         </span>
       )}
       {typeof message.confidenceScore === 'number' && (
-        <span className="text-[11px] text-[#98a2b3]">
+        <span className="text-[11px] text-ink-subtle">
           Confidence {Math.round(message.confidenceScore * 100)}%
         </span>
       )}
-      {message.isFallback && <span className="text-[11px] text-[#98a2b3]">Assistant unavailable</span>}
+      {message.isFallback && <span className="text-[11px] text-ink-subtle">Assistant unavailable</span>}
       <span className="inline-flex items-center gap-1">
         <button
           type="button"
@@ -47,8 +47,8 @@ function AssistantMeta({ message }: { message: AiChatMessage }) {
           title="Helpful"
           onClick={() => feedback.mutate({ messageId: message.id, body: { wasHelpful: true } })}
           className={cn(
-            'rounded-md p-1.5 transition-colors hover:bg-green-50',
-            message.wasHelpful === true ? 'text-green-600' : 'text-[#98a2b3] hover:text-green-600',
+            'rounded-sm p-1.5 transition-colors hover:bg-emerald-50',
+            message.wasHelpful === true ? 'text-emerald-600' : 'text-ink-subtle hover:text-emerald-600',
           )}
         >
           <ThumbsUp className="size-3.5" />
@@ -60,8 +60,8 @@ function AssistantMeta({ message }: { message: AiChatMessage }) {
           title="Not helpful"
           onClick={() => feedback.mutate({ messageId: message.id, body: { wasHelpful: false } })}
           className={cn(
-            'rounded-md p-1.5 transition-colors hover:bg-red-50',
-            message.wasHelpful === false ? 'text-red-600' : 'text-[#98a2b3] hover:text-red-600',
+            'rounded-sm p-1.5 transition-colors hover:bg-red-50',
+            message.wasHelpful === false ? 'text-red-600' : 'text-ink-subtle hover:text-red-600',
           )}
         >
           <ThumbsDown className="size-3.5" />
@@ -79,10 +79,10 @@ export function ChatBubble({ message }: { message: AiChatMessage }) {
     return (
       <div className="flex justify-end gap-2.5">
         <div className="max-w-[85%] sm:max-w-[75%]">
-          <div className="rounded-2xl rounded-br-md bg-[#F26F21] px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
+          <div className="rounded-lg rounded-br-sm bg-brand px-4 py-2.5 text-sm leading-relaxed text-white">
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           </div>
-          <p className="mt-1 text-right text-[11px] text-[#98a2b3]">{timeOf(message.createdAt)}</p>
+          <p className="mt-1 text-right text-[11px] text-ink-subtle">{timeOf(message.createdAt)}</p>
         </div>
         <UserAvatar
           name={user?.fullName}
@@ -96,37 +96,37 @@ export function ChatBubble({ message }: { message: AiChatMessage }) {
 
   return (
     <div className="flex justify-start gap-2.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white shadow-sm">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-2xs">
         <Sparkles className="size-4" />
       </span>
       <div className="min-w-0 max-w-[85%] sm:max-w-[75%]">
-        <div className="rounded-2xl rounded-bl-md border border-[#e5e7eb] bg-white px-4 py-2.5 shadow-sm">
+        <div className="rounded-lg rounded-bl-sm border border-line bg-white px-4 py-2.5">
           {message.isUnsupported && (
-            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15">
               <CircleAlert className="size-3.5" />
               Question outside the supported scope
             </p>
           )}
           {message.isFallback && (
-            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-semibold text-[#555f6f]">
+            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm bg-surface-page px-2 py-1 text-[11px] font-medium text-ink-secondary ring-1 ring-inset ring-line">
               <FileWarning className="size-3.5" />
               Fallback response (AI service is busy)
             </p>
           )}
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#151c27]">
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-primary">
             {message.content}
           </p>
 
           {message.sources.length > 0 && (
-            <details className="mt-2 rounded-lg bg-[#f7f8fa] px-2.5 py-2">
-              <summary className="flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-[#555f6f]">
+            <details className="mt-2 rounded-md bg-surface-page px-2.5 py-2">
+              <summary className="flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-ink-secondary">
                 <BookOpenText className="size-3.5" />
                 Sources ({message.sources.length})
               </summary>
               <ul className="mt-1.5 flex flex-col gap-1.5">
                 {message.sources.map((s) => (
-                  <li key={s.chunkId} className="text-[12px] leading-relaxed text-[#555f6f]">
-                    <span className="font-semibold text-[#151c27]">{s.documentTitle}</span>
+                  <li key={s.chunkId} className="text-[12px] leading-relaxed text-ink-muted">
+                    <span className="font-semibold text-ink-primary">{s.documentTitle}</span>
                     {s.sectionTitle && <span> · {s.sectionTitle}</span>}
                     {s.quotedText && <span className="block italic">“{s.quotedText}”</span>}
                   </li>
@@ -137,7 +137,7 @@ export function ChatBubble({ message }: { message: AiChatMessage }) {
 
           <AssistantMeta message={message} />
         </div>
-        <p className="mt-1 text-[11px] text-[#98a2b3]">{timeOf(message.createdAt)}</p>
+        <p className="mt-1 text-[11px] text-ink-subtle">{timeOf(message.createdAt)}</p>
       </div>
     </div>
   );
@@ -147,14 +147,14 @@ export function ChatBubble({ message }: { message: AiChatMessage }) {
 export function TypingBubble() {
   return (
     <div className="flex justify-start gap-2.5" aria-label="AI is responding">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white shadow-sm">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-2xs">
         <Sparkles className="size-4" />
       </span>
-      <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#e5e7eb] bg-white px-4 py-3 shadow-sm">
+      <div className="flex items-center gap-1.5 rounded-lg rounded-bl-sm border border-line bg-white px-4 py-3">
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className="size-2 animate-bounce rounded-full bg-[#F26F21]"
+            className="size-2 animate-bounce rounded-full bg-brand"
             style={{ animationDelay: `${i * 150}ms` }}
           />
         ))}

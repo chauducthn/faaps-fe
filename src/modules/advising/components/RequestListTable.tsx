@@ -87,7 +87,7 @@ export function RequestListTable({ search = '' }: { search?: string }) {
           }}
         />
 
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
+        <div className="mt-6 overflow-x-auto rounded-lg border border-line">
           <TableShell>
             <thead>
               <tr>

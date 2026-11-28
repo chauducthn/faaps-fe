@@ -15,6 +15,8 @@ import { advisorService, type AdvisorStudentDetail } from '../services/advisorSe
 import { apiMessage } from '@/shared/lib/apiMessage';
 import { AdvisorPortalHeader, AdvisorQuickLinks } from '../components/portal/AdvisorPortalHeader';
 import { AssignedStudentsSection } from '../components/portal/AssignedStudentsSection';
+import { cn } from '@/shared/lib/utils';
+import { studentInputClass } from '@/shared/components/learning/studentStyles';
 
 const COUNT_SIZE = 50;
 
@@ -71,28 +73,28 @@ export default function AdvisorPortal() {
 
       <AdvisorQuickLinks />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">Advising Requests</h2>
-            <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">
+            <h2 className="text-lg font-semibold tracking-tight text-ink-primary">Advising Requests</h2>
+            <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
               Every advisor sees the requests in the shared queue — claim the ones you want to help with.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <label className="flex h-11 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 transition-colors focus-within:border-[#F26F21] focus-within:ring-2 focus-within:ring-[#F26F21]/30 sm:w-72">
-              <Search className="size-4 shrink-0 text-slate-500" aria-hidden />
+            <label className={cn(studentInputClass(), 'flex w-full items-center gap-2 px-3 sm:w-72')}>
+              <Search className="size-4 shrink-0 text-ink-subtle" aria-hidden />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by student or title..."
                 aria-label="Search requests"
-                className="flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-500"
+                className="w-full flex-1 bg-transparent text-sm font-medium text-ink-primary outline-none placeholder:font-normal placeholder:text-ink-subtle"
               />
             </label>
             <Link
               to="/advisor/advising-requests"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold text-[#F26F21] transition-colors hover:bg-[#fff3ea]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft"
             >
               View all <ArrowRight className="size-4" aria-hidden />
             </Link>

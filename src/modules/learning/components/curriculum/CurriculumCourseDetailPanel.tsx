@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowSquareOut, BookOpen, CaretDown, GitBranch, GraduationCap, Info } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
 import { CourseWorkloadCard } from '../../../academic/components/CourseWorkloadCard';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { CourseDetail } from '../../../academic/types/course';
@@ -7,6 +9,7 @@ import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
 import { classifyStatus, type AttemptSummary } from './curriculumCourseHelpers';
 import { CourseRelationsContent } from './CourseRelationsContent';
 import { FormattedCourseText } from './FormattedCourseText';
+import { studentTagClass } from '@/shared/components/learning/studentStyles';
 
 interface Props {
   selected: EffectiveCurriculumCourse | null;
@@ -19,28 +22,50 @@ interface Props {
   onNavigate: (code: string) => void;
 }
 
-function StatusPill({ row }: { row?: TranscriptRow }) {
+function CourseStatusPill({ row }: { row?: TranscriptRow }) {
   const kind = classifyStatus(row);
-  if (kind === 'PASSED') return <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Passed</span>;
-  if (kind === 'IN_PROGRESS') return <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Studying</span>;
-  if (kind === 'FAILED') return <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Failed</span>;
-  return <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500">Not taken</span>;
+  const tone = kind === 'PASSED' ? 'success' : kind === 'IN_PROGRESS' ? 'brand' : kind === 'FAILED' ? 'danger' : 'neutral';
+  const label = kind === 'PASSED' ? 'Passed' : kind === 'IN_PROGRESS' ? 'Studying' : kind === 'FAILED' ? 'Failed' : 'Not taken';
+  return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
-function DetailAccordion({ title, icon, badge, defaultOpen = false, children }: {
-  title: string; icon?: ReactNode; badge?: string | number; defaultOpen?: boolean; children: ReactNode;
+function DetailAccordion({
+  title,
+  icon,
+  badge,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  badge?: string | number;
+  defaultOpen?: boolean;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200/80 bg-gray-50/30">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-gray-50">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-600">
-          {icon}{title}
-          {badge !== undefined && <span className="rounded-full bg-gray-200/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-700">{badge}</span>}
+    <div className="overflow-hidden rounded-lg border border-line bg-surface-page">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover"
+      >
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          {icon}
+          {title}
+          {badge !== undefined && (
+            <span className="rounded-sm bg-line-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-ink-secondary">
+              {badge}
+            </span>
+          )}
         </span>
-        <CaretDown className={`size-3.5 shrink-0 text-gray-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        <CaretDown
+          className={cn('size-3.5 shrink-0 text-ink-subtle transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden
+        />
       </button>
-      {open && <div className="border-t border-gray-200/70 bg-white px-3 py-3">{children}</div>}
+      {open && <div className="border-t border-line-soft bg-white px-3 py-3">{children}</div>}
     </div>
   );
 }
@@ -52,12 +77,12 @@ export function CurriculumCourseDetailPanel(props: Props) {
   } = props;
   if (!selected) {
     return (
-      <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-orange-50 text-[#F26F21]">
-          <BookOpen className="size-5" />
+      <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface-page p-6 text-center">
+        <span className="flex size-11 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+          <BookOpen className="size-5" aria-hidden />
         </span>
-        <p className="mt-3 text-sm font-bold text-gray-900">Select a course</p>
-        <p className="mt-1 max-w-xs text-xs leading-relaxed text-gray-500">
+        <p className="mt-3 text-sm font-semibold tracking-tight text-ink-primary">Select a course</p>
+        <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-muted">
           Click any course card on the left to view credits, prerequisites, syllabus link, and schedule options.
         </p>
       </div>
@@ -72,29 +97,42 @@ export function CurriculumCourseDetailPanel(props: Props) {
   const workload = detail?.workload ?? selected.workload ?? null;
 
   return (
-    <aside className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-2xs lg:h-full">
-      <div className="shrink-0 border-b border-gray-100 p-4">
+    <aside className="flex flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs lg:h-full">
+      <div className="shrink-0 border-b border-line-soft p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-orange-50 px-2.5 py-1 font-mono text-sm font-bold text-[#C2410C]">{selected.code}</span>
-            <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-xs font-semibold text-gray-700">
+            <span className="rounded-md bg-brand-soft px-2.5 py-1 font-mono text-sm font-semibold tracking-tight text-brand-ink ring-1 ring-inset ring-brand/20">
+              {selected.code}
+            </span>
+            <span
+              className={cn(
+                studentTagClass,
+                'bg-surface-page font-mono text-[11px] text-ink-secondary ring-1 ring-inset ring-line',
+              )}
+            >
               {termLabel ?? `Sem ${selected.semesterNumber}`}
             </span>
-            <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-xs font-semibold text-gray-700">
-              {(detail?.credits ?? selected.credits)} {(detail?.credits ?? selected.credits) === 1 ? 'credit' : 'credits'}
+            <span
+              className={cn(
+                studentTagClass,
+                'bg-surface-page font-mono text-[11px] text-ink-secondary ring-1 ring-inset ring-line',
+              )}
+            >
+              {(detail?.credits ?? selected.credits)}{' '}
+              {(detail?.credits ?? selected.credits) === 1 ? 'credit' : 'credits'}
             </span>
           </div>
           {attempts.length > 0 ? (
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               {attempts.map((a) => {
                 const kind = classifyStatus(a);
-                const dotCls = kind === 'PASSED' ? 'bg-emerald-500' : kind === 'FAILED' ? 'bg-red-500' : 'bg-blue-500';
+                const dotCls = kind === 'PASSED' ? 'bg-emerald-500' : kind === 'FAILED' ? 'bg-red-500' : 'bg-brand';
                 const pillCls =
                   kind === 'PASSED'
                     ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-700'
                     : kind === 'FAILED'
                       ? 'border-red-200/80 bg-red-50/70 text-red-700'
-                      : 'border-blue-200/80 bg-blue-50/60 text-blue-700';
+                      : 'border-brand/20 bg-brand-soft text-brand-ink';
                 const detailLabel =
                   a.finalScore != null
                     ? a.finalScore.toFixed(1)
@@ -108,9 +146,12 @@ export function CurriculumCourseDetailPanel(props: Props) {
                   <span
                     key={`${a.id}-${a.attemptNumber}`}
                     title={`Try #${a.attemptNumber}${isEquiv ? ` (${a.courseCode})` : ''}`}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${pillCls}`}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] font-semibold',
+                      pillCls,
+                    )}
                   >
-                    <span className={`size-1.5 rounded-full ${dotCls}`} />
+                    <span className={cn('size-1.5 rounded-full', dotCls)} />
                     <span>{a.semesterCode || a.semesterName}</span>
                     {attempts.length > 1 && <span className="opacity-70">#{a.attemptNumber}</span>}
                     {isEquiv && <span className="opacity-80">({a.courseCode})</span>}
@@ -121,12 +162,14 @@ export function CurriculumCourseDetailPanel(props: Props) {
               })}
             </div>
           ) : (
-            <StatusPill row={transcriptRow} />
+            <CourseStatusPill row={transcriptRow} />
           )}
         </div>
 
         <div className="mt-2.5 flex items-start justify-between gap-2">
-          <h3 className="text-base font-bold leading-snug text-gray-900">{detail?.name ?? selected.name}</h3>
+          <h3 className="text-base font-semibold tracking-tight leading-snug text-ink-primary">
+            {detail?.name ?? selected.name}
+          </h3>
           {detail?.materialLink && (
             <a
               href={detail.materialLink}
@@ -134,20 +177,30 @@ export function CurriculumCourseDetailPanel(props: Props) {
               rel="noopener noreferrer"
               title="Open FLM Syllabus / Materials"
               aria-label="Open FLM Syllabus / Materials"
-              className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-orange-200/80 bg-orange-50/70 text-[#C2410C] transition-colors hover:bg-orange-100"
+              className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-brand/25 bg-brand-soft text-brand-ink transition-colors hover:bg-brand-soft-strong"
             >
-              <ArrowSquareOut className="size-4" />
+              <ArrowSquareOut className="size-4" aria-hidden />
             </a>
           )}
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           {selected.groupName ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
-              <GraduationCap className="size-3.5" /> {selected.groupName}
+            <span
+              className={cn(
+                studentTagClass,
+                'bg-surface-page text-ink-secondary ring-1 ring-inset ring-line',
+              )}
+            >
+              <GraduationCap className="size-3.5" aria-hidden /> {selected.groupName}
             </span>
           ) : (
-            <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-600">
+            <span
+              className={cn(
+                studentTagClass,
+                'bg-surface-page text-ink-secondary ring-1 ring-inset ring-line',
+              )}
+            >
               {selected.mandatory ? 'Mandatory' : 'Elective'}
             </span>
           )}
@@ -157,8 +210,8 @@ export function CurriculumCourseDetailPanel(props: Props) {
       <div key={selected.code} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4 text-xs">
         {isLoading && (
           <div className="space-y-2">
-            <div className="h-4 w-3/4 animate-pulse rounded bg-gray-100" />
-            <div className="h-14 w-full animate-pulse rounded-lg bg-gray-100" />
+            <div className="h-4 w-3/4 animate-pulse rounded-sm bg-line-soft" />
+            <div className="h-14 w-full animate-pulse rounded-md bg-line-soft" />
           </div>
         )}
 
@@ -167,7 +220,7 @@ export function CurriculumCourseDetailPanel(props: Props) {
         {(prereqs.length > 0 || replacements.length > 0 || referencedBy.length > 0) && (
           <DetailAccordion
             title="Relations"
-            icon={<GitBranch className="size-3.5 text-[#F26F21]" />}
+            icon={<GitBranch className="size-3.5 text-brand" aria-hidden />}
             badge={prereqs.length + replacements.length + referencedBy.length}
             defaultOpen
           >
@@ -181,7 +234,7 @@ export function CurriculumCourseDetailPanel(props: Props) {
         )}
 
         {detail?.description && (
-          <DetailAccordion title="Description" icon={<Info className="size-3.5 text-[#F26F21]" />} defaultOpen>
+          <DetailAccordion title="Description" icon={<Info className="size-3.5 text-brand" aria-hidden />} defaultOpen>
             <FormattedCourseText text={detail.description} />
           </DetailAccordion>
         )}

@@ -19,9 +19,9 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex size-9 items-center justify-center rounded-lg border border-gray-200',
-        'bg-white text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]/40',
+        'inline-flex size-9 items-center justify-center rounded-md border border-line',
+        'bg-white text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
         className,
       )}
     >

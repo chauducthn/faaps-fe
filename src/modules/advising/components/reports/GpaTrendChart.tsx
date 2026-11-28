@@ -36,37 +36,36 @@ export default function GpaTrendChart({ semesters }: Props) {
     <div className="h-[300px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#eef2f7" />
+          <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line-soft)" />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: '#9ca3af', fontWeight: 600 }}
+            tick={{ fontSize: 11, fill: 'var(--ink-subtle)', fontWeight: 600 }}
             tickLine={false}
-            axisLine={{ stroke: '#e5e7eb' }}
+            axisLine={{ stroke: 'var(--line)' }}
             interval="preserveStartEnd"
           />
           <YAxis
             domain={[0, 10]}
             ticks={[0, 2, 4, 6, 8, 10]}
-            tick={{ fontSize: 11, fill: '#9ca3af', fontWeight: 600 }}
+            tick={{ fontSize: 11, fill: 'var(--ink-subtle)', fontWeight: 600 }}
             tickLine={false}
             axisLine={false}
             width={32}
           />
           <Tooltip
-            cursor={{ stroke: '#e5e7eb' }}
+            cursor={{ stroke: 'var(--line)' }}
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;
               const row = payload[0].payload as SemesterGpaPoint;
               return (
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-lg">
-                  <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">
+                <div className="rounded-lg border border-line bg-white px-3 py-2 shadow-lg">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                     {row.name || row.code}
                   </p>
-                  <p className="text-xs font-semibold text-slate-700">
-                    Avg GPA:{' '}
-                    <span className="font-bold tabular-nums text-slate-900">{row.avgGpa.toFixed(2)}</span>
+                  <p className="text-xs font-medium text-ink-secondary">
+                    Avg GPA: <span className="font-semibold tabular-nums text-ink-primary">{row.avgGpa.toFixed(2)}</span>
                   </p>
-                  <p className="mt-0.5 text-xs font-medium text-slate-500">
+                  <p className="mt-0.5 text-xs font-medium text-ink-muted">
                     Range {row.minGpa.toFixed(2)} – {row.maxGpa.toFixed(2)} · {row.studentCount} students
                   </p>
                 </div>
@@ -77,10 +76,10 @@ export default function GpaTrendChart({ semesters }: Props) {
             type="monotone"
             dataKey="avgGpa"
             name="Avg GPA"
-            stroke="#F26F21"
+            stroke="var(--brand)"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: '#F26F21', strokeWidth: 0 }}
-            activeDot={{ r: 5, fill: '#F26F21', stroke: '#fff', strokeWidth: 2 }}
+            dot={{ r: 3, fill: 'var(--brand)', strokeWidth: 0 }}
+            activeDot={{ r: 5, fill: 'var(--brand)', stroke: 'var(--surface-page)', strokeWidth: 2 }}
           />
         </LineChart>
       </ResponsiveContainer>

@@ -55,7 +55,8 @@ export function Student360Button({
         disabled={!studentId || loading}
         title={studentName ? `View ${studentName}'s 360 profile` : undefined}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-[#F26F21]/40 hover:text-[#F26F21] disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary',
+          'transition-colors hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
       >

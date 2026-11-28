@@ -4,30 +4,27 @@ import { CalendarPlus, CheckCircle, Hand, Prohibit, X } from '@phosphor-icons/re
 import { cn } from '@/shared/lib/utils';
 import { RequestStatusBadge } from '../RequestStatusBadge';
 import { Student360Button } from '../Student360Button';
+import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
 import { formatStamp, initialsOf, typeLabelOf } from '../chat/format';
 import type { AdvisingRequest } from '../../types/advising';
-
-const PILL = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset';
 
 function HandlerPill({ live, isMine }: { live: AdvisingRequest; isMine: boolean }) {
   if (live.status === 'PENDING') {
     return (
-      <span className={cn(PILL, 'bg-orange-50 text-orange-800 ring-orange-200')}>
-        <Hand className="size-3.5" aria-hidden /> Waiting in the queue — no advisor has claimed it yet
-      </span>
+      <StatusPill tone="warning" icon={<Hand className="size-3.5" aria-hidden />}>
+        Waiting in the queue — no advisor has claimed it yet
+      </StatusPill>
     );
   }
   if (isMine) {
     return (
-      <span className={cn(PILL, 'bg-blue-50 text-blue-800 ring-blue-200')}>
-        <CheckCircle className="size-3.5" aria-hidden /> You are handling this request
-      </span>
+      <StatusPill tone="brand" icon={<CheckCircle className="size-3.5" aria-hidden />}>
+        You are handling this request
+      </StatusPill>
     );
   }
   return (
-    <span className={cn(PILL, 'bg-slate-100 text-slate-700 ring-slate-200')}>
-      Being handled by {live.advisorName ?? 'another advisor'} — you can join in
-    </span>
+    <StatusPill tone="neutral">Being handled by {live.advisorName ?? 'another advisor'} — you can join in</StatusPill>
   );
 }
 
@@ -35,11 +32,12 @@ function Outcome({ live }: { live: AdvisingRequest }) {
   const closed = live.status === 'RESOLVED' || live.status === 'REJECTED' || live.status === 'CANCELLED';
   if (!closed || !live.resolutionSummary) return null;
   const rejected = live.status === 'REJECTED';
+  const tone: StatusPillTone = rejected ? 'danger' : 'success';
   return (
     <p
       className={cn(
-        'mt-3 flex items-start gap-2 rounded-xl border px-4 py-3.5 text-sm font-medium leading-relaxed',
-        rejected ? 'border-red-200 bg-red-50 text-red-950' : 'border-emerald-200 bg-emerald-50 text-emerald-950',
+        'mt-3 flex items-start gap-2 rounded-lg border px-4 py-3.5 text-sm font-medium leading-relaxed',
+        rejected ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900',
       )}
     >
       {rejected ? (
@@ -48,7 +46,7 @@ function Outcome({ live }: { live: AdvisingRequest }) {
         <CheckCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
       )}
       <span>
-        <span className="font-extrabold">{rejected ? 'Rejected: ' : 'Resolution: '}</span>
+        <span className="font-semibold">{rejected ? 'Rejected: ' : 'Resolution: '}</span>
         {live.resolutionSummary}
       </span>
     </p>
@@ -65,70 +63,66 @@ interface TicketHeaderProps {
 export function TicketHeader({ live, isMine, onClose, onSchedule }: TicketHeaderProps) {
   const meta = [live?.studentCode, typeLabelOf(live?.requestType ?? ''), live?.createdAt && `Sent ${formatStamp(live.createdAt)}`];
   return (
-    <div className="border-b border-slate-200 p-5 sm:px-6">
+    <div className="border-b border-line p-5 sm:px-6">
       <div className="flex items-start gap-3.5">
         <span
           aria-hidden
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-sm font-extrabold text-white"
+          className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-ink-primary text-sm font-semibold text-surface-page"
         >
           {initialsOf(live?.studentName)}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="break-words text-[17px] font-extrabold tracking-tight text-slate-900">{live?.title || 'Advising Request'}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-600">
-                <span className="font-bold text-slate-900">{live?.studentName ?? '—'}</span>
+              <p className="break-words text-[17px] font-semibold tracking-tight text-ink-primary">
+                {live?.title || 'Advising Request'}
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-ink-muted">
+                <span className="font-semibold text-ink-primary">{live?.studentName ?? '—'}</span>
                 {meta.filter(Boolean).map((part) => (
-                  <span key={String(part)} className="tabular-nums">· {part}</span>
+                  <span key={String(part)} className="tabular-nums">
+                    · {part}
+                  </span>
                 ))}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {live && <RequestStatusBadge status={live.status} className="px-3 py-1 text-xs font-bold" />}
+              {live && <RequestStatusBadge status={live.status} />}
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className={cn(
-                  'inline-flex size-9 items-center justify-center rounded-md text-slate-500 transition-colors',
-                  'hover:bg-slate-100 hover:text-slate-900',
-                )}
+                className="inline-flex size-9 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-surface-hover hover:text-ink-primary"
               >
                 <X className="size-5" aria-hidden />
               </button>
             </div>
           </div>
-          {live && <div className="mt-3 flex flex-wrap items-center gap-2"><HandlerPill live={live} isMine={isMine} /></div>}
+          {live && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <HandlerPill live={live} isMine={isMine} />
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <Student360Button studentId={live?.studentId} studentName={live?.studentName} className="h-11" />
+            <Student360Button studentId={live?.studentId} studentName={live?.studentName} className="h-10" />
             <button
               type="button"
               onClick={onSchedule}
               disabled={!live?.studentId}
-              className={cn(
-                'inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700',
-                'shadow-sm transition-colors hover:border-[#F26F21]/40 hover:text-[#F26F21]',
-                'disabled:cursor-not-allowed disabled:opacity-50',
-              )}
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-4 text-sm font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CalendarPlus className="size-4" aria-hidden /> Schedule Appointment
             </button>
             {live?.linkedAppointmentId && (
-              <span className={cn(PILL, 'bg-emerald-50 text-emerald-800 ring-emerald-200')}>
-                <CheckCircle className="size-3.5" aria-hidden /> An appointment is already linked to this request
-              </span>
+              <StatusPill tone="success" icon={<CheckCircle className="size-3.5" aria-hidden />}>
+                An appointment is already linked to this request
+              </StatusPill>
             )}
           </div>
         </div>
       </div>
       {live?.description && (
-        <p
-          className={cn(
-            'mt-4 whitespace-pre-wrap break-words rounded-xl bg-slate-50 px-4 py-3.5 text-sm font-medium leading-relaxed',
-            'text-slate-700 ring-1 ring-inset ring-slate-200',
-          )}
-        >
+        <p className="mt-4 whitespace-pre-wrap break-words rounded-md bg-surface-page px-4 py-3.5 text-sm font-medium leading-relaxed text-ink-secondary ring-1 ring-inset ring-line">
           {live.description}
         </p>
       )}

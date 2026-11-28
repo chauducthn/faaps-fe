@@ -18,32 +18,32 @@ export default function StudentTranscriptTab({ transcript }: Props) {
       header: 'Course',
       render: (row) => (
         <>
-          <strong className="text-[var(--ink-primary)]">{row.courseCode}</strong>
-          <span className="block text-xs text-slate-500">{row.courseName}</span>
+          <strong className="text-ink-primary">{row.courseCode}</strong>
+          <span className="block text-xs text-ink-muted">{row.courseName}</span>
         </>
       ),
     },
     {
       key: 'semester',
       header: 'Semester',
-      render: (row) => <span className="text-slate-600">{row.semesterCode}</span>,
+      render: (row) => <span className="text-ink-secondary">{row.semesterCode}</span>,
     },
     {
       key: 'score',
       header: 'Score',
       align: 'center',
-      render: (row) => <span className="font-semibold">{row.finalScore ?? '—'}</span>,
+      render: (row) => <span className="font-semibold text-ink-primary">{row.finalScore ?? '—'}</span>,
     },
     {
       key: 'status',
       header: 'Status',
       align: 'center',
-      render: (row) => <span className="text-[13px] text-slate-600">{row.status}</span>,
+      render: (row) => <span className="text-[13px] text-ink-secondary">{row.status}</span>,
     },
   ];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
+    <div className="overflow-hidden rounded-lg border border-line bg-white">
       <StaticTable
         columns={columns}
         rows={rows}

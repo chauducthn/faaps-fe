@@ -1,8 +1,9 @@
 // Cancel and reschedule modals for StudentAppointments.
 
 import { useState } from 'react';
-import { CalendarBlank as CalendarDays, Clock, User } from '@phosphor-icons/react';
+import { CalendarBlank as CalendarDays, CalendarX, Clock, User } from '@phosphor-icons/react';
 import { Modal } from '@/shared/components/ui/Modal';
+import { ModalBody, ModalFooter, ModalHeader, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { formatIsoDay, formatIsoTime, toDateKey } from '../../../shared/lib/appointmentDate';
 import { DateSelector } from '../../appointment/components/DateSelector';
 import { TimeSlotPicker } from '../../appointment/components/TimeSlotPicker';
@@ -12,22 +13,23 @@ import {
   useRescheduleAppointmentMutation,
 } from '../../appointment/hooks/mutations/useAppointmentMutations';
 import type { BookedAppointment } from '../../appointment/types/appointment';
+import { studentEyebrowClass, studentLabelClass, studentPanelClass, studentTextareaClass } from '@/shared/components/learning/studentStyles';
 
 const MAX_REASON = 500;
 
 function AppointmentSummary({ item }: { item: BookedAppointment }) {
   return (
-    <div className="grid gap-2 rounded-lg bg-[#f7f8fa] p-3 text-[13px] text-[#151c27] sm:grid-cols-3">
+    <div className={`${studentPanelClass} grid gap-2 text-[13px] text-ink-primary sm:grid-cols-3`}>
       <span className="inline-flex items-center gap-1.5">
-        <User className="size-4 text-[#98a2b3]" />
+        <User className="size-4 text-ink-subtle" aria-hidden />
         {item.advisorName}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <CalendarDays className="size-4 text-[#98a2b3]" />
+        <CalendarDays className="size-4 text-ink-subtle" aria-hidden />
         {formatIsoDay(item.startTime)}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <Clock className="size-4 text-[#98a2b3]" />
+        <Clock className="size-4 text-ink-subtle" aria-hidden />
         {formatIsoTime(item.startTime)} – {formatIsoTime(item.endTime)}
       </span>
     </div>
@@ -60,15 +62,20 @@ export function CancelAppointmentModal({
 
   return (
     <Modal open={!!item} onClose={close} title="Cancel appointment" className="max-w-[520px]">
-      <div className="border-b border-[#f1f5f9] p-5">
-        <h2 className="text-lg font-semibold text-[#151c27]">Cancel appointment</h2>
-        <p className="mt-1 text-[13px] text-[#555f6f]">Your advisor will be notified. Tell them why you cannot attend.</p>
-      </div>
-      <div className="space-y-3 p-5">
+      <ModalHeader
+        icon={<CalendarX />}
+        tone="danger"
+        title="Cancel appointment"
+        description="Your advisor will be notified. Tell them why you cannot attend."
+        onClose={close}
+        closeDisabled={cancel.isPending}
+      />
+
+      <ModalBody className="space-y-3">
         {item && <AppointmentSummary item={item} />}
         <div>
-          <label htmlFor="cancel-reason" className="text-xs font-semibold text-[#555f6f]">
-            Reason <span className="text-red-500">*</span>
+          <label htmlFor="cancel-reason" className={studentLabelClass}>
+            Reason <span className="text-red-600">*</span>
           </label>
           <textarea
             id="cancel-reason"
@@ -79,27 +86,25 @@ export function CancelAppointmentModal({
             onBlur={() => setTouched(true)}
             aria-invalid={missing}
             placeholder="I have a clash with an exam..."
-            className="mt-1 w-full resize-none rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm outline-none focus:border-[#F26F21] aria-[invalid=true]:border-red-400"
+            className={studentTextareaClass(missing)}
           />
           <div className="mt-1 flex justify-between">
             <p className="text-[12px] text-red-600">{missing ? 'A reason is required.' : ''}</p>
-            <p className="text-[11px] text-[#98a2b3]">{reason.length}/{MAX_REASON}</p>
+            <p className="text-[11px] tabular-nums text-ink-subtle">
+              {reason.length}/{MAX_REASON}
+            </p>
           </div>
         </div>
-      </div>
-      <div className="flex justify-end gap-2 border-t border-[#f1f5f9] p-4">
-        <button type="button" onClick={close} className="rounded-lg border border-[#e5e7eb] px-4 py-2 text-sm font-semibold text-[#555f6f] hover:bg-gray-50">
+      </ModalBody>
+
+      <ModalFooter>
+        <button type="button" onClick={close} className={modalButtonClass('secondary')}>
           Keep appointment
         </button>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={cancel.isPending}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60"
-        >
+        <button type="button" onClick={submit} disabled={cancel.isPending} className={modalButtonClass('danger')}>
           {cancel.isPending ? 'Cancelling...' : 'Cancel appointment'}
         </button>
-      </div>
+      </ModalFooter>
     </Modal>
   );
 }
@@ -128,15 +133,22 @@ export function RescheduleAppointmentModal({
 
   return (
     <Modal open={!!item} onClose={close} title="Reschedule appointment" className="max-w-[640px]">
-      <div className="border-b border-[#f1f5f9] p-5">
-        <h2 className="text-lg font-semibold text-[#151c27]">Reschedule appointment</h2>
-        <p className="mt-1 text-[13px] text-[#555f6f]">Pick a new free slot. Your advisor will be notified of the change.</p>
-      </div>
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+      <ModalHeader
+        icon={<CalendarDays />}
+        tone="brand"
+        title="Reschedule appointment"
+        description="Pick a new free slot. Your advisor will be notified of the change."
+        onClose={close}
+        closeDisabled={reschedule.isPending}
+      />
+
+      <ModalBody className="space-y-4">
         {item && (
           <div>
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#98a2b3]">Current time</p>
-            <AppointmentSummary item={item} />
+            <p className={studentEyebrowClass}>Current time</p>
+            <div className="mt-1.5">
+              <AppointmentSummary item={item} />
+            </div>
           </div>
         )}
         <DateSelector
@@ -154,20 +166,21 @@ export function RescheduleAppointmentModal({
           isError={slots.isError}
           onRetry={() => slots.refetch()}
         />
-      </div>
-      <div className="flex justify-end gap-2 border-t border-[#f1f5f9] p-4">
-        <button type="button" onClick={close} className="rounded-lg border border-[#e5e7eb] px-4 py-2 text-sm font-semibold text-[#555f6f] hover:bg-gray-50">
+      </ModalBody>
+
+      <ModalFooter>
+        <button type="button" onClick={close} className={modalButtonClass('secondary')}>
           Close
         </button>
         <button
           type="button"
           onClick={submit}
           disabled={!slot || reschedule.isPending}
-          className="rounded-lg bg-[#F26F21] px-4 py-2 text-sm font-bold text-white hover:bg-[#e05f14] disabled:cursor-not-allowed disabled:opacity-60"
+          className={modalButtonClass('primary')}
         >
           {reschedule.isPending ? 'Saving...' : slot ? `Move to ${formatIsoTime(slot)}` : 'Choose a slot'}
         </button>
-      </div>
+      </ModalFooter>
     </Modal>
   );
 }

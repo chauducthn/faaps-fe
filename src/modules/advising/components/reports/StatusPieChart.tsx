@@ -11,14 +11,17 @@ interface Props {
   slices: StatusSlice[];
 }
 
-/** Mau + nhan theo trang thai hoc vu — dung chung voi badge status o cac trang khac. */
+/**
+ * Mau + nhan theo trang thai hoc vu — dung chung voi badge status o cac trang khac.
+ * Chi dung nghia dung: emerald (success) · amber (warning) · red (danger) · neutral.
+ */
 export const STATUS_COLORS: Record<string, { color: string; label: string }> = {
-  ACTIVE: { color: '#10b981', label: 'Active' },
-  PROBATION: { color: '#F26F21', label: 'Probation' },
-  SUSPENDED: { color: '#dc2626', label: 'Suspended' },
-  GRADUATED: { color: '#2563eb', label: 'Graduated' },
-  WITHDRAWN: { color: '#64748b', label: 'Withdrawn' },
-  LEAVE_OF_ABSENCE: { color: '#a855f7', label: 'On leave' },
+  ACTIVE: { color: 'var(--color-emerald-600)', label: 'Active' },
+  PROBATION: { color: 'var(--color-amber-500)', label: 'Probation' },
+  SUSPENDED: { color: 'var(--color-red-600)', label: 'Suspended' },
+  GRADUATED: { color: 'var(--ink-secondary)', label: 'Graduated' },
+  WITHDRAWN: { color: 'var(--ink-muted)', label: 'Withdrawn' },
+  LEAVE_OF_ABSENCE: { color: 'var(--ink-subtle)', label: 'On leave' },
 };
 
 export default function StatusPieChart({ slices }: Props) {
@@ -33,13 +36,13 @@ export default function StatusPieChart({ slices }: Props) {
               if (!active || !payload?.length) return null;
               const row = payload[0].payload as StatusSlice;
               return (
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-lg">
-                  <p className="mb-0.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">
+                <div className="rounded-lg border border-line bg-white px-3 py-2 shadow-lg">
+                  <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                     {row.label}
                   </p>
-                  <p className="text-xs font-semibold text-slate-700">
-                    <span className="font-bold tabular-nums text-slate-900">{row.count}</span> students
-                    <span className="ml-1.5 tabular-nums text-slate-500">({row.percent}%)</span>
+                  <p className="text-xs font-medium text-ink-secondary">
+                    <span className="font-semibold tabular-nums text-ink-primary">{row.count}</span> students
+                    <span className="ml-1.5 tabular-nums text-ink-muted">({row.percent}%)</span>
                   </p>
                 </div>
               );
@@ -54,7 +57,7 @@ export default function StatusPieChart({ slices }: Props) {
             innerRadius="55%"
             outerRadius="80%"
             paddingAngle={2}
-            stroke="#fff"
+            stroke="var(--surface-page)"
             strokeWidth={2}
           >
             {slices.map((slice) => (
@@ -64,8 +67,8 @@ export default function StatusPieChart({ slices }: Props) {
         </PieChart>
       </ResponsiveContainer>
       {/* Tong so lam chu thich khi hover khong bat duoc — luon nhin thay. */}
-      <p className="-mt-2 text-center text-sm font-medium text-slate-600">
-        <span className="font-extrabold tabular-nums text-slate-900">{total}</span> students total
+      <p className="-mt-2 text-center text-sm font-medium text-ink-muted">
+        <span className="font-semibold tabular-nums text-ink-primary">{total}</span> students total
       </p>
     </div>
   );

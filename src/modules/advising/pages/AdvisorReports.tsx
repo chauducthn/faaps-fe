@@ -1,6 +1,6 @@
 // Advisor Reports & Analytics page with KPI overview, charts, and CSV export.
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   DownloadSimple as Download,
   GraduationCap,
@@ -17,6 +17,8 @@ import { STATUS_COLORS } from '../components/reports/StatusPieChart';
 import { ReportKpiCard, ReportKpiSkeleton, type ReportKpi } from '../components/reports/ReportKpiCard';
 import { AdvisorReportsCharts, AdvisorWorkloadSection } from '../components/reports/AdvisorReportsCharts';
 import { exportAdvisorReportsCsv } from '../components/reports/exportAdvisorReportsCsv';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { AdvisorSemesterSection } from '../components/reports/AdvisorSemesterSection';
 import type { StatusSlice } from '../types/reports';
 
 const STATUS_ORDER = [
@@ -32,6 +34,7 @@ export default function AdvisorReports() {
   const overviewQuery = useAdvisorReportOverview();
   const trendQuery = useAdvisorGpaTrend();
   const distributionQuery = useAdvisorStatusDistribution();
+  const [semesterId, setSemesterId] = useState('');
 
   const overview = overviewQuery.data;
 
@@ -42,32 +45,28 @@ export default function AdvisorReports() {
         value: String(overview?.totalStudents ?? 0),
         sub: 'total students',
         icon: UsersRound,
-        iconBox: 'bg-slate-900 text-white shadow-[0_6px_16px_-6px_rgba(15,23,42,0.5)]',
-        topBar: 'bg-slate-900',
+        tone: 'neutral',
       },
       {
         label: 'Active',
         value: String(overview?.activeStudents ?? 0),
         sub: 'studying normally',
         icon: UserCheck,
-        iconBox: 'bg-emerald-600 text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.5)]',
-        topBar: 'bg-emerald-600',
+        tone: 'success',
       },
       {
         label: 'At Risk',
         value: String(overview?.atRiskStudents ?? 0),
         sub: 'probation / suspended',
         icon: TriangleAlert,
-        iconBox: 'bg-[#F26F21] text-white shadow-[0_6px_16px_-6px_rgba(242,111,33,0.6)]',
-        topBar: 'bg-[#F26F21]',
+        tone: 'danger',
       },
       {
         label: 'Avg GPA',
         value: overview ? overview.avgGpa.toFixed(2) : '0.00',
         sub: 'cohort average',
         icon: GraduationCap,
-        iconBox: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200',
-        topBar: 'bg-slate-300',
+        tone: 'brand',
       },
     ],
     [overview],
@@ -87,7 +86,7 @@ export default function AdvisorReports() {
     return keys
       .map((status) => {
         const count = dist[status] ?? 0;
-        const meta = STATUS_COLORS[status] ?? { color: '#94a3b8', label: status };
+        const meta = STATUS_COLORS[status] ?? { color: 'var(--ink-subtle)', label: status };
         return {
           status,
           label: meta.label,
@@ -105,16 +104,11 @@ export default function AdvisorReports() {
 
   return (
     <div className="w-full space-y-6 pb-4">
-      <div className="relative overflow-hidden rounded-2xl bg-[var(--brand)] px-6 py-7 text-white shadow-lg shadow-orange-500/20 sm:px-8 sm:py-8">
-        <div aria-hidden className="pointer-events-none absolute -right-14 -top-20 size-64 rounded-full bg-white/15" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-48 size-40 rounded-full bg-white/10" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/30" />
+      <div className="relative overflow-hidden rounded-lg bg-brand px-6 py-7 text-white shadow-2xs sm:px-8 sm:py-8">
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)]">
-              Reports &amp; Analytics
-            </h1>
-            <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-white/95">
+            <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Reports &amp; Analytics</h1>
+            <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-white/90">
               {overview
                 ? `${overview.totalStudents} assigned students · avg GPA ${overview.avgGpa.toFixed(2)} · ${overview.atRiskStudents} at risk`
                 : 'Academic standing across the students you advise.'}
@@ -125,7 +119,7 @@ export default function AdvisorReports() {
               type="button"
               onClick={() => exportAdvisorReportsCsv(overview, slices, trendQuery.data?.semesters)}
               disabled={!overview}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-white/10 px-4 text-sm font-extrabold text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-white/40 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Download className="size-4" aria-hidden />
               Export CSV
@@ -137,19 +131,21 @@ export default function AdvisorReports() {
       {overviewQuery.isLoading && !overview ? (
         <ReportKpiSkeleton />
       ) : overviewFailed ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800">
+        <InlineAlert tone="error" role="alert">
           Could not load the overview figures.{' '}
-          <button type="button" onClick={() => void overviewQuery.refetch()} className="font-bold underline">
+          <button type="button" onClick={() => void overviewQuery.refetch()} className="font-semibold underline">
             Retry
           </button>
-        </div>
+        </InlineAlert>
       ) : (
-        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {kpis.map((k) => (
             <ReportKpiCard key={k.label} kpi={k} />
           ))}
         </div>
       )}
+
+      <AdvisorSemesterSection semesterId={semesterId} onSemesterChange={setSemesterId} />
 
       <AdvisorReportsCharts
         semesters={trendQuery.data?.semesters}

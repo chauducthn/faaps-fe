@@ -63,20 +63,20 @@ function parseBlocks(raw: string): TextBlock[] {
 export function FormattedCourseText({ text }: { text: string }) {
   const blocks = parseBlocks(text);
   return (
-    <div className="space-y-2 text-[12.5px] leading-relaxed text-gray-600">
+    <div className="space-y-2 text-[12.5px] leading-relaxed text-ink-secondary">
       {blocks.map((block, idx) => {
         if (block.kind === 'section') {
           return (
-            <div key={idx} className="rounded-lg border border-gray-100 bg-gray-50/70 px-2.5 py-1.5">
-              <span className="font-semibold text-gray-900">{block.title}</span>
-              {block.body && <span className="text-gray-600">: {block.body}</span>}
+            <div key={idx} className="rounded-md border border-line-soft bg-surface-page px-2.5 py-1.5">
+              <span className="font-semibold text-ink-primary">{block.title}</span>
+              {block.body && <span className="text-ink-secondary">: {block.body}</span>}
             </div>
           );
         }
         if (block.kind === 'bullet') {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#F26F21]/70" />
+              <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-brand/70" />
               <span>{block.text}</span>
             </div>
           );
@@ -84,7 +84,7 @@ export function FormattedCourseText({ text }: { text: string }) {
         if (block.kind === 'numbered') {
           return (
             <div key={idx} className="flex items-start gap-2">
-              <span className="mt-0.5 inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-orange-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C2410C]">
+              <span className="mt-0.5 inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
                 {block.badge}
               </span>
               <span>{block.text}</span>
@@ -93,7 +93,7 @@ export function FormattedCourseText({ text }: { text: string }) {
         }
         const isLeadIn = block.text.endsWith(':') && block.text.length <= 90;
         return (
-          <p key={idx} className={isLeadIn ? 'pt-0.5 font-semibold text-gray-800' : ''}>
+          <p key={idx} className={isLeadIn ? 'pt-0.5 font-semibold text-ink-primary' : ''}>
             {block.text}
           </p>
         );

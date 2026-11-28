@@ -53,6 +53,8 @@ interface PortalLayoutProps {
   contained?: boolean;
   /** The signed-in user's profile, shown in a right-hand drawer opened from the header. */
   profilePanel: ReactNode;
+  /** Extra overlays rendered above the portal, such as the student first-login setup. */
+  children?: ReactNode;
 }
 
 export default function PortalLayout({
@@ -62,6 +64,7 @@ export default function PortalLayout({
   headerExtra,
   contained = false,
   profilePanel,
+  children,
 }: PortalLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -179,6 +182,7 @@ export default function PortalLayout({
         {profilePanel}
       </ProfileDrawer>
       <ForceChangePasswordModal />
+      {children}
     </div>
   );
 }

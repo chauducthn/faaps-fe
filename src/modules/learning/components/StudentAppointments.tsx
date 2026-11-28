@@ -7,6 +7,13 @@ import { BookingStatusBadge } from '../../appointment/components/AppointmentBits
 import { StudentAppointmentDetailModal } from '../../appointment/components/StudentAppointmentDetailModal';
 import type { BookedAppointment } from '../../appointment/types/appointment';
 import { CancelAppointmentModal, RescheduleAppointmentModal } from './StudentAppointmentModals';
+import {
+  studentPaneClass,
+  studentPaneHeaderClass,
+  studentPaneScrollClass,
+  studentSegmentClass,
+  studentSegmentListClass,
+} from '@/shared/components/learning/studentStyles';
 
 const isOpen = (item: BookedAppointment) => item.status === 'PENDING' || item.status === 'ACCEPTED';
 const isUpcoming = (item: BookedAppointment, now: number) => isOpen(item) && new Date(item.endTime).getTime() >= now;
@@ -16,11 +23,14 @@ export function StudentAppointments({
   isLoading,
   isError,
   onRetry,
+  className,
 }: {
   appointments: BookedAppointment[] | undefined;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  /** Sizing from the page, e.g. to fill a workspace column. The list scrolls inside. */
+  className?: string;
 }) {
   const [tab, setTab] = useState<'upcoming' | 'history'>('upcoming');
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -34,13 +44,10 @@ export function StudentAppointments({
   const visible = tab === 'upcoming' ? upcoming : history;
 
   return (
-    <section className="rounded-xl bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f1f5f9] px-5 py-4">
-        <div>
-          <h2 className="text-sm font-semibold text-[#151c27]">My Appointments</h2>
-          <p className="mt-0.5 text-[13px] text-[#555f6f]">Track, reschedule or cancel your sessions with your advisor.</p>
-        </div>
-        <div className="inline-flex rounded-lg bg-[#f1f5f9] p-0.5" role="tablist" aria-label="Appointment list">
+    <section className={cn(studentPaneClass, className)}>
+      <div className={cn(studentPaneHeaderClass, 'flex-wrap')}>
+        <h2 className="text-sm font-semibold tracking-tight text-ink-primary">My Appointments</h2>
+        <div className={studentSegmentListClass} role="tablist" aria-label="Appointment list">
           {(
             [
               ['upcoming', `Upcoming (${upcoming.length})`],
@@ -53,10 +60,7 @@ export function StudentAppointments({
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors',
-                tab === key ? 'bg-white text-[#F26F21] shadow-sm' : 'text-[#555f6f] hover:text-[#151c27]',
-              )}
+              className={cn(studentSegmentClass(tab === key), 'px-2.5 py-1 text-xs')}
             >
               {label}
             </button>
@@ -64,51 +68,64 @@ export function StudentAppointments({
         </div>
       </div>
 
+      <div className={studentPaneScrollClass}>
       {isLoading ? (
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 p-4">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-lg bg-gray-100" />
+            <div key={i} className="h-14 animate-pulse rounded-md bg-line-soft" />
           ))}
         </div>
       ) : isError ? (
         <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
-          <p className="text-sm font-semibold text-[#151c27]">Unable to load your appointments</p>
+          <p className="text-sm font-semibold text-ink-primary">Unable to load your appointments</p>
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-lg border border-[#e5e7eb] px-3 py-1.5 text-[13px] font-semibold text-[#555f6f] hover:bg-gray-50"
+            className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] font-semibold text-ink-secondary transition-colors hover:bg-surface-hover"
           >
             Try again
           </button>
         </div>
       ) : visible.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-[#555f6f]">
-          {tab === 'upcoming' ? 'No upcoming appointments. Book one above.' : 'No past appointments yet.'}
+        <p className="px-4 py-10 text-center text-sm text-ink-muted">
+          {tab === 'upcoming' ? 'No upcoming appointments. Pick a slot to book one.' : 'No past appointments yet.'}
         </p>
       ) : (
-        <ul className="divide-y divide-[#f1f5f9]">
+        <ul className="divide-y divide-line-soft">
           {visible.map((item) => (
-            <li key={item.id} className="px-5 py-4">
+            <li key={item.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#151c27]">
+                  <p className="text-sm font-semibold tracking-tight text-ink-primary">
                     {formatIsoDay(item.startTime)} · {formatIsoTime(item.startTime)} – {formatIsoTime(item.endTime)}
                   </p>
-                  <p className="mt-0.5 text-[13px] text-[#555f6f]">{item.advisorName}</p>
-                  {item.reason && <p className="mt-1 line-clamp-2 text-[13px] text-[#555f6f]">{item.reason}</p>}
+                  <p className="mt-0.5 text-[13px] text-ink-muted">{item.advisorName}</p>
+                  {item.reason && <p className="mt-1 line-clamp-2 text-[13px] text-ink-muted">{item.reason}</p>}
                 </div>
                 <BookingStatusBadge status={item.status} />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px] font-semibold">
-                <button type="button" className="text-[#F26F21] hover:underline" onClick={() => setDetailId(item.id)}>
+              <div className="mt-2 flex flex-wrap items-center gap-4 text-[12px] font-semibold">
+                <button
+                  type="button"
+                  className="text-brand-ink transition-colors hover:underline"
+                  onClick={() => setDetailId(item.id)}
+                >
                   View details
                 </button>
                 {isOpen(item) && (
                   <>
-                    <button type="button" className="text-[#555f6f] hover:underline" onClick={() => setRescheduling(item)}>
+                    <button
+                      type="button"
+                      className="text-ink-secondary transition-colors hover:underline"
+                      onClick={() => setRescheduling(item)}
+                    >
                       Reschedule
                     </button>
-                    <button type="button" className="text-red-600 hover:underline" onClick={() => setCancelling(item)}>
+                    <button
+                      type="button"
+                      className="text-red-600 transition-colors hover:underline"
+                      onClick={() => setCancelling(item)}
+                    >
                       Cancel
                     </button>
                   </>
@@ -118,6 +135,7 @@ export function StudentAppointments({
           ))}
         </ul>
       )}
+      </div>
 
       <StudentAppointmentDetailModal id={detailId} onClose={() => setDetailId(null)} />
       <CancelAppointmentModal item={cancelling} onClose={() => setCancelling(null)} />

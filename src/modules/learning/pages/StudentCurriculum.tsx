@@ -1,12 +1,13 @@
 // Student / Curriculum: 3-tab workspace (Curriculum Courses | Course Pool | Major & Electives)
 import { useState } from 'react';
 import { BookOpen, SlidersHorizontal, Stack } from '@phosphor-icons/react';
-import { cn } from '@/shared/lib/utils';
 import { FlmPreferencesCard } from '../components/FlmPreferencesCard';
 import { MajorCurriculumCard } from '../components/MajorCurriculumCard';
 import { StudentCurriculumCoursesCard } from '../components/StudentCurriculumCoursesCard';
 import { TranscriptImport } from '../components/TranscriptImport';
 import { useMyProfile } from '../hooks/queries/useStudentQueries';
+import { InlineAlert } from '@/shared/components/ui/InlineAlert';
+import { studentPrimaryButtonClass, studentTabClass, studentTabListClass } from '@/shared/components/learning/studentStyles';
 
 type CurriculumTab = 'courses' | 'pool' | 'setup';
 
@@ -21,11 +22,7 @@ export default function StudentCurriculum() {
   const [tab, setTab] = useState<CurriculumTab>('courses');
 
   const tabSwitcher = (
-    <div
-      role="tablist"
-      aria-label="Curriculum sections"
-      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-gray-200/80 bg-white p-1 shadow-2xs"
-    >
+    <div role="tablist" aria-label="Curriculum sections" className={studentTabListClass}>
       {TABS.map(({ key, label, icon: Icon }) => {
         const active = tab === key;
         return (
@@ -35,14 +32,9 @@ export default function StudentCurriculum() {
             role="tab"
             aria-selected={active}
             onClick={() => setTab(key)}
-            className={cn(
-              'inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors',
-              active
-                ? 'bg-[#F26F21] text-white shadow-2xs'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-            )}
+            className={studentTabClass(active)}
           >
-            <Icon className="size-3.5" aria-hidden />
+            <Icon className="size-4" aria-hidden />
             {label}
           </button>
         );
@@ -54,20 +46,18 @@ export default function StudentCurriculum() {
     <aside className="h-full min-h-0 overflow-y-auto pr-0.5">
       <div className="space-y-3 pb-1">
         {isError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-            <span>Unable to load your academic profile.</span>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
-            >
-              Try again
-            </button>
-          </div>
+          <InlineAlert tone="error" title="Unable to load your academic profile" role="alert">
+            <span className="flex flex-wrap items-center gap-2">
+              Your major and curriculum settings could not be loaded.
+              <button type="button" onClick={() => refetch()} className={studentPrimaryButtonClass}>
+                Try again
+              </button>
+            </span>
+          </InlineAlert>
         ) : isLoading || !profile ? (
           <div className="space-y-3">
-            <div className="h-48 animate-pulse rounded-2xl bg-white shadow-2xs" />
-            <div className="h-56 animate-pulse rounded-2xl bg-white shadow-2xs" />
+            <div className="h-48 animate-pulse rounded-lg bg-white shadow-2xs" />
+            <div className="h-56 animate-pulse rounded-lg bg-white shadow-2xs" />
           </div>
         ) : (
           <>

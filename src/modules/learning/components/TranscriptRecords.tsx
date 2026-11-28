@@ -3,25 +3,23 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FileText, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
 import { StaticTable, type StaticColumn } from '@/shared/components/common/table/StaticTable';
 import type { TranscriptRow } from '../../academic/services/studentAcademicService';
+import { studentChipActiveClass, studentChipClass, studentTagClass } from '@/shared/components/learning/studentStyles';
 
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  PASSED: { label: 'Passed', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80' },
-  FAILED: { label: 'Failed', className: 'bg-red-50 text-red-700 ring-red-200/80' },
-  IN_PROGRESS: { label: 'Studying', className: 'bg-blue-50 text-blue-700 ring-blue-200/80' },
-  NOT_TAKEN: { label: 'Not taken', className: 'bg-gray-100 text-gray-600 ring-gray-200' },
-  WITHDRAWN: { label: 'Withdrawn', className: 'bg-gray-100 text-gray-700 ring-gray-200' },
-  EXEMPTED: { label: 'Exempted', className: 'bg-purple-50 text-purple-700 ring-purple-200/80' },
+const STATUS_STYLES: Record<string, { label: string; tone: StatusPillTone }> = {
+  PASSED: { label: 'Passed', tone: 'success' },
+  FAILED: { label: 'Failed', tone: 'danger' },
+  IN_PROGRESS: { label: 'Studying', tone: 'brand' },
+  NOT_TAKEN: { label: 'Not taken', tone: 'neutral' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
+  EXEMPTED: { label: 'Exempted', tone: 'neutral' },
 };
 
 export function TranscriptStatusBadge({ status }: { status: string }) {
-  const style = STATUS_STYLES[status] ?? { label: status, className: 'bg-gray-100 text-gray-700 ring-gray-200' };
-  return (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset', style.className)}>
-      {style.label}
-    </span>
-  );
+  const style = STATUS_STYLES[status] ?? { label: status, tone: 'neutral' as StatusPillTone };
+  return <StatusPill tone={style.tone}>{style.label}</StatusPill>;
 }
 
 export function TranscriptRecords({
@@ -66,24 +64,50 @@ export function TranscriptRecords({
 
   const columns: StaticColumn<TranscriptRow>[] = [
     {
-      key: 'course', header: 'Course',
+      key: 'course',
+      header: 'Course',
       render: (row) => (
         <div className="min-w-0">
-          <span className="font-mono text-xs font-bold text-gray-900">{row.courseCode}</span>
-          <span className="ml-1.5 text-xs text-gray-500">{row.courseName}</span>
+          <span className="font-mono text-xs font-semibold text-ink-primary">{row.courseCode}</span>
+          <span className="ml-1.5 text-xs text-ink-muted">{row.courseName}</span>
         </div>
       ),
     },
     {
-      key: 'semester', header: 'Semester',
-      render: (row) => <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-gray-700">{row.semesterCode || row.semesterName}</span>,
+      key: 'semester',
+      header: 'Semester',
+      render: (row) => (
+        <span className={cn(studentTagClass, 'bg-surface-page font-mono text-[11px] text-ink-secondary ring-1 ring-inset ring-line')}>
+          {row.semesterCode || row.semesterName}
+        </span>
+      ),
     },
-    { key: 'credits', header: 'Credits', align: 'right', render: (row) => <span className="font-mono text-xs text-gray-700">{row.credits}</span> },
     {
-      key: 'score', header: 'Score', align: 'right',
-      render: (row) => <span className="font-mono text-xs font-bold text-gray-900">{row.finalScore != null ? row.finalScore.toFixed(1) : row.status === 'PASSED' ? 'Pass/Fail' : '—'}</span>,
+      key: 'credits',
+      header: 'Credits',
+      align: 'right',
+      render: (row) => <span className="font-mono text-xs tabular-nums text-ink-secondary">{row.credits}</span>,
     },
-    { key: 'attempt', header: 'Try', align: 'right', render: (row) => <span className="font-mono text-xs text-gray-500">{row.attemptNumber > 0 ? `#${row.attemptNumber}` : '—'}</span> },
+    {
+      key: 'score',
+      header: 'Score',
+      align: 'right',
+      render: (row) => (
+        <span className="font-mono text-xs font-semibold tabular-nums text-ink-primary">
+          {row.finalScore != null ? row.finalScore.toFixed(1) : row.status === 'PASSED' ? 'Pass/Fail' : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'attempt',
+      header: 'Try',
+      align: 'right',
+      render: (row) => (
+        <span className="font-mono text-xs tabular-nums text-ink-subtle">
+          {row.attemptNumber > 0 ? `#${row.attemptNumber}` : '—'}
+        </span>
+      ),
+    },
     { key: 'status', header: 'Status', render: (row) => <TranscriptStatusBadge status={row.status} /> },
   ];
 
@@ -97,24 +121,24 @@ export function TranscriptRecords({
   ].filter((c) => c.key === 'ALL' || c.count > 0);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-2xs max-h-[calc(100vh-140px)] lg:max-h-full">
-      <div className="shrink-0 space-y-3 border-b border-gray-100 px-5 py-3.5">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs max-h-[calc(100vh-140px)] lg:max-h-full">
+      <div className="shrink-0 space-y-3 border-b border-line-soft px-5 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {viewToggle ? (
             <div className="flex flex-wrap items-center gap-2.5">
               {viewToggle}
-              <span className="text-xs text-gray-500">
+              <span className="text-xs tabular-nums text-ink-muted">
                 {rows ? `${visible.length} of ${rows.length}` : ''}
               </span>
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#F26F21]">
-                <FileText className="size-4.5" aria-hidden />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+                <FileText className="size-[18px]" aria-hidden />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-gray-900">Course Records</h2>
-                <p className="text-xs text-gray-500">
+                <h2 className="text-sm font-semibold tracking-tight text-ink-primary">Course Records</h2>
+                <p className="text-xs text-ink-muted">
                   {rows ? `${visible.length} of ${rows.length} record(s)` : 'Your grades by course'}
                 </p>
               </div>
@@ -123,24 +147,42 @@ export function TranscriptRecords({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-44 sm:w-52">
-              <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-gray-400" />
+              <MagnifyingGlass
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle"
+                aria-hidden
+              />
               <input
-                type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search course..."
-                className="h-8 w-full rounded-lg border border-gray-200 bg-white pr-7 pl-8 text-xs text-gray-900 placeholder:text-gray-400 focus:border-[#F26F21] focus:outline-none"
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search course..."
+                className="h-8 w-full rounded-md border border-line bg-white pr-7 pl-8 text-xs text-ink-primary placeholder:text-ink-subtle transition-colors hover:border-ink-subtle/50 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
               {search && (
-                <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute top-1/2 right-2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  <X className="size-3.5" />
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-ink-subtle transition-colors hover:text-ink-secondary"
+                >
+                  <X className="size-3.5" aria-hidden />
                 </button>
               )}
             </div>
 
             <select
-              aria-label="Filter by semester" value={semester} onChange={(e) => setSemester(e.target.value)} disabled={semesters.length === 0}
-              className="h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-700 outline-none focus:border-[#F26F21] disabled:opacity-60"
+              aria-label="Filter by semester"
+              value={semester}
+              onChange={(e) => setSemester(e.target.value)}
+              disabled={semesters.length === 0}
+              className="h-8 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary outline-none transition-colors hover:border-ink-subtle/50 focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-60"
             >
               <option value="">All semesters</option>
-              {semesters.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              {semesters.map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -152,14 +194,10 @@ export function TranscriptRecords({
                 key={c.key}
                 type="button"
                 onClick={() => setStatusFilter(c.key)}
-                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
-                  statusFilter === c.key
-                    ? 'bg-[#F26F21] text-white shadow-2xs'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200/80 hover:text-gray-900'
-                }`}
+                className={statusFilter === c.key ? studentChipActiveClass : studentChipClass}
               >
                 <span>{c.label}</span>
-                <span className="opacity-80">{c.count}</span>
+                <span className="tabular-nums opacity-80">{c.count}</span>
               </button>
             ))}
           </div>

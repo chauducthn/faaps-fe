@@ -2,6 +2,7 @@
 
 import { CalendarBlank as CalendarDays, Lightning as Zap } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { studentEyebrowClass } from '@/shared/components/learning/studentStyles';
 
 interface DateSelectorHeaderProps {
   monthLabel: string;
@@ -14,6 +15,10 @@ interface DateSelectorHeaderProps {
   onJumpTo: (key: string) => void;
   onNextAvailable: () => void;
 }
+
+const JUMP_CLASS =
+  'inline-flex h-7 items-center rounded-sm border px-2.5 text-[12px] font-medium transition-colors ' +
+  'border-line bg-white text-ink-muted hover:border-brand/40 hover:bg-brand-soft/50 hover:text-brand-ink';
 
 export function DateSelectorHeader({
   monthLabel,
@@ -29,11 +34,11 @@ export function DateSelectorHeader({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.05em] text-[#555f6f]">
-          <CalendarDays className="size-3.5" />
+        <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
+          <CalendarDays className="size-3.5" aria-hidden />
           Select a date
         </p>
-        <p className="text-[12px] font-bold text-[#151c27]">{monthLabel}</p>
+        <p className="text-[12px] font-semibold tracking-tight text-ink-primary">{monthLabel}</p>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -41,10 +46,8 @@ export function DateSelectorHeader({
           type="button"
           onClick={() => onJumpTo(todayKey)}
           className={cn(
-            'rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors',
-            value === todayKey
-              ? 'border-[#F26F21] bg-[#F26F21] text-white'
-              : 'border-[#e5e7eb] bg-white text-[#555f6f] hover:border-orange-300 hover:bg-orange-50/50',
+            JUMP_CLASS,
+            value === todayKey && 'border-brand bg-brand text-white hover:bg-brand-hover hover:text-white',
           )}
         >
           Today
@@ -54,10 +57,9 @@ export function DateSelectorHeader({
           onClick={() => onJumpTo(tomorrowKey)}
           disabled={tomorrowKey > maxKey}
           className={cn(
-            'rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-            value === tomorrowKey
-              ? 'border-[#F26F21] bg-[#F26F21] text-white'
-              : 'border-[#e5e7eb] bg-white text-[#555f6f] hover:border-orange-300 hover:bg-orange-50/50',
+            JUMP_CLASS,
+            'disabled:cursor-not-allowed disabled:opacity-40',
+            value === tomorrowKey && 'border-brand bg-brand text-white hover:bg-brand-hover hover:text-white',
           )}
         >
           Tomorrow
@@ -67,15 +69,15 @@ export function DateSelectorHeader({
           onClick={onNextAvailable}
           disabled={searching}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full border border-dashed border-orange-300 bg-orange-50/60',
-            'px-2.5 py-1 text-[12px] font-bold text-[#c2570b] transition-colors hover:bg-orange-100',
+            'inline-flex h-7 items-center gap-1 rounded-sm border border-dashed border-brand/40 bg-brand-soft/60',
+            'px-2.5 text-[12px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft',
             'disabled:cursor-wait disabled:opacity-60',
           )}
         >
-          <Zap className="size-3.5" />
+          <Zap className="size-3.5" aria-hidden />
           {searching ? 'Finding...' : 'Next available'}
         </button>
-        {searchFailed && <span className="text-[11px] font-medium text-[#98a2b3]">No free days in range</span>}
+        {searchFailed && <span className="text-[11px] font-medium text-ink-subtle">No free days in range</span>}
       </div>
     </>
   );

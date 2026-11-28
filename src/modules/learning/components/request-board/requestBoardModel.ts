@@ -3,6 +3,7 @@
 import type { Icon } from '@phosphor-icons/react';
 import { ChatCircleText, Clock, Lifebuoy, Ticket, Tray } from '@phosphor-icons/react';
 import type { AdvisingRequest, AdvisingRequestStatus } from '../../../advising/types/advising';
+import type { StatusPillTone } from '@/shared/components/ui/StatusPill';
 
 export type ColumnKey = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
 
@@ -13,7 +14,9 @@ export interface BoardColumn {
   empty: string;
   icon: Icon;
   emptyIcon: Icon;
+  /** Header surface of the column. */
   headerClass: string;
+  /** Icon tile of the column header. */
   iconClass: string;
 }
 
@@ -25,8 +28,8 @@ export const COLUMNS: BoardColumn[] = [
     empty: 'Requests you send will appear here while they wait for an advisor.',
     icon: Tray,
     emptyIcon: Clock,
-    headerClass: 'border-amber-200 bg-amber-50/80',
-    iconClass: 'bg-amber-100 text-amber-700 ring-1 ring-inset ring-amber-200',
+    headerClass: 'border-amber-200 bg-amber-50/70',
+    iconClass: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15',
   },
   {
     key: 'IN_PROGRESS',
@@ -35,8 +38,8 @@ export const COLUMNS: BoardColumn[] = [
     empty: 'Once an advisor claims your request, the conversation shows up here.',
     icon: Lifebuoy,
     emptyIcon: ChatCircleText,
-    headerClass: 'border-blue-200 bg-blue-50/80',
-    iconClass: 'bg-blue-100 text-blue-700 ring-1 ring-inset ring-blue-200',
+    headerClass: 'border-brand/20 bg-brand-soft',
+    iconClass: 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20',
   },
   {
     key: 'RESOLVED',
@@ -45,17 +48,18 @@ export const COLUMNS: BoardColumn[] = [
     empty: 'Finished requests are archived here.',
     icon: Ticket,
     emptyIcon: Ticket,
-    headerClass: 'border-emerald-200 bg-emerald-50/80',
-    iconClass: 'bg-emerald-100 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+    headerClass: 'border-emerald-200 bg-emerald-50/70',
+    iconClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15',
   },
 ];
 
-export const STATUS_TONES: Record<AdvisingRequestStatus, string> = {
-  PENDING: 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300',
-  IN_PROGRESS: 'bg-blue-100 text-blue-800 ring-1 ring-inset ring-blue-300',
-  RESOLVED: 'bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-300',
-  REJECTED: 'bg-red-100 text-red-800 ring-1 ring-inset ring-red-300',
-  CANCELLED: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-300',
+/** Ticket status tones: warning while waiting, brand while active, neutral once closed. */
+export const STATUS_TONES: Record<AdvisingRequestStatus, StatusPillTone> = {
+  PENDING: 'warning',
+  IN_PROGRESS: 'brand',
+  RESOLVED: 'neutral',
+  REJECTED: 'danger',
+  CANCELLED: 'neutral',
 };
 
 export const STATUS_LABELS: Record<AdvisingRequestStatus, string> = {

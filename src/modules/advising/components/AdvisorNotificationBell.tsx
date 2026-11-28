@@ -72,13 +72,13 @@ export function AdvisorNotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         title="Notifications"
-        className="relative cursor-pointer rounded-xl p-2 text-[#6B7280] transition-colors hover:bg-[#f7f8fa] hover:text-[#1A1A1A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f37021]/40"
+        className="relative cursor-pointer rounded-md p-2 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
         <Bell className="size-5" aria-hidden />
         {unread > 0 && (
           <span
             data-testid="advisor-bell-badge"
-            className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white"
+            className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white"
           >
             {unread > 99 ? '99+' : unread}
           </span>
