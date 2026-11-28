@@ -1,4 +1,5 @@
-// Student dashboard: a summary bar with the key metrics and a two-column card grid below it.
+// Student dashboard, one viewport tall on desktop: greeting with shortcuts and the assigned advisor, key metrics,
+// then the academic transcript filling the rest (it scrolls inside its own card).
 
 import { Link } from 'react-router';
 import {
@@ -11,18 +12,17 @@ import { useAuth } from '../../auth/stores/useAuth';
 import { useIdentityProfile } from '@/shared/hooks/useIdentityProfile';
 import { useOpenProfile } from '@/shared/components/layout/portal/profileDrawerContext';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
-import {
-  useMyAdvisingRequests,
-  useMyAdvisor,
-  useMyAppointments,
-  useMyProfile,
-  useMyProgress,
-} from '../hooks/queries/useStudentQueries';
-import { AdvisorInfoCard } from '../components/AdvisorInfoCard';
+import { useMyAdvisor, useMyProfile, useMyProgress } from '../hooks/queries/useStudentQueries';
+import { AdvisorChip } from '../components/AdvisorChip';
 import { ProgressSummary } from '../components/ProgressSummary';
-import { RecentRequestsCard } from '../components/RecentRequestsCard';
-import { UpcomingAppointmentCard } from '../components/UpcomingAppointmentCard';
-import { studentPrimaryButtonClass, studentSecondaryButtonClass } from '@/shared/components/learning/studentStyles';
+import { StudentTranscriptSection } from '../components/StudentTranscriptSection';
+import { cn } from '@/shared/lib/utils';
+import {
+  studentPrimaryButtonClass,
+  studentSecondaryButtonClass,
+  studentWorkspaceClass,
+  studentWorkspaceGridClass,
+} from '@/shared/components/learning/studentStyles';
 
 export default function StudentPortal() {
   const user = useAuth((s) => s.user);
@@ -30,8 +30,6 @@ export default function StudentPortal() {
   const profileQuery = useMyProfile();
   const advisorQuery = useMyAdvisor();
   const progressQuery = useMyProgress();
-  const appointmentsQuery = useMyAppointments();
-  const requestsQuery = useMyAdvisingRequests();
   const displayName = useIdentityProfile().data?.fullName || user?.fullName || 'Student';
   const profile = profileQuery.data;
 
@@ -43,8 +41,8 @@ export default function StudentPortal() {
   ];
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-4">
-      <section aria-label="Dashboard" className="flex flex-col gap-3">
+    <div className={studentWorkspaceClass}>
+      <section aria-label="Dashboard" className="shrink-0">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Student Overview</p>
@@ -53,6 +51,7 @@ export default function StudentPortal() {
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <AdvisorChip advisor={advisorQuery.data} />
             {quickActions.map(({ to, label, icon: Icon, primary }) => (
               <Link
                 key={to}
@@ -65,15 +64,6 @@ export default function StudentPortal() {
             ))}
           </div>
         </div>
-
-        {profile?.studentCode && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-            <span className="font-mono text-ink-secondary">{profile.studentCode}</span>
-            {profile.majorCode && <span>{profile.majorCode}</span>}
-            {profile.cohort && <span>{profile.cohort}</span>}
-            {profile.currentSemester && <span>Sem {profile.currentSemester}</span>}
-          </p>
-        )}
       </section>
 
       {profile && !profile.curriculumVersionId && (
@@ -102,12 +92,12 @@ export default function StudentPortal() {
         </InlineAlert>
       )}
 
-      <ProgressSummary progress={progressQuery.data} isLoading={progressQuery.isLoading} />
+      <div className="shrink-0">
+        <ProgressSummary progress={progressQuery.data} isLoading={progressQuery.isLoading} />
+      </div>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        <AdvisorInfoCard advisor={advisorQuery.data} />
-        <UpcomingAppointmentCard appointments={appointmentsQuery.data} isLoading={appointmentsQuery.isLoading} />
-        <RecentRequestsCard requests={requestsQuery.data} isLoading={requestsQuery.isLoading} />
+      <div className={cn(studentWorkspaceGridClass, 'lg:grid-rows-[minmax(0,1fr)]')}>
+        <StudentTranscriptSection className="lg:h-full" />
       </div>
     </div>
   );

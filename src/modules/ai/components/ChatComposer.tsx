@@ -87,7 +87,7 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
   };
 
   return (
-    <form onSubmit={submit} className="shrink-0 border-t border-line bg-white px-3 py-3 sm:px-5">
+    <form onSubmit={submit} className="shrink-0 border-t border-line bg-white px-4 py-2.5 sm:px-6">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -96,13 +96,13 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'mx-auto max-w-3xl rounded-lg border bg-surface-page transition-colors',
+          'mx-auto max-w-4xl rounded-lg border bg-surface-page transition-colors',
           'focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15',
           dragging ? 'border-brand bg-brand-soft/40 ring-2 ring-brand/20' : 'border-line',
         )}
       >
         {file && (
-          <div className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
+          <div className="flex items-center gap-2 border-b border-line px-2.5 py-2">
             <div className="inline-flex max-w-full items-center gap-2.5 rounded-md border border-line bg-white py-1.5 pl-2 pr-2.5 shadow-2xs">
               {previewUrl ? (
                 <img src={previewUrl} alt={file.name} className="size-9 rounded-md object-cover ring-1 ring-line" />
@@ -127,55 +127,52 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
           </div>
         )}
 
-        <textarea
-          ref={textareaRef}
-          value={draft}
-          onChange={(e) => onDraftChange(e.target.value)}
-          onPaste={handlePaste}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              submit();
+        {/* One row: attach buttons, the message and send, so the composer stays one line tall. */}
+        <div className="flex items-end gap-0.5 p-1">
+          <input ref={fileInputRef} type="file" accept={ACCEPT_FILES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={imageInputRef} type="file" accept={ACCEPT_IMAGES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" disabled={isBusy} onClick={() => fileInputRef.current?.click()} title="Attach transcript or document (.xlsx, .csv, .pdf, .txt)" aria-label="Attach file" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
+            <Paperclip className="size-4" />
+          </button>
+          <button type="button" disabled={isBusy} onClick={() => imageInputRef.current?.click()} title="Attach image (PNG, JPG, WebP)" aria-label="Attach image" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
+            <ImageIcon className="size-4" />
+          </button>
+
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(e) => onDraftChange(e.target.value)}
+            onPaste={handlePaste}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            rows={1}
+            maxLength={MAX_MESSAGE}
+            placeholder={
+              file
+                ? 'Nhắn yêu cầu kèm file (VD: "Đây là transcript của tôi, hãy cập nhật")...'
+                : 'Nhắn với AI Advisor, hoặc kéo thả transcript / ảnh vào đây...'
             }
-          }}
-          rows={1}
-          maxLength={MAX_MESSAGE}
-          placeholder={
-            file
-              ? 'Nhắn yêu cầu cho AI (VD: "Đây là transcript của tôi, hãy cập nhật vào profile")...'
-              : 'Nhắn với AI Advisor hoặc kéo thả ảnh / file transcript (.xlsx, .csv, .pdf)...'
-          }
-          aria-label="Enter a message for AI"
-          className="block max-h-36 min-h-[40px] w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm leading-relaxed text-ink-primary outline-none placeholder:text-ink-subtle"
-        />
+            aria-label="Enter a message for AI"
+            className="block max-h-36 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm leading-5 text-ink-primary outline-none placeholder:text-ink-subtle"
+          />
 
-        <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
-          <div className="flex items-center gap-1">
-            <input ref={fileInputRef} type="file" accept={ACCEPT_FILES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
-            <input ref={imageInputRef} type="file" accept={ACCEPT_IMAGES} className="hidden" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" disabled={isBusy} onClick={() => fileInputRef.current?.click()} title="Attach transcript or document (.xlsx, .csv, .pdf, .txt)" aria-label="Attach file" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
-              <Paperclip className="size-4" /><span className="hidden sm:inline">File</span>
-            </button>
-            <button type="button" disabled={isBusy} onClick={() => imageInputRef.current?.click()} title="Attach image (PNG, JPG, WebP)" aria-label="Attach image" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50">
-              <ImageIcon className="size-4" /><span className="hidden sm:inline">Image</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {draft.length > 0 && (
-              <span className="text-[11px] tabular-nums text-ink-subtle">
-                {draft.length}/{MAX_MESSAGE}
-              </span>
-            )}
-            <button
-              type="submit"
-              disabled={!canSend}
-              aria-label="Send message"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" weight="bold" />}
-            </button>
-          </div>
+          {draft.length > MAX_MESSAGE * 0.8 && (
+            <span className="self-center px-1 text-[11px] tabular-nums text-ink-subtle">
+              {draft.length}/{MAX_MESSAGE}
+            </span>
+          )}
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label="Send message"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" weight="bold" />}
+          </button>
         </div>
       </div>
     </form>

@@ -1,6 +1,10 @@
 import { Link } from 'react-router';
 import { BookOpen, ChartLineUp, Compass, GraduationCap, Sparkle as Sparkles, UploadSimple } from '@phosphor-icons/react';
-import type { StudentContextSummary } from './ChatSidebar';
+/** What the chat knows about the student's academic data, for the missing-data hints. */
+export interface StudentContextSummary {
+  majorCode?: string | null; cohort?: string | null; gpa?: number | null; creditsEarned?: number | null;
+  hasCurriculum: boolean; hasTranscript: boolean; isLoading: boolean;
+}
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 
 const STARTER_PROMPTS = [
@@ -61,7 +65,7 @@ export function ChatWelcomeState({
           <div className="flex shrink-0 items-center gap-2">
             {!studentContext.hasTranscript && (
               <Link
-                to="/student/transcript"
+                to="/student/curriculum"
                 className="inline-flex items-center gap-1 rounded-md bg-brand px-2.5 py-1.5 font-semibold text-white transition-colors hover:bg-brand-hover"
               >
                 <UploadSimple className="size-3.5" /> Tải bảng điểm

@@ -25,6 +25,7 @@ import { useBookingAdvisor } from '../hooks/useBookingAdvisor';
 import { advisingRequestIdFromParams } from '../../advising/utils/appointmentLink';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { StudentPageHeader } from '@/shared/components/learning/StudentPageHeader';
+import { useAdvisorDrawer } from '@/modules/ai/stores/useAdvisorDrawer';
 import {
   studentPrimaryButtonClass,
   studentSecondaryButtonClass,
@@ -36,6 +37,7 @@ import { cn } from '@/shared/lib/utils';
 const MAX_REASON = 500;
 
 export default function BookAppointment() {
+  const openAdvisor = useAdvisorDrawer((state) => state.setOpen);
   const user = useAuth((s) => s.user);
   const [searchParams] = useSearchParams();
   const advisingRequestId = advisingRequestIdFromParams(searchParams);
@@ -95,10 +97,10 @@ export default function BookAppointment() {
         title="Book an Advisor Appointment"
         description={`Pick an advisor, a day and a free slot, then tell them what you want to discuss.${user?.fullName ? ` Booking as ${user.fullName}.` : ''}`}
         actions={
-          <Link to="/student/ai-chat" className={studentSecondaryButtonClass}>
+          <button type="button" onClick={() => openAdvisor(true)} className={studentSecondaryButtonClass}>
             <BotMessageSquare className="size-4" aria-hidden />
             Ask AI Advisor first
-          </Link>
+          </button>
         }
       />
 
