@@ -34,6 +34,11 @@ export const aiStudentService = {
     return data;
   },
 
+  /** Deletes a chat and its messages (a chat under admin review is only hidden). */
+  deleteConversation: async (conversationId: string): Promise<void> => {
+    await apiClient.delete(`/student/ai/conversations/${conversationId}`, { headers: await getCsrfHeaders() });
+  },
+
   /** Tin nhắn trong một hội thoại. */
   getMessages: async (conversationId: string): Promise<AiChatMessage[]> => {
     const { data } = await apiClient.get<AiChatMessage[]>(
@@ -60,10 +65,12 @@ export const aiStudentService = {
     conversationId: string,
     content: string,
     file: File,
+    currentPage?: string,
   ): Promise<SendAiMessageResult> => {
     const formData = new FormData();
     formData.append('content', content);
     formData.append('file', file);
+    if (currentPage) formData.append('currentPage', currentPage);
     const { data } = await apiClient.post<SendAiMessageResult>(
       `/student/ai/conversations/${conversationId}/messages/upload`,
       formData,

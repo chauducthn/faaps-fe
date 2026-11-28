@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../../../shared/lib/apiError';
 import { AI_STUDENT_QUERY_KEYS } from '../queries/useAiStudentQueries';
 import type {
   AiChatMessage,
+  AiConversation,
   AiMessageFeedbackDto,
   CreateAiConversationDto,
   GenerateRoadmapDto,
@@ -30,6 +31,26 @@ export const useCreateAiConversation = () => {
   });
 };
 
+/** Deletes a chat: it leaves the list at once, and its cached messages are dropped. */
+export const useDeleteAiConversation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (conversationId: string) => aiStudentService.deleteConversation(conversationId),
+    onSuccess: (_data, conversationId) => {
+      queryClient.setQueryData<AiConversation[]>(AI_STUDENT_QUERY_KEYS.conversations, (old) =>
+        old?.filter((c) => c.id !== conversationId),
+      );
+      queryClient.removeQueries({ queryKey: AI_STUDENT_QUERY_KEYS.messages(conversationId) });
+      // No toast: the row leaving the list is the confirmation.
+      queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.conversations });
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Unable to delete this chat.'));
+    },
+  });
+};
+
 /** Gửi tin nhắn (có thể kèm file/ảnh) — backend trả về cặp USER + ASSISTANT. */
 export const useSendAiMessage = (conversationId: string | null) => {
   const queryClient = useQueryClient();
@@ -38,9 +59,10 @@ export const useSendAiMessage = (conversationId: string | null) => {
     mutationFn: (input: SendAiMessageDto & { conversationId?: string; file?: File | null }) => {
       const targetId = input.conversationId ?? conversationId;
       if (input.file) {
-        return aiStudentService.sendMessageWithAttachment(targetId as string, input.content, input.file);
+        return aiStudentService.sendMessageWithAttachment(targetId as string, input.content, input.file,
+          input.currentPage);
       }
-      return aiStudentService.sendMessage(targetId as string, { content: input.content });
+      return aiStudentService.sendMessage(targetId as string, { content: input.content, currentPage: input.currentPage });
     },
     onSuccess: (data, variables) => {
       const targetId = variables.conversationId ?? conversationId ?? '';

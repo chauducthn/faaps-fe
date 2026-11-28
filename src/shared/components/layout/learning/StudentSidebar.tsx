@@ -1,8 +1,6 @@
 // Student portal navigation sidebar organized around Study Setup/Plan and AI-assisted Advising.
 import {
-  Robot as BotMessageSquare,
   CalendarDot as CalendarClock,
-  FileText,
   GraduationCap,
   SquaresFour as LayoutDashboard,
   ListChecks,
@@ -22,13 +20,7 @@ export const STUDENT_NAV_SECTIONS: PortalNavSection[] = [
         to: '/student',
         icon: LayoutDashboard,
         end: true,
-        description: 'Track your academic standing, GPA progress, and upcoming advising tasks.',
-      },
-      {
-        label: 'Advisor Assistant',
-        to: '/student/ai-chat',
-        icon: BotMessageSquare,
-        description: 'Get personalized study advice, strengths & weaknesses analysis, and course guidance.',
+        description: 'Track your GPA and progress, advising tasks, and your academic transcript.',
       },
     ],
   },
@@ -69,17 +61,6 @@ export const STUDENT_NAV_SECTIONS: PortalNavSection[] = [
         to: '/student/advising-requests',
         icon: MessageSquareText,
         description: 'Send academic questions and follow up on responses from your advisor.',
-      },
-    ],
-  },
-  {
-    title: 'RECORDS',
-    items: [
-      {
-        label: 'Academic Transcript',
-        to: '/student/transcript',
-        icon: FileText,
-        description: 'Review your GPA, semester summary, course grades, and import transcript versions.',
       },
     ],
   },

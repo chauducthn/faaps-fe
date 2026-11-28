@@ -1,12 +1,12 @@
 // Student / Academic Transcript: searchable, filterable course grade records.
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { FileText, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CaretDown, FileText, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
 import { StaticTable, type StaticColumn } from '@/shared/components/common/table/StaticTable';
 import type { TranscriptRow } from '../../academic/services/studentAcademicService';
-import { studentChipActiveClass, studentChipClass, studentTagClass } from '@/shared/components/learning/studentStyles';
+import { studentSegmentClass, studentSegmentListClass, studentTagClass } from '@/shared/components/learning/studentStyles';
 
 const STATUS_STYLES: Record<string, { label: string; tone: StatusPillTone }> = {
   PASSED: { label: 'Passed', tone: 'success' },
@@ -16,6 +16,30 @@ const STATUS_STYLES: Record<string, { label: string; tone: StatusPillTone }> = {
   WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
   EXEMPTED: { label: 'Exempted', tone: 'neutral' },
 };
+
+const SEASON_ORDER: Record<string, number> = { SP: 0, SU: 1, FA: 2 };
+
+/**
+ * Chronological sort key of a term: real terms (SP/SU/FA + year) by year then season; curriculum
+ * placeholders of courses not taken yet ("Prep", "Sem 3") come after every real term, in curriculum order.
+ */
+export function termSortKey(code: string): number {
+  const c = code.trim().toUpperCase();
+  const real = /^(SP|SU|FA)(\d{4})$/.exec(c);
+  if (real) return Number(real[2]) * 3 + SEASON_ORDER[real[1]];
+  const sem = /^SEM\s*(\d+)$/.exec(c);
+  if (sem) return 1_000_000 + Number(sem[1]);
+  if (c === 'PREP') return 1_000_000;
+  return 2_000_000;
+}
+
+function compareRows(a: TranscriptRow, b: TranscriptRow): number {
+  return (
+    termSortKey(a.semesterCode) - termSortKey(b.semesterCode) ||
+    a.attemptNumber - b.attemptNumber ||
+    a.courseCode.localeCompare(b.courseCode)
+  );
+}
 
 export function TranscriptStatusBadge({ status }: { status: string }) {
   const style = STATUS_STYLES[status] ?? { label: status, tone: 'neutral' as StatusPillTone };
@@ -40,7 +64,7 @@ export function TranscriptRecords({
     for (const row of rows ?? []) {
       if (!seen.has(row.semesterCode)) seen.set(row.semesterCode, row.semesterName || row.semesterCode);
     }
-    return [...seen.entries()];
+    return [...seen.entries()].sort((a, b) => termSortKey(a[0]) - termSortKey(b[0]));
   }, [rows]);
 
   const counts = useMemo(() => {
@@ -59,7 +83,7 @@ export function TranscriptRecords({
       if (statusFilter !== 'ALL' && row.status !== statusFilter) return false;
       if (q && !row.courseCode.toLowerCase().includes(q) && !row.courseName.toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).sort(compareRows);
   }, [rows, semester, statusFilter, search]);
 
   const columns: StaticColumn<TranscriptRow>[] = [
@@ -122,7 +146,7 @@ export function TranscriptRecords({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs max-h-[calc(100vh-140px)] lg:max-h-full">
-      <div className="shrink-0 space-y-3 border-b border-line-soft px-5 py-3.5">
+      <div className="shrink-0 border-b border-line-soft px-5 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {viewToggle ? (
             <div className="flex flex-wrap items-center gap-2.5">
@@ -146,7 +170,24 @@ export function TranscriptRecords({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-44 sm:w-52">
+            {chips.length > 2 && (
+              <div className={cn(studentSegmentListClass, 'h-8')} role="group" aria-label="Filter by status">
+                {chips.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-pressed={statusFilter === c.key}
+                    onClick={() => setStatusFilter(c.key)}
+                    className={cn(studentSegmentClass(statusFilter === c.key), 'gap-1 px-2.5 text-xs')}
+                  >
+                    {c.label}
+                    <span className="tabular-nums text-ink-subtle">{c.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="relative w-44">
               <MagnifyingGlass
                 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle"
                 aria-hidden
@@ -170,42 +211,33 @@ export function TranscriptRecords({
               )}
             </div>
 
-            <select
-              aria-label="Filter by semester"
-              value={semester}
-              onChange={(e) => setSemester(e.target.value)}
-              disabled={semesters.length === 0}
-              className="h-8 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary outline-none transition-colors hover:border-ink-subtle/50 focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-60"
-            >
-              <option value="">All semesters</option>
-              {semesters.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by semester"
+                value={semester}
+                onChange={(e) => setSemester(e.target.value)}
+                disabled={semesters.length === 0}
+                className="h-8 appearance-none rounded-md border border-line bg-white pl-2.5 pr-8 text-xs font-medium text-ink-secondary outline-none transition-colors hover:border-ink-subtle/50 focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-60"
+              >
+                <option value="">All semesters</option>
+                {semesters.map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <CaretDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden />
+            </div>
           </div>
         </div>
 
-        {chips.length > 2 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {chips.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => setStatusFilter(c.key)}
-                className={statusFilter === c.key ? studentChipActiveClass : studentChipClass}
-              >
-                <span>{c.label}</span>
-                <span className="tabular-nums opacity-80">{c.count}</span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* The table box itself scrolls (it already owns overflow-x), so its sticky header stays in view. */}
+      <div className="flex min-h-0 flex-1 flex-col">
         <StaticTable
+          className="min-h-0 flex-1 overflow-y-auto"
+          stickyHeader
           columns={columns}
           rows={visible}
           rowKey={(row) => row.id}
@@ -213,7 +245,7 @@ export function TranscriptRecords({
           error={isError ? 'Unable to load your transcript' : undefined}
           onRetry={onRetry}
           emptyTitle={rows?.length ? 'No records match your filters.' : 'No transcript records yet.'}
-          emptyDescription={rows?.length ? undefined : 'Import your transcript on the right to see your course records.'}
+          emptyDescription={rows?.length ? undefined : 'Import your transcript in Curriculum Courses to see your course records.'}
         />
       </div>
     </section>

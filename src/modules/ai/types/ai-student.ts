@@ -109,6 +109,8 @@ export interface CreateAiConversationDto {
 export interface SendAiMessageDto {
   /** ai_messages.content — text, not null */
   content: string;
+  /** The FAAPS page the student is chatting from, so the advisor knows what they are looking at. */
+  currentPage?: string;
 }
 
 /** Kết quả gửi tin nhắn: cả tin USER vừa lưu và tin ASSISTANT vừa sinh. */

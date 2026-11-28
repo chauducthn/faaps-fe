@@ -1,22 +1,20 @@
-// Student / Academic Transcript: viewport-locked KPIs, toggleable Course Records / Semester Summary, and Excel import.
+// Academic Transcript on the student Home: Course Records / Semester Summary, filling the height it is given.
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarBlank, FileText } from '@phosphor-icons/react';
 import { studentAcademicService, type TranscriptRow } from '../../academic/services/studentAcademicService';
 import { buildTranscriptMap } from '../components/curriculum/curriculumCourseHelpers';
-import { ProgressSummary } from '../components/ProgressSummary';
-import { SemesterSummary } from '../components/SemesterSummary';
-import { TranscriptImport } from '../components/TranscriptImport';
-import { TranscriptRecords } from '../components/TranscriptRecords';
+import { SemesterSummary } from './SemesterSummary';
+import { TranscriptRecords } from './TranscriptRecords';
 import { useMyCurriculumCourses } from '../hooks/queries/useStudentQueries';
-import { InlineAlert } from '@/shared/components/ui/InlineAlert';
-import { studentPrimaryButtonClass, studentTabClass, studentTabListClass } from '@/shared/components/learning/studentStyles';
+import { cn } from '@/shared/lib/utils';
+import { studentTabClass, studentTabListClass } from '@/shared/components/learning/studentStyles';
 
 type TableTab = 'records' | 'semesters';
 
-export default function StudentTranscript() {
-  const [tableTab, setTableTab] = useState<TableTab>('records');
+export function StudentTranscriptSection({ className }: { className?: string }) {
+  const [tableTab, setTableTab] = useState<TableTab>('semesters');
   const transcript = useQuery({ queryKey: ['student', 'transcript'], queryFn: studentAcademicService.transcript });
   const progress = useQuery({ queryKey: ['student', 'progress'], queryFn: studentAcademicService.progress });
   const curriculumCourses = useMyCurriculumCourses();
@@ -74,43 +72,21 @@ export default function StudentTranscript() {
   );
 
   return (
-    <div className="flex w-full flex-col gap-4 lg:h-[calc(100vh-116px)] lg:overflow-hidden">
-      <div className="shrink-0">
-        {progress.isError ? (
-          <InlineAlert tone="error" title="Unable to load your academic progress" role="alert">
-            <span className="flex flex-wrap items-center gap-2">
-              Your academic progress could not be loaded.
-              <button type="button" onClick={() => progress.refetch()} className={studentPrimaryButtonClass}>
-                Try again
-              </button>
-            </span>
-          </InlineAlert>
-        ) : (
-          <ProgressSummary progress={progress.data} isLoading={progress.isLoading} />
-        )}
-      </div>
-
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-12">
-        <div className="flex min-h-0 flex-col lg:col-span-8 lg:h-full">
-          {tableTab === 'records' ? (
-            <TranscriptRecords
-              rows={combinedRows}
-              isLoading={transcript.isLoading}
-              isError={transcript.isError}
-              onRetry={() => transcript.refetch()}
-              viewToggle={tableToggle}
-            />
-          ) : (
-            <SemesterSummary semesters={progress.data?.semesters ?? []} viewToggle={tableToggle} />
-          )}
-        </div>
-
-        <div className="min-h-0 lg:col-span-4 lg:h-full">
-          <div className="flex h-full min-h-0 flex-col overflow-y-auto pr-0.5">
-            <TranscriptImport compact />
-          </div>
-        </div>
-      </div>
-    </div>
+    <section
+      aria-label="Academic Transcript"
+      className={cn('flex min-h-0 flex-col', className)}
+    >
+      {tableTab === 'records' ? (
+        <TranscriptRecords
+          rows={combinedRows}
+          isLoading={transcript.isLoading}
+          isError={transcript.isError}
+          onRetry={() => transcript.refetch()}
+          viewToggle={tableToggle}
+        />
+      ) : (
+        <SemesterSummary semesters={progress.data?.semesters ?? []} records={transcript.data} viewToggle={tableToggle} />
+      )}
+    </section>
   );
 }
