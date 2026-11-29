@@ -31,7 +31,8 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool') {
     retry: false,
   });
 
-  const [viewMode, setViewMode] = useState<'curriculum' | 'journey'>('curriculum');
+  // Curriculum Courses and Study Journey both open on My Journey, at the Draft (the term being planned).
+  const [viewMode, setViewMode] = useState<'curriculum' | 'journey'>('journey');
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
@@ -141,6 +142,7 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool') {
     () => allCourses.reduce((s, c) => (classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase())) === 'PASSED' ? s + c.credits : s), 0),
     [allCourses, transcriptByCode],
   );
+  const progressSemesters = useMemo(() => progress.data?.semesters ?? [], [progress.data?.semesters]);
   const currentGpa = progress.data?.currentGpa ?? profile.data?.currentGpa ?? null;
   const isSearching = search.trim().length > 0;
   const visibleCourses = useMemo(() => {
@@ -184,7 +186,7 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool') {
     curriculum, coursesQuery, schedule, viewMode, setViewMode, activeTabId, setActiveTabId,
     search, setSearch, selectedCode, setSelectedCode, transcriptByCode, attemptHistoryByCode,
     effectiveCurrentSem, allCourses, curriculumCodes, poolCourseCodes, termTabs, currentTab,
-    totalCredits, passedCredits, currentGpa, isSearching, visibleCourses, selectedCourse,
+    totalCredits, passedCredits, currentGpa, progressSemesters, isSearching, visibleCourses, selectedCourse,
     selectedTermLabel, detailQuery, blockSections, maxCoursesLimit, maxCreditsLimit, overLimit, adaptedDetail,
     isAllTerms, failedByTabId, allTermSections, termGroups, nowTabId, termTimeLabels,
   };

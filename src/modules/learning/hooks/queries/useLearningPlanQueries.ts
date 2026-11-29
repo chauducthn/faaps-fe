@@ -13,6 +13,7 @@ export const LEARNING_PLAN_KEYS = {
   plans: ['student', 'course-plans'],
   courses: ['student', 'curriculum-courses'],
   versions: ['student', 'course-plan-versions'],
+  grades: (courseId: string) => ['student', 'course-grades', courseId] as const,
 } as const;
 
 export const useCourseLearningPlans = () =>
@@ -73,6 +74,35 @@ export function useToggleLearningTask() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: LEARNING_PLAN_KEYS.plans });
+    },
+  });
+}
+
+export const useCourseGrades = (courseId: string) =>
+  useQuery({
+    queryKey: LEARNING_PLAN_KEYS.grades(courseId),
+    queryFn: () => studentAcademicService.courseGrades(courseId),
+    enabled: !!courseId,
+  });
+
+/** Saving marks may update the transcript (when every column has a mark), so the transcript views refresh too. */
+export function useSaveCourseGrades(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ scores, block }: { scores: Record<string, number | null>; block?: string | null }) =>
+      studentAcademicService.saveCourseGrades(courseId, scores, block),
+    onSuccess: async (sheet) => {
+      queryClient.setQueryData(LEARNING_PLAN_KEYS.grades(courseId), sheet);
+      if (sheet.syncedToTranscript) {
+        await Promise.all(
+          [['student', 'transcript'], ['student', 'progress'], ['student', 'curriculum-courses']].map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(apiMessage(error));
     },
   });
 }

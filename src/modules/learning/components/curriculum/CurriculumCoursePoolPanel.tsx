@@ -5,6 +5,7 @@ import type { TranscriptRow } from '../../../academic/services/studentAcademicSe
 import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
 import { classifyStatus } from './curriculumCourseHelpers';
 import { PoolCourseCard } from './CurriculumPoolCard';
+import { FilterDropdown } from './FilterDropdown';
 
 interface Props {
   allCourses: EffectiveCurriculumCourse[];
@@ -60,9 +61,9 @@ export function CurriculumCoursePoolPanel({
     });
   }, [pooled, filter, query]);
 
-  const chips: { key: PoolFilter; label: string; count: number }[] = [
+  const chips: { key: PoolFilter; label: string; count: number; disabled?: boolean }[] = [
     { key: 'ALL', label: 'All Pool', count: pooled.length },
-    { key: 'DEBT', label: 'Failed & Due', count: debtCount },
+    { key: 'DEBT', label: 'Failed & Due', count: debtCount, disabled: debtCount === 0 },
   ];
 
   const canDrop = !!draggingCourse && !!onDropToPool && !poolCourseCodes.has(draggingCourse.code.trim().toUpperCase());
@@ -95,7 +96,7 @@ export function CurriculumCoursePoolPanel({
             </span>
             <div>
               <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Course Pool</h3>
-              <p className="text-[11px] text-ink-muted">Drag into {draftLabel} or drop here to unschedule</p>
+              <p className="text-[11px] text-ink-muted">Drag into {draftLabel.split(' · ')[0]}</p>
             </div>
           </div>
           <span className="rounded-sm bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-brand-ink ring-1 ring-inset ring-brand/20">
@@ -103,26 +104,9 @@ export function CurriculumCoursePoolPanel({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setFilter(c.key)}
-              className={cn(
-                'inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-[11px] font-medium transition-colors',
-                filter === c.key
-                  ? 'bg-brand text-white'
-                  : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line hover:bg-surface-hover hover:text-ink-primary',
-              )}
-            >
-              <span>{c.label}</span>
-              <span className="tabular-nums opacity-80">{c.count}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="relative">
+        {/* Search and filter on one row, like the course table header. */}
+        <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden />
           <input
             type="text"
@@ -141,6 +125,8 @@ export function CurriculumCoursePoolPanel({
               <X className="size-3.5" aria-hidden />
             </button>
           )}
+        </div>
+        <FilterDropdown label="Filter pool" value={filter} onChange={setFilter} options={chips} />
         </div>
       </div>
 

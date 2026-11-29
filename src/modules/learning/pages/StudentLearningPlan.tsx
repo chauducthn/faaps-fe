@@ -8,23 +8,39 @@ import {
 } from '../components/learning-plan/LearningPlanCourseSidebar';
 import { LearningPlanTaskBoard } from '../components/learning-plan/LearningPlanTaskBoard';
 import { toFormTask, useStudentLearningPlan } from '../hooks/useStudentLearningPlan';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { studentAcademicService } from '../../academic/services/studentAcademicService';
+import { useMyTranscript } from '../hooks/queries/useStudentQueries';
+import { buildTranscriptMap } from '../components/curriculum/curriculumCourseHelpers';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
-import { StudentPageHeader } from '@/shared/components/learning/StudentPageHeader';
-import { studentPrimaryButtonClass } from '@/shared/components/learning/studentStyles';
+import { cn } from '@/shared/lib/utils';
+import {
+  studentPrimaryButtonClass,
+  studentWorkspaceClass,
+  studentWorkspaceGridClass,
+} from '@/shared/components/learning/studentStyles';
 
 export default function StudentLearningPlan() {
   const lp = useStudentLearningPlan();
+  // Results per course, to colour the course list like the Curriculum "All" view (same queries, shared cache).
+  const transcriptQuery = useMyTranscript();
+  const equivalentsQuery = useQuery({
+    queryKey: ['student', 'curriculum-equivalents'],
+    queryFn: studentAcademicService.curriculumEquivalents,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const transcriptByCode = useMemo(
+    () => buildTranscriptMap(transcriptQuery.data, equivalentsQuery.data),
+    [transcriptQuery.data, equivalentsQuery.data],
+  );
   const courseLabel = lp.activeCourse
     ? `${lp.activeCourse.code} · ${lp.activeCourse.name}`
     : 'Choose a course';
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <StudentPageHeader
-        eyebrow="Student / Learning Plan"
-        title="Course Learning Plan"
-        description="Pick one of your enrolled courses, break it into tasks with deadlines and resource links, then check them off."
-      />
+    <div className={studentWorkspaceClass}>
 
       {lp.plansQuery.isError && (
         <InlineAlert tone="error" title="Unable to load your learning plans" role="alert">
@@ -44,10 +60,17 @@ export default function StudentLearningPlan() {
         onSelect={lp.setSelectedCourseId}
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      {/* Three columns that each scroll on their own: the courses, the selected course, its tasks (or grades). */}
+      <div
+        className={cn(
+          studentWorkspaceGridClass,
+          'lg:grid-cols-[260px_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]',
+        )}
+      >
         <LearningPlanCourseSidebar
           options={lp.options}
           plans={lp.plans}
+          transcriptByCode={transcriptByCode}
           selectedCourseId={lp.selectedCourseId}
           isLoading={lp.coursesQuery.isLoading}
           isError={lp.coursesQuery.isError}
@@ -64,26 +87,21 @@ export default function StudentLearningPlan() {
           doneTasks={lp.doneTasks}
           completed={lp.completed}
           percent={lp.percent}
-          goal={lp.goal}
-          goalTouched={lp.goalTouched}
+          goals={lp.goals}
           today={lp.today}
           busy={lp.busy}
-          savingGoal={lp.saveMutation.isPending}
           onNewTask={() => {
             lp.setEditingIndex(null);
             lp.setModalOpen(true);
           }}
-          onGoalChange={(value) => {
-            lp.setGoalDraft(value);
-            lp.setGoalTouched(true);
-          }}
-          onSaveGoal={() => lp.persist(lp.tasks.map(toFormTask), lp.goal, 'Learning goal saved')}
+          onSaveGoals={lp.saveGoals}
           onToggleTask={lp.toggle}
           onEditTask={(index) => {
             lp.setEditingIndex(index);
             lp.setModalOpen(true);
           }}
           onDeleteTask={lp.setDeleteIndex}
+          onOpenCourse={lp.openCourseByCode}
         />
       </div>
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { PaginationState } from '@tanstack/react-table';
 import AiConfigForm from '../components/ai-config/AiConfigForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -8,16 +8,26 @@ import { useAiConfigMutations } from '../../ai/hooks/mutations/useAiConfigMutati
 import type { AiConfig } from '../../ai/types/ai-config';
 import type { CreateAiConfigFormValues } from '../../ai/validations/ai-config.schema';
 import { createAiConfigColumns } from './ai/aiConfigColumns';
-import { AiConfigFilterBar, AiConfigTopBar } from './ai/AiConfigHeader';
+import { AiConfigFilterBar, AiConfigTopBar, AiSectionTabs, type AiSectionKey } from './ai/AiConfigHeader';
+import AiKnowledge from './AiKnowledge';
+import AiPerformancePage from './AiPerformance';
 import { AiConfigEmptyState, AiConfigErrorState } from './ai/AiConfigPanels';
 
 const PAGE_SIZE = 10;
 type FormMode = 'create' | 'edit' | 'view';
 
-export default function AiConfigPage() {
+/** AI Configuration with AI Knowledge and AI Performance as tabs of the same page; opens on AI Performance. */
+export default function AiConfigPage({ initialSection = 'performance' }: { initialSection?: AiSectionKey } = {}) {
+  const [section, setSection] = useState<AiSectionKey>(initialSection);
+  const sectionTabs = <AiSectionTabs active={section} onChange={setSection} />;
+  if (section === 'knowledge') return <AiKnowledge headerLeft={sectionTabs} />;
+  if (section === 'performance') return <AiPerformancePage headerLeft={sectionTabs} />;
+  return <AiConfigsSection headerLeft={sectionTabs} />;
+}
+
+function AiConfigsSection({ headerLeft }: { headerLeft: ReactNode }) {
   const [search, setSearch] = useState('');
   const [provider, setProvider] = useState('ALL');
-  const [purpose, setPurpose] = useState('ALL');
   const [status, setStatus] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
 
@@ -30,12 +40,11 @@ export default function AiConfigPage() {
     () => ({
       search: search || undefined,
       provider: provider === 'ALL' ? undefined : (provider as 'GEMINI' | 'OPENROUTER' | 'OTHER'),
-      purpose: purpose === 'ALL' ? undefined : (purpose as 'CHAT' | 'EMBEDDING' | 'OCR'),
       isActive: status === 'ALL' ? undefined : status === 'ACTIVE',
       page: pagination.pageIndex,
       size: pagination.pageSize,
     }),
-    [search, provider, purpose, status, pagination.pageIndex, pagination.pageSize],
+    [search, provider, status, pagination.pageIndex, pagination.pageSize],
   );
 
   const listQuery = useAiConfigsQuery(params);
@@ -48,7 +57,7 @@ export default function AiConfigPage() {
     () => ({
       total: listQuery.data?.totalItems,
       active: items.filter((c) => c.isActive).length,
-      chat: items.filter((c) => c.purpose === 'CHAT').length,
+      missingKey: items.filter((c) => !c.hasApiKey).length,
     }),
     [items, listQuery.data?.totalItems],
   );
@@ -58,11 +67,10 @@ export default function AiConfigPage() {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   };
 
-  const hasFilters = search !== '' || provider !== 'ALL' || purpose !== 'ALL' || status !== 'ALL';
+  const hasFilters = search !== '' || provider !== 'ALL' || status !== 'ALL';
   const clearFilters = () => {
     setSearch('');
     setProvider('ALL');
-    setPurpose('ALL');
     setStatus('ALL');
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   };
@@ -76,7 +84,7 @@ export default function AiConfigPage() {
 
   const columns = useMemo(
     () => createAiConfigColumns({
-      onView: (cfg) => openForm('view', cfg),
+      onOpen: (cfg) => openForm('edit', cfg),
       onEdit: (cfg) => openForm('edit', cfg),
       onTest: (cfg) => void testConnection(cfg.id).catch(() => undefined),
       onDelete: setDeleting,
@@ -87,21 +95,15 @@ export default function AiConfigPage() {
   return (
     <div className="w-full space-y-4">
       <AiConfigTopBar
+        headerLeft={headerLeft}
         total={stats.total}
         active={stats.active}
-        chat={stats.chat}
+        missingKey={stats.missingKey}
         shownCount={items.length}
         isFetching={listQuery.isFetching}
         status={status}
-        purpose={purpose}
-        onClearAll={() => {
-          setStatus('ALL');
-          setPurpose('ALL');
-          setPagination((p) => ({ ...p, pageIndex: 0 }));
-        }}
+        onClearAll={() => resetPage(setStatus)('ALL')}
         onToggleActive={() => resetPage(setStatus)(status === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
-        onToggleChat={() => resetPage(setPurpose)(purpose === 'CHAT' ? 'ALL' : 'CHAT')}
-        onSelectPurpose={resetPage(setPurpose)}
         onCreate={() => openCreate()}
       />
 
@@ -109,12 +111,10 @@ export default function AiConfigPage() {
         <AiConfigFilterBar
           search={search}
           provider={provider}
-          purpose={purpose}
           status={status}
           hasFilters={hasFilters}
           onSearchChange={resetPage(setSearch)}
           onProviderChange={resetPage(setProvider)}
-          onPurposeChange={resetPage(setPurpose)}
           onStatusChange={resetPage(setStatus)}
           onClear={clearFilters}
         />

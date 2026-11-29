@@ -1,6 +1,10 @@
 // Advisor ticket queue: status tabs, scope filter, the shared ticket table and the chat modal.
+//
+// The table itself owns the tab and the scope, because both change the query. The page owns
+// the search field and the stat tiles, and receives the row counts per status back so the
+// tiles and the tab badges always agree with what is on screen.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '../../management/components/Pagination';
 import { TableBody, TableHead, TableShell } from '../../../shared/components/common/table/TablePrimitives';
@@ -31,7 +35,21 @@ function matchesKeyword(request: AdvisingRequest, keyword: string) {
   );
 }
 
-export function RequestListTable({ search = '' }: { search?: string }) {
+/** Row counts per status, so the stat tiles and the tab badges share one source. */
+export interface RequestTabCounts {
+  pending: number;
+  inProgress: number;
+  resolved: number;
+}
+
+interface RequestListTableProps {
+  /** The search term owned by the page; it is sent to the API and applied again locally. */
+  search?: string;
+  /** Reports the row counts per status back to the page. */
+  onCountsChange?: (counts: RequestTabCounts) => void;
+}
+
+export function RequestListTable({ search = '', onCountsChange }: RequestListTableProps) {
   const [tab, setTab] = useState<RequestTabKey>('PENDING');
   const [scope, setScope] = useState<AdvisingRequestScope>('ALL');
   const [page, setPage] = useState(0);
@@ -55,6 +73,18 @@ export function RequestListTable({ search = '' }: { search?: string }) {
 
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
+  // The counts describe the whole queue, so they are only sent when the scope is the full one.
+  useEffect(() => {
+    if (!onCountsChange) return;
+    if (scope !== 'ALL') return;
+    const all = data ?? [];
+    onCountsChange({
+      pending: all.filter((r) => r.status === 'PENDING').length,
+      inProgress: all.filter((r) => r.status === 'IN_PROGRESS').length,
+      resolved: all.filter((r) => CLOSED.has(r.status)).length,
+    });
+  }, [data, scope, onCountsChange]);
+
   /** Claiming does not lock the ticket: other advisors can still reply in the thread. */
   const claim = async (request: AdvisingRequest) => {
     if (claimingId) return;
@@ -73,62 +103,60 @@ export function RequestListTable({ search = '' }: { search?: string }) {
 
   return (
     <>
-      <div>
-        <RequestListToolbar
-          tab={tab}
-          scope={scope}
-          onTab={(next) => {
-            setTab(next);
-            setPage(0);
-          }}
-          onScope={(next) => {
-            setScope(next);
-            setPage(0);
-          }}
-        />
+      <RequestListToolbar
+        tab={tab}
+        scope={scope}
+        onTab={(next) => {
+          setTab(next);
+          setPage(0);
+        }}
+        onScope={(next) => {
+          setScope(next);
+          setPage(0);
+        }}
+      />
 
-        <div className="mt-6 overflow-x-auto rounded-lg border border-line">
-          <TableShell>
-            <thead>
-              <tr>
-                {COLUMNS.map((label) => (
-                  <TableHead key={label} className={label === 'Title' ? undefined : 'whitespace-nowrap'}>
-                    {label}
-                  </TableHead>
-                ))}
-                <TableHead align="right" className="whitespace-nowrap">
-                  Actions
+      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+        <TableShell>
+          <thead>
+            <tr>
+              {COLUMNS.map((label) => (
+                <TableHead key={label} className={label === 'Title' ? undefined : 'whitespace-nowrap'}>
+                  {label}
                 </TableHead>
-              </tr>
-            </thead>
-            <TableBody>
-              {isLoading || (isError && !data) || rows.length === 0 ? (
-                <RequestTableState
-                  cols={COLUMNS.length + 1}
-                  loading={isLoading}
-                  error={isError && !data}
-                  empty={search ? 'No requests match your search.' : 'No requests found.'}
-                  searching={search.trim().length > 0}
-                  onRetry={() => refetch()}
+              ))}
+              <TableHead align="right" className="whitespace-nowrap">
+                Actions
+              </TableHead>
+            </tr>
+          </thead>
+          <TableBody>
+            {isLoading || (isError && !data) || rows.length === 0 ? (
+              <RequestTableState
+                cols={COLUMNS.length + 1}
+                loading={isLoading}
+                error={isError && !data}
+                empty={search ? 'No requests match your search.' : 'No requests found.'}
+                searching={search.trim().length > 0}
+                onRetry={() => refetch()}
+              />
+            ) : (
+              rows.map((r) => (
+                <RequestTableRow
+                  key={r.id}
+                  request={r}
+                  claiming={claimingId === r.id}
+                  onClaim={() => void claim(r)}
+                  onOpen={() => setActive(r)}
                 />
-              ) : (
-                rows.map((r) => (
-                  <RequestTableRow
-                    key={r.id}
-                    request={r}
-                    claiming={claimingId === r.id}
-                    onClaim={() => void claim(r)}
-                    onOpen={() => setActive(r)}
-                  />
-                ))
-              )}
-            </TableBody>
-          </TableShell>
-        </div>
+              ))
+            )}
+          </TableBody>
+        </TableShell>
+      </div>
 
-        <div className="mt-5">
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun="requests" onChange={setPage} bare />
-        </div>
+      <div className="mt-5">
+        <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun="requests" onChange={setPage} bare />
       </div>
 
       <AdvisorRequestDetailModal request={active} onClose={() => setActive(null)} />

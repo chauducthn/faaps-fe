@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { CourseWorkload } from '../../../academic/types/course';
 import type { CourseDetail as StudentCourseDetail } from '../../../academic/services/studentAcademicService';
 import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
@@ -87,12 +87,19 @@ describe('Curriculum course workload integration', () => {
     );
     expect(screen.getByText('Course workload & difficulty')).toBeInTheDocument();
     expect(screen.getByText('80/100')).toBeInTheDocument();
+    // Expanded at first: the body shows immediately, and the header toggles it closed/open on click.
+    const toggle = screen.getByRole('button', { name: /Course workload & difficulty/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Core / major specialization')).toBeInTheDocument();
+    expect(screen.queryByText(/Auto score:/)).not.toBeInTheDocument();
     expect(screen.getByText('27.5%')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Workload override' })).not.toBeInTheDocument();
     // Compact mode stacks Layer 1 and Layer 3 in a single column for the narrow sidebar
     expect(container.querySelector('.grid-cols-1')).not.toBeNull();
     expect(container.querySelector('.sm\\:grid-cols-2')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Core / major specialization')).not.toBeInTheDocument();
   });
 
   it('preserves workload accurately in buildCurriculumCourseDetail across match, mismatch, and error paths', () => {

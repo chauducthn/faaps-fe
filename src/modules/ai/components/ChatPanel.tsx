@@ -10,7 +10,7 @@ import { useAuth } from '@/modules/auth/stores/useAuth';
 import { useMyProfile, useMyProgress } from '@/modules/learning/hooks/queries/useStudentQueries';
 import { useAiConversations, useAiMessages } from '../hooks/queries/useAiStudentQueries';
 import { useCreateAiConversation, useDeleteAiConversation, useSendAiMessage } from '../hooks/mutations/useAiStudentMutations';
-import { ChatBubble, PendingUserBubble, TypingBubble } from './ChatBubble';
+import { ChatBubble, PendingUserBubble, StreamingBubble, TypingBubble } from './ChatBubble';
 import { ChatComposer } from './ChatComposer';
 import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { ChatWelcomeState, type StudentContextSummary } from './ChatWelcomeState';
@@ -92,6 +92,11 @@ export function ChatPanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, sendMessage.isPending, activeId]);
+
+  // Keep the answer in view while it is being written.
+  useEffect(() => {
+    if (sendMessage.streamText) bottomRef.current?.scrollIntoView({ block: 'end' });
+  }, [sendMessage.streamText]);
 
   // Nothing is saved yet: the chat is created with the first message, so an unused "new chat" leaves no trace.
   const handleNewChat = () => {
@@ -239,7 +244,7 @@ export function ChatPanel({
               {pending && (
                 <>
                   <PendingUserBubble content={pending.content} fileName={pending.file?.name} />
-                  <TypingBubble />
+                  {sendMessage.streamText ? <StreamingBubble text={sendMessage.streamText} /> : <TypingBubble />}
                 </>
               )}
               <div ref={bottomRef} />

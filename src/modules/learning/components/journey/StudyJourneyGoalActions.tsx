@@ -35,6 +35,11 @@ export function StudyJourneyGoalActions({
           {isGeneratingAi ? 'Improving…' : 'Improve with AI'}
         </button>
       </div>
+      {isGeneratingAi && (
+        <p className="text-xs text-ink-muted" role="status">
+          AI is arranging your terms and writing a study guide for each course. This takes 1–3 minutes.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="flex items-center gap-1.5 text-ink-subtle">
           <span className={hasUnsavedChanges ? 'size-1.5 rounded-full bg-amber-500' : 'size-1.5 rounded-full bg-emerald-500'} aria-hidden />

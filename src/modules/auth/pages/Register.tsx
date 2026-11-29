@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { Eye, EyeSlash as EyeOff } from '@phosphor-icons/react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -14,10 +16,16 @@ import { AuthDivider, GoogleAuthButton } from '../components/GoogleAuthButton';
 import { authInputClass as inputClass, authPrimaryButtonClass, authTextLinkClass } from '../components/authFormStyles';
 import { registerSchema, type RegisterInput, type RegisterValues } from '../validations/register.schema';
 
+const TOGGLE_VISIBILITY_CLASS =
+  'absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-subtle ' +
+  'transition-colors hover:text-ink-primary';
+
 /** Registration page: clean, compact, unified single-page layout. */
 export default function Register() {
   const { loginGoogle } = useAuthMutations();
   const { setUser } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -121,14 +129,24 @@ export default function Register() {
             </Field>
 
             <Field label="Password" htmlFor="password" required error={errors.password?.message} className="sm:col-span-3">
-              <input
-                id="password"
-                type="password"
-                {...register('password')}
-                autoComplete="new-password"
-                placeholder="Min 8 chars"
-                className={inputClass}
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  {...register('password')}
+                  autoComplete="new-password"
+                  placeholder="Min 8 chars"
+                  className={`${inputClass} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className={TOGGLE_VISIBILITY_CLASS}
+                >
+                  {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </button>
+              </div>
             </Field>
 
             <Field
@@ -138,14 +156,24 @@ export default function Register() {
               error={errors.confirmPassword?.message}
               className="sm:col-span-3"
             >
-              <input
-                id="confirmPassword"
-                type="password"
-                {...register('confirmPassword')}
-                autoComplete="new-password"
-                placeholder="Repeat your password"
-                className={inputClass}
-              />
+              <div className="relative">
+                <input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  {...register('confirmPassword')}
+                  autoComplete="new-password"
+                  placeholder="Repeat your password"
+                  className={`${inputClass} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+                  className={TOGGLE_VISIBILITY_CLASS}
+                >
+                  {showConfirmPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </button>
+              </div>
             </Field>
           </div>
 

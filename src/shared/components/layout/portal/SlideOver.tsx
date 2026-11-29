@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
 
 const PANEL_CLASS =
   'absolute inset-y-0 right-0 flex w-full max-w-[30rem] flex-col border-l border-line bg-surface-page ' +
@@ -21,10 +22,21 @@ interface SlideOverProps {
   /** Accessible name of the dialog; defaults to the title. */
   ariaLabel?: string;
   closeLabel?: string;
+  /** Extra classes for the panel, e.g. a different max width. */
+  panelClassName?: string;
   children: ReactNode;
 }
 
-export function SlideOver({ open, onClose, title, subtitle, ariaLabel, closeLabel, children }: SlideOverProps) {
+export function SlideOver({
+  open,
+  onClose,
+  title,
+  subtitle,
+  ariaLabel,
+  closeLabel,
+  panelClassName,
+  children,
+}: SlideOverProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
@@ -46,7 +58,7 @@ export function SlideOver({ open, onClose, title, subtitle, ariaLabel, closeLabe
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside role="dialog" aria-modal="true" aria-label={ariaLabel ?? title} className={PANEL_CLASS}>
+      <aside role="dialog" aria-modal="true" aria-label={ariaLabel ?? title} className={cn(PANEL_CLASS, panelClassName)}>
         <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-line bg-white pl-4 pr-3">
           <img src="/favicon.png" alt="" aria-hidden="true" className="mr-1.5 size-7 shrink-0 object-contain" />
           <div className="min-w-0 flex-1">

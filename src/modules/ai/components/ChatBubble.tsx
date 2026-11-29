@@ -178,6 +178,23 @@ export function PendingUserBubble({ content, fileName }: { content: string; file
   );
 }
 
+/** The advisor's answer while it is being written: Markdown so far, with a blinking caret. */
+export function StreamingBubble({ text }: { text: string }) {
+  return (
+    <div className="flex justify-start gap-2" aria-live="polite" aria-label="AI is responding">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+        <Sparkles className="size-3.5" weight="fill" />
+      </span>
+      <div className="min-w-0 max-w-[90%] sm:max-w-[80%]">
+        <div className="rounded-lg rounded-tl-sm border border-line bg-white px-3.5 py-2.5">
+          <ChatMarkdown content={text} />
+          <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-brand align-middle" aria-hidden />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** "The advisor is typing" bubble with three bouncing dots. */
 export function TypingBubble() {
   return (

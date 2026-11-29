@@ -6,7 +6,8 @@ import { cn } from '@/shared/lib/utils';
 import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
 import { StaticTable, type StaticColumn } from '@/shared/components/common/table/StaticTable';
 import type { TranscriptRow } from '../../academic/services/studentAcademicService';
-import { studentSegmentClass, studentSegmentListClass, studentTagClass } from '@/shared/components/learning/studentStyles';
+import { studentTagClass } from '@/shared/components/learning/studentStyles';
+import { FilterDropdown } from './curriculum/FilterDropdown';
 
 const STATUS_STYLES: Record<string, { label: string; tone: StatusPillTone }> = {
   PASSED: { label: 'Passed', tone: 'success' },
@@ -135,14 +136,17 @@ export function TranscriptRecords({
     { key: 'status', header: 'Status', render: (row) => <TranscriptStatusBadge status={row.status} /> },
   ];
 
-  const chips = [
+  const statusOptions = [
     { key: 'ALL', label: 'All', count: counts.ALL },
     { key: 'PASSED', label: 'Passed', count: counts.PASSED },
     { key: 'FAILED', label: 'Failed', count: counts.FAILED },
     { key: 'IN_PROGRESS', label: 'Studying', count: counts.IN_PROGRESS },
     { key: 'NOT_TAKEN', label: 'Not taken', count: counts.NOT_TAKEN },
     { key: 'EXEMPTED', label: 'Exempted', count: counts.EXEMPTED },
-  ].filter((c) => c.key === 'ALL' || c.count > 0);
+  ].map((o) => ({
+    ...o,
+    disabled: o.key !== 'ALL' && o.count === 0,
+  }));
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs max-h-[calc(100vh-140px)] lg:max-h-full">
@@ -170,23 +174,6 @@ export function TranscriptRecords({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            {chips.length > 2 && (
-              <div className={cn(studentSegmentListClass, 'h-8')} role="group" aria-label="Filter by status">
-                {chips.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    aria-pressed={statusFilter === c.key}
-                    onClick={() => setStatusFilter(c.key)}
-                    className={cn(studentSegmentClass(statusFilter === c.key), 'gap-1 px-2.5 text-xs')}
-                  >
-                    {c.label}
-                    <span className="tabular-nums text-ink-subtle">{c.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div className="relative w-44">
               <MagnifyingGlass
                 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle"
@@ -210,6 +197,13 @@ export function TranscriptRecords({
                 </button>
               )}
             </div>
+
+            <FilterDropdown
+              label="Filter by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={statusOptions}
+            />
 
             <div className="relative">
               <select

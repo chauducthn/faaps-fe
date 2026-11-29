@@ -52,11 +52,8 @@ describe('Academic Rules table', () => {
         totalRowCount={RULES.length}
         pagination={pagination}
         onPaginationChange={vi.fn()}
-        onView={vi.fn()}
         onEdit={vi.fn()}
-        onPublish={vi.fn()}
-        onArchive={vi.fn()}
-        onReopen={vi.fn()}
+        onSetStatus={vi.fn()}
         onDelete={vi.fn()}
       />,
     );

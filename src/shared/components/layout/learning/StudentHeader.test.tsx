@@ -49,9 +49,9 @@ vi.mock('@/modules/learning/components/FlmPreferencesCard', () => ({ FlmPreferen
 vi.mock('@/modules/learning/components/TranscriptImport', () => ({ TranscriptImport: () => <p>transcript import</p> }));
 
 describe('Curriculum setup in the student header', () => {
-  afterEach(() => useSetupDrawer.setState({ open: false, focus: null }));
+  afterEach(() => useSetupDrawer.setState({ open: false, focus: null, tab: 'curriculum' }));
 
-  it('opens major, electives and transcript import from the gear', () => {
+  it('opens on the Curriculum tab from the gear and switches to Import', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/student']}>
@@ -61,6 +61,9 @@ describe('Curriculum setup in the student header', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Curriculum setup' }));
     const dialog = screen.getByRole('dialog', { name: 'Curriculum setup' });
+    expect(screen.getByRole('tab', { name: /Curriculum/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Goals/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Import/ }));
     expect(dialog).toHaveTextContent('transcript import');
   });
 
@@ -74,5 +77,6 @@ describe('Curriculum setup in the student header', () => {
     );
     expect(screen.getByRole('dialog', { name: 'Curriculum setup' })).toBeInTheDocument();
     expect(useSetupDrawer.getState().focus).toBe('import');
+    expect(screen.getByText('transcript import')).toBeInTheDocument();
   });
 });

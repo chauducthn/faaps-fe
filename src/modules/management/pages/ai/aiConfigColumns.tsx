@@ -9,7 +9,8 @@ const providerLabel = (provider: string) =>
   provider === 'GEMINI' ? 'Google AI Studio' : provider === 'OPENROUTER' ? 'OpenRouter' : provider;
 
 export function createAiConfigColumns(handlers: {
-  onView: (cfg: AiConfig) => void;
+  /** Clicking the name: opens the editor. */
+  onOpen: (cfg: AiConfig) => void;
   onEdit: (cfg: AiConfig) => void;
   onTest: (cfg: AiConfig) => void;
   onDelete: (cfg: AiConfig) => void;
@@ -17,21 +18,25 @@ export function createAiConfigColumns(handlers: {
   return [
     {
       accessorKey: 'name',
-      header: 'Configuration',
+      header: 'Name',
       cell: ({ row }) => (
-        <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => handlers.onView(row.original)}
-            title={`View ${row.original.name}`}
-            className="block max-w-[260px] truncate text-left font-semibold text-ink-primary transition-colors hover:text-brand-ink hover:underline"
-          >
-            {row.original.name}
-          </button>
-          <p className="mt-0.5 truncate text-[11px] font-medium text-ink-subtle">
-            {providerLabel(row.original.provider)} · {row.original.purpose}
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => handlers.onOpen(row.original)}
+          title={row.original.name}
+          className="block max-w-[240px] truncate text-left font-semibold text-ink-primary transition-colors hover:text-brand-ink hover:underline"
+        >
+          {row.original.name}
+        </button>
+      ),
+    },
+    {
+      accessorKey: 'provider',
+      header: 'Provider',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-[13px] font-medium text-ink-secondary">
+          {providerLabel(row.original.provider)}
+        </span>
       ),
     },
     {
@@ -97,7 +102,6 @@ export function createAiConfigColumns(handlers: {
               label={`Actions for ${cfg.name}`}
               actions={[
                 { label: 'Test connection', onSelect: () => handlers.onTest(cfg) },
-                { label: 'View detail', onSelect: () => handlers.onView(cfg) },
                 { label: 'Edit configuration', onSelect: () => handlers.onEdit(cfg) },
                 { label: 'Delete configuration', danger: true, onSelect: () => handlers.onDelete(cfg) },
               ]}

@@ -115,7 +115,7 @@ export function AcademicRulesTopBar({
           icon={<CheckCircle2 />}
           label="Active"
           value={String(activeCount)}
-          meta="enforced"
+          meta="enforced, read-only"
           tone="success"
           active={selectedStatus === 'ACTIVE'}
           onClick={() => onSelectStatus(selectedStatus === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
@@ -124,16 +124,16 @@ export function AcademicRulesTopBar({
           icon={<FileWarning />}
           label="Draft"
           value={String(draftCount)}
-          meta="ready to publish"
+          meta="editable, not enforced yet"
           tone="warning"
           active={selectedStatus === 'DRAFT'}
           onClick={() => onSelectStatus(selectedStatus === 'DRAFT' ? 'ALL' : 'DRAFT')}
         />
         <AdminStatTile
           icon={<Archive />}
-          label="Archived"
+          label="Inactive"
           value={String(inactiveCount)}
-          meta="inactive"
+          meta="switched off, editable"
           tone="neutral"
           active={selectedStatus === 'INACTIVE'}
           onClick={() => onSelectStatus(selectedStatus === 'INACTIVE' ? 'ALL' : 'INACTIVE')}

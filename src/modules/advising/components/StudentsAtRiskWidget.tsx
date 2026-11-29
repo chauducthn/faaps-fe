@@ -1,9 +1,8 @@
-// src/modules/advising/components/StudentsAtRiskWidget.tsx
-// Widget "Sinh viên có nguy cơ" (Flow 3 — Passive warning) cho Advisor Dashboard.
+// Risk distribution widget for the Advisor Overview.
 //
-// Khoảnh khắc thiết kế: cảnh báo là thứ cần hành động, không phải thứ để đọc.
-// Tầng đầu của widget là dải số đếm theo mức độ (High đỏ / Medium cam / Low vàng):
-// con số lớn, tabular, thanh tỉ lệ để so sánh nhanh — rồi mới tới danh sách SV.
+// The top layer of the widget is a count strip by risk level (high red, medium amber, low
+// neutral): big tabular numbers and a proportional bar, so the levels compare at a glance
+// before any text is read.
 //
 // Data: GET /api/advisor/at-risk-students/counts
 //        -> { high: number, medium: number, low: number, total: number }
@@ -16,9 +15,9 @@ import { useAtRiskCounts } from '../hooks/queries/useAtRiskCounts';
 import type { AtRiskCounts } from '../types/at-risk';
 
 /**
- * Bảng màu của dải cảnh báo.
- * Mỗi mức mang 3 thứ cùng lúc: nền, số lớn, và thanh tỉ lệ — đọc được bằng mắt
- * trước khi đọc chữ.
+ * The color of the warning strip.
+ * Each level carries three things at once: background, large number, and proportional bar —
+ * readable by eye before the text is read.
  */
 const RISK_TONES = [
   {
@@ -50,7 +49,7 @@ const RISK_TONES = [
   },
 ];
 
-/** Skeleton cho dải số đếm — giữ đúng chiều cao layout thật để không nhảy. */
+/** Skeleton for the warning strip — keeps the real height so the layout does not jump. */
 function CountsSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" aria-hidden>
@@ -70,9 +69,9 @@ function CountsSkeleton() {
 }
 
 /**
- * Dải số đếm theo mức độ nguy cơ.
- * Responsive: 1 cột trên màn hình hẹp, 3 cột từ breakpoint `sm` trở lên.
- * Thanh tỉ lệ dùng max của 3 mức để ba mức so sánh được với nhau.
+ * Count strip by risk level.
+ * Responsive: 1 column on narrow screens, 3 columns from the `sm` breakpoint.
+ * The bar uses the max of the three levels so they can be compared with each other.
  */
 function RiskCountsStrip({ counts }: { counts: AtRiskCounts }) {
   const max = Math.max(counts.high, counts.medium, counts.low, 1);
@@ -93,7 +92,7 @@ function RiskCountsStrip({ counts }: { counts: AtRiskCounts }) {
 
             <p className={cn('mt-2 text-[34px] font-semibold leading-none tabular-nums', tone.number)}>{value}</p>
 
-            {/* Thanh tỉ lệ: so sánh nhanh 3 mức mà không cần đọc số. */}
+            {/* Proportional bar: compares the three levels fast without reading the numbers. */}
             <div
               className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/70"
               role="img"
@@ -125,19 +124,19 @@ export function StudentsAtRiskWidget() {
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink-primary">
             <TriangleAlert className="size-5 shrink-0 text-brand" aria-hidden />
-            Sinh viên có nguy cơ
+            Students at risk
           </h2>
           <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
-            Phân bố theo mức độ cảnh báo học vụ trong danh sách phụ trách.
+            Distribution by academic warning level across the students you advise.
           </p>
         </div>
 
-        {/* Trang "My Students" đã bị gỡ khỏi menu ⇒ CTA trỏ sang hàng đợi ticket. */}
+        {/* The "My Students" page was removed from the menu, so the CTA points at the ticket queue. */}
         <Link
           to="/advisor/advising-requests"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-5 text-sm font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-4 text-[13px] font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:text-brand"
         >
-          View Requests
+          View requests
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -148,7 +147,7 @@ export function StudentsAtRiskWidget() {
         ) : failed ? (
           <InlineAlert tone="error" role="alert">
             <span className="flex flex-wrap items-center gap-3">
-              Không thể tải số liệu cảnh báo theo mức độ.
+              Could not load the warning counts by level.
               <button type="button" onClick={() => void refetch()} className="font-semibold underline">
                 Retry
               </button>
@@ -158,14 +157,14 @@ export function StudentsAtRiskWidget() {
           <>
             <RiskCountsStrip counts={counts} />
             <p className="mt-3 text-sm font-medium text-ink-muted">
-              Tổng <span className="font-semibold tabular-nums text-ink-primary">{counts.total}</span> students are
+              <span className="font-semibold tabular-nums text-ink-primary">{counts.total}</span> students are
               currently flagged.
-              {counts.high > 0 && (
+              {counts.high > 0 ? (
                 <>
                   {' '}
-                  <span className="font-semibold text-red-700">{counts.high} cao</span> cần xử lý trước.
+                  <span className="font-semibold text-red-700">{counts.high} high</span> need handling first.
                 </>
-              )}
+              ) : null}
             </p>
           </>
         ) : null}

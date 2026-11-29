@@ -1,7 +1,7 @@
 // Admin: what the AI advisor knows beyond student records.
 // Official facts are the only source it may quote fees, deadlines and rules from; students' tips and claims
 // wait here until staff approve them (they then become facts) or reject them.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   BookBookmark,
   ChatsCircle,
@@ -29,7 +29,7 @@ type Tab = 'FACTS' | 'REVIEW';
 const categoryLabel = (value: string) => AI_FACT_CATEGORIES.find((c) => c.value === value)?.label ?? value;
 const dateOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 
-export default function AiKnowledge() {
+export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } = {}) {
   const [tab, setTab] = useState<Tab>('FACTS');
   const facts = useAiFacts();
   const candidates = useAiCandidates('PENDING');
@@ -62,6 +62,8 @@ export default function AiKnowledge() {
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {headerLeft}
+        <div className="flex flex-wrap items-center gap-2">
         <AdminTabBar
           ariaLabel="AI knowledge tabs"
           activeKey={tab}
@@ -80,6 +82,7 @@ export default function AiKnowledge() {
             <Plus className="size-4" weight="bold" /> Add fact
           </button>
         )}
+        </div>
       </div>
 
       <p className="text-xs text-ink-muted">

@@ -15,5 +15,5 @@ export type AdvisorStudyPlanDetail = {
 };
 /** Số kế hoạch theo trạng thái — `GET /advisor/study-plans/counts`. */
 export type StudyPlanCounts = {
-  submitted: number; approved: number; needsRevision: number; total: number;
+  submitted: number; approved: number; needsRevision: number; rejected: number; total: number;
 };

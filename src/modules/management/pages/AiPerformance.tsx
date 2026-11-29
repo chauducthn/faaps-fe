@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowsClockwise as RefreshCw,
   ChartBar,
@@ -27,7 +27,7 @@ import {
 
 type PerfViewTab = 'charts' | 'summary';
 
-export default function AiPerformancePage() {
+export default function AiPerformancePage({ headerLeft }: { headerLeft?: ReactNode } = {}) {
   const [viewTab, setViewTab] = useState<PerfViewTab>('charts');
   const [purpose, setPurpose] = useState<'ALL' | AiPurpose>('ALL');
   const [startDate, setStartDate] = useState(daysAgo(29));
@@ -96,6 +96,8 @@ export default function AiPerformancePage() {
 
   return (
     <div className="w-full space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      {headerLeft}
       <AdminTabBar<PerfViewTab>
         ariaLabel="AI performance views"
         activeKey={viewTab}
@@ -126,6 +128,7 @@ export default function AiPerformancePage() {
           </div>
         }
       />
+      </div>
 
       <AiPerformanceKpiStrip isLoading={isLoading} totals={totals} peak={peak} />
 

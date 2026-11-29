@@ -4,29 +4,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { useConfigureAvailabilityMutation } from '../../hooks/mutations/useAppointmentMutations';
 import type { AvailabilitySlot, IsoWeekday } from '../../types/appointment';
 import {
+  LATEST_END,
   WEEKDAYS,
   slotsKey,
   sortSlots,
-  toHHMM,
   toMinutes,
-  type DayDraft,
 } from './availabilityUtils';
+
+/** Short weekday names, used in the messages of the multi-day add flow. */
+const WEEKDAY_LABEL: Record<number, string> = Object.fromEntries(
+  WEEKDAYS.map((d) => [d.value, d.short]),
+);
 
 export function useAvailabilityEditor(initialSlots?: AvailabilitySlot[]) {
   const [slots, setSlots] = useState<AvailabilitySlot[]>(sortSlots(initialSlots ?? []));
   const [enabled, setEnabled] = useState<Set<IsoWeekday>>(
     new Set((initialSlots ?? []).map((s) => s.dayOfWeek)),
   );
-  const [drafts, setDrafts] = useState<Record<number, DayDraft>>({});
-  const [errorByDay, setErrorByDay] = useState<Record<number, string | null>>({});
+  const [addError, setAddError] = useState<string | null>(null);
   const mutation = useConfigureAvailabilityMutation();
 
   useEffect(() => {
     setSlots(sortSlots(initialSlots ?? []));
     setEnabled(new Set((initialSlots ?? []).map((s) => s.dayOfWeek)));
-    setErrorByDay({});
+    setAddError(null);
   }, [initialSlots ? slotsKey(initialSlots) : 'empty']); // eslint-disable-line react-hooks/exhaustive-deps
-
   const dirty = useMemo(() => slotsKey(slots) !== slotsKey(initialSlots ?? []), [slots, initialSlots]);
 
   const totalMinutes = useMemo(
@@ -42,13 +44,7 @@ export function useAvailabilityEditor(initialSlots?: AvailabilitySlot[]) {
     return map;
   }, [slots]);
 
-  const draftOf = (day: IsoWeekday): DayDraft => drafts[day] ?? { start: '09:00', duration: 60 };
-
-  const setDraft = (day: IsoWeekday, patch: Partial<DayDraft>) =>
-    setDrafts((prev) => ({ ...prev, [day]: { ...draftOf(day), ...patch } }));
-
   const toggleDay = (day: IsoWeekday) => {
-    setErrorByDay((p) => ({ ...p, [day]: null }));
     setEnabled((prev) => {
       const next = new Set(prev);
       if (next.has(day)) {
@@ -56,49 +52,68 @@ export function useAvailabilityEditor(initialSlots?: AvailabilitySlot[]) {
         setSlots((s) => s.filter((x) => x.dayOfWeek !== day));
       } else {
         next.add(day);
-        setSlots((s) =>
-          s.some((x) => x.dayOfWeek === day)
-            ? s
-            : sortSlots([...s, { dayOfWeek: day, startTime: '09:00', endTime: '10:00' }]),
-        );
       }
       return next;
     });
   };
 
-  const addSlot = (day: IsoWeekday) => {
-    const { start, duration } = draftOf(day);
-    const end = toHHMM(toMinutes(start) + duration);
-    const existing = grouped.get(day) ?? [];
+  /**
+   * Adds the same window to several weekdays at once.
+   *
+   * The advisor picks the weekdays, a start time and an end time, then presses "Add".
+   * Days that are off are switched on; days that would overlap an existing slot are
+   * reported and skipped.
+   */
+  const addSlotsToDays = (days: IsoWeekday[], start: string, end: string) => {
     const ns = toMinutes(start);
     const ne = toMinutes(end);
-    if (ne > 20 * 60) {
-      setErrorByDay((p) => ({ ...p, [day]: 'Slot ends after 20:00 — pick an earlier start.' }));
+
+    if (ne <= ns) {
+      setAddError('The end time must be after the start time.');
       return;
     }
-    const overlap = existing.some((s) => ns < toMinutes(s.endTime) && ne > toMinutes(s.startTime));
-    if (overlap) {
-      setErrorByDay((p) => ({ ...p, [day]: `${start}–${end} overlaps an existing slot.` }));
+
+    if (toMinutes(LATEST_END) < ne) {
+      setAddError(`The slot ends after ${LATEST_END} — pick an earlier end time.`);
       return;
     }
-    setErrorByDay((p) => ({ ...p, [day]: null }));
-    setSlots((s) => sortSlots([...s, { dayOfWeek: day, startTime: start, endTime: end }]));
+
+    const conflicts: string[] = [];
+    const additions: AvailabilitySlot[] = [];
+    for (const day of days) {
+      const existing = grouped.get(day) ?? [];
+      const overlaps = existing.some((s) => ns < toMinutes(s.endTime) && ne > toMinutes(s.startTime));
+      if (overlaps) {
+        conflicts.push(WEEKDAY_LABEL[day]);
+        continue;
+      }
+      additions.push({ dayOfWeek: day, startTime: start, endTime: end });
+    }
+
+    if (conflicts.length > 0) {
+      setAddError(
+        `Skipped ${conflicts.join(', ')} — the window overlaps an existing slot.`,
+      );
+    } else {
+      setAddError(null);
+    }
+
+    if (additions.length === 0) return;
+
+    setSlots((s) => sortSlots([...s, ...additions]));
+    setEnabled((prev) => {
+      const next = new Set(prev);
+      for (const day of days) next.add(day);
+      return next;
+    });
   };
 
   const removeSlot = (day: IsoWeekday, start: string) =>
     setSlots((s) => s.filter((x) => !(x.dayOfWeek === day && x.startTime === start)));
 
-  const applyWeekdays = () => {
-    const template: AvailabilitySlot[] = ([1, 2, 3, 4, 5] as IsoWeekday[]).map((d) => ({
-      dayOfWeek: d,
-      startTime: '09:00',
-      endTime: '11:30',
-    }));
-    setSlots(sortSlots(template));
-    setEnabled(new Set([1, 2, 3, 4, 5] as IsoWeekday[]));
-    setErrorByDay({});
-  };
-
+  /**
+   * Copies the slots of one weekday onto the other weekdays of the teaching week.
+   */
   const copyDayToWeekdays = (day: IsoWeekday) => {
     const source = grouped.get(day) ?? [];
     if (source.length === 0) return;
@@ -116,16 +131,10 @@ export function useAvailabilityEditor(initialSlots?: AvailabilitySlot[]) {
     setEnabled(new Set([1, 2, 3, 4, 5] as IsoWeekday[]));
   };
 
-  const clearAll = () => {
+  const handleReset = () => {
     setSlots([]);
     setEnabled(new Set());
-    setErrorByDay({});
-  };
-
-  const handleReset = () => {
-    setSlots(sortSlots(initialSlots ?? []));
-    setEnabled(new Set((initialSlots ?? []).map((s) => s.dayOfWeek)));
-    setErrorByDay({});
+    setAddError(null);
   };
 
   const handleSave = () => mutation.mutate({ slots: sortSlots(slots) });
@@ -133,19 +142,15 @@ export function useAvailabilityEditor(initialSlots?: AvailabilitySlot[]) {
   return {
     slots,
     enabled,
-    errorByDay,
+    addError,
     dirty,
     totalMinutes,
     grouped,
     isSaving: mutation.isPending,
-    draftOf,
-    setDraft,
     toggleDay,
-    addSlot,
+    addSlotsToDays,
     removeSlot,
-    applyWeekdays,
     copyDayToWeekdays,
-    clearAll,
     handleReset,
     handleSave,
   };

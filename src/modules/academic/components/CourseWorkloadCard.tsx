@@ -1,4 +1,5 @@
-import { ChartLineUp, Gauge, SlidersHorizontal, Sparkle } from '@phosphor-icons/react';
+import { useState, type KeyboardEvent } from 'react';
+import { CaretDown, ChartLineUp, Gauge, SlidersHorizontal, Sparkle } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { CourseWorkload, WorkloadLevel } from '../types/course';
 import { WorkloadBadge } from './WorkloadBadge';
@@ -27,12 +28,19 @@ export function CourseWorkloadCard({
   onOverride,
   isSaving = false,
   compact = false,
+  collapsible = false,
+  defaultOpen,
 }: {
   workload?: CourseWorkload | null;
   onOverride?: (level: WorkloadLevel | 'AUTO') => Promise<unknown> | void;
   isSaving?: boolean;
   compact?: boolean;
+  /** Header toggles the body. */
+  collapsible?: boolean;
+  /** Initial expanded state when collapsible is true (defaults to !collapsible). */
+  defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = useState(defaultOpen ?? !collapsible);
   if (!workload) return null;
 
   const activeOverride: WorkloadLevel | 'AUTO' = workload.manualLevel ?? 'AUTO';
@@ -49,9 +57,26 @@ export function CourseWorkloadCard({
     <section className="overflow-hidden rounded-lg border border-line bg-white">
       <header
         className={cn(
-          'flex flex-wrap items-center justify-between gap-2 border-b border-line-soft',
-          compact ? 'px-3 py-2' : 'px-4 py-2.5',
+          'flex flex-wrap items-center justify-between gap-2',
+          open && 'border-b border-line-soft',
+          // Compact = the course detail panel, where it sits above accordions whose headers use the page surface.
+          compact ? 'bg-surface-page px-3 py-2' : 'px-4 py-2.5',
+          collapsible && 'cursor-pointer transition-colors hover:bg-surface-hover',
         )}
+        {...(collapsible
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              'aria-expanded': open,
+              onClick: () => setOpen((v) => !v),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setOpen((v) => !v);
+                }
+              },
+            }
+          : {})}
       >
         <div className="flex items-center gap-2">
           <Gauge className="size-4 text-brand" />
@@ -60,14 +85,20 @@ export function CourseWorkloadCard({
         <div className="flex items-center gap-2">
           <WorkloadBadge workload={workload} showSource />
           <span className="font-mono text-xs font-semibold tabular-nums text-ink-secondary">{workload.score}/100</span>
+          {collapsible && (
+            <CaretDown className={cn('size-3.5 text-ink-subtle transition-transform duration-200', open && 'rotate-180')} aria-hidden />
+          )}
         </div>
       </header>
 
+      {open && (
       <div className={cn('text-xs', compact ? 'space-y-2.5 p-3' : 'space-y-3.5 p-4')}>
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-ink-muted">
             <span>{SOURCE_DESCRIPTION[workload.source]}</span>
-            <span className="font-mono tabular-nums">Auto score: {workload.ruleScore}/100 ({workload.ruleLevel})</span>
+            {!compact && (
+              <span className="font-mono tabular-nums">Auto score: {workload.ruleScore}/100 ({workload.ruleLevel})</span>
+            )}
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-line-soft">
             <div
@@ -155,6 +186,7 @@ export function CourseWorkloadCard({
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }

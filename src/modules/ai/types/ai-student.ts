@@ -53,9 +53,14 @@ export interface AiChatSource {
   rankPosition: number | null;
 }
 
-/** A roadmap change proposed by the AI advisor (ai_plan_proposals). */
+/** What an AI proposal changes: the roadmap, the Draft term, the student's marks, or a course's learning tasks. */
+export type AiProposalKind = 'ROADMAP' | 'DRAFT' | 'GRADES' | 'TASKS';
+
+/** A change proposed by the AI advisor (ai_plan_proposals), applied only when the student confirms. */
 export interface AiPlanProposal {
   id: string;
+  /** Missing on older proposals, which are roadmap changes. */
+  kind?: AiProposalKind | null;
   status: 'PENDING' | 'APPLIED' | 'DISMISSED';
   summary: string;
   /** e.g. "PRO192 Object-Oriented Programming: SP2027 -> SU2027" */
@@ -128,6 +133,18 @@ export interface AiMessageFeedbackDto {
 }
 
 /** Một môn học trong lộ trình (course_recommendations + courses + study_plan_courses). */
+/** How to study one course, written by the AI planner for this student. */
+export interface StudyGuide {
+  /** How to study it week by week. */
+  approach: string;
+  /** Topics or skills that carry most of the grade or matter for the target role. */
+  focus: string[];
+  /** How to reach the target score across the course's graded parts. */
+  scorePlan: string | null;
+  weeklyHours: number | null;
+  resources: { title: string; kind: string | null; note: string | null }[];
+}
+
 export interface RoadmapCourse {
   /** courses.id */
   courseId: string;
@@ -151,6 +168,8 @@ export interface RoadmapCourse {
   retake?: boolean;
   /** How to study this course (coding, maths, language, OJT, capstone...). */
   studyTip?: string | null;
+  /** Detailed study guide written by the AI planner (AI version, and custom versions edited from it). */
+  guide?: StudyGuide | null;
   /** Score to aim for so the target GPA is reached (10-point scale). */
   targetScore?: number | null;
   /** The student's usual score in courses of this kind, from the transcript. */
