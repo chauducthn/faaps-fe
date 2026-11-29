@@ -20,6 +20,8 @@ interface PersonalInfoFormProps {
   showSpecialization?: boolean;
   isSaving?: boolean;
   onSave: (values: PersonalInfoValues) => void;
+  /** Render as a closed collapse box (profile drawer). */
+  collapsible?: boolean;
 }
 
 function formatDob(value?: string | null): string {
@@ -36,6 +38,7 @@ export function PersonalInfoForm({
   showSpecialization = false,
   isSaving = false,
   onSave,
+  collapsible = false,
 }: PersonalInfoFormProps) {
   const [fullName, setFullName] = useState(initialValues.fullName);
   const [phone, setPhone] = useState(initialValues.phone);
@@ -89,6 +92,7 @@ export function PersonalInfoForm({
     <form onSubmit={handleSubmit} noValidate>
       <ProfileCard
         title="Personal information"
+        collapsible={collapsible}
         description="Keep your display name and contact details up to date."
         aside={
           dirty && (

@@ -8,9 +8,11 @@ import { ProfileCard, profileFieldErrorClass, profileInputClass, profileLabelCla
 
 interface ChangePasswordCardProps {
   authProvider?: string | null;
+  /** Render as a closed collapse box (profile drawer). */
+  collapsible?: boolean;
 }
 
-export function ChangePasswordCard({ authProvider }: ChangePasswordCardProps) {
+export function ChangePasswordCard({ authProvider, collapsible = false }: ChangePasswordCardProps) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,7 +20,7 @@ export function ChangePasswordCard({ authProvider }: ChangePasswordCardProps) {
 
   if (authProvider?.toUpperCase() === 'GOOGLE') {
     return (
-      <ProfileCard title="Password & security">
+      <ProfileCard title="Password & security" collapsible={collapsible}>
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ink-subtle" aria-hidden />
           <p className="text-[13px] leading-relaxed text-ink-muted">
@@ -58,6 +60,7 @@ export function ChangePasswordCard({ authProvider }: ChangePasswordCardProps) {
     <form onSubmit={handleSubmit} noValidate>
       <ProfileCard
         title="Change password"
+        collapsible={collapsible}
         description="Use at least 8 characters with a mix of letters and numbers."
         footer={
           <button type="submit" disabled={!canSubmit} className={modalButtonClass('primary')}>

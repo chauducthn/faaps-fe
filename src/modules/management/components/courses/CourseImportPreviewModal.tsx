@@ -76,15 +76,32 @@ const columns: StaticColumn<CourseImportRow>[] = [
   {
     key: 'prerequisites',
     header: 'Prerequisites',
-    render: (row) => <span className="font-mono text-xs text-ink-muted">{row.prerequisites || '—'}</span>,
+    // What the import understood (linked codes, "or" for alternatives); the cell as written is in the tooltip.
+    render: (row) =>
+      row.prerequisitesParsed ? (
+        <span className="font-mono text-xs text-ink-secondary" title={row.prerequisites || undefined}>
+          {row.prerequisitesParsed}
+        </span>
+      ) : (
+        <span className="font-mono text-xs text-ink-muted" title={row.prerequisites || undefined}>
+          {row.prerequisites ? 'None linked' : '—'}
+        </span>
+      ),
   },
   {
     key: 'result',
     header: 'Result',
     render: (row) =>
       row.errors.length === 0 ? (
-        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-          <CheckCircle2 className="size-3.5" weight="fill" /> Ready
+        <span className="flex flex-col gap-0.5">
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+            <CheckCircle2 className="size-3.5" weight="fill" /> Ready
+          </span>
+          {(row.warnings ?? []).map((warning) => (
+            <span key={warning} className="flex items-start gap-1 text-[11px] font-medium text-amber-700">
+              <AlertTriangle className="mt-0.5 size-3 shrink-0" weight="fill" /> {warning}
+            </span>
+          ))}
         </span>
       ) : (
         <span className="flex flex-col gap-0.5">

@@ -150,7 +150,7 @@ export function ChatPanel({
         </div>
         {!studentContext.isLoading && !studentContext.hasTranscript && (
           <Link
-            to="/student/curriculum"
+            to="/student/curriculum?drawer=import"
             onClick={onClose}
             className="hidden shrink-0 items-center gap-1.5 rounded-md bg-brand-soft px-2.5 py-1.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft-strong sm:inline-flex"
           >

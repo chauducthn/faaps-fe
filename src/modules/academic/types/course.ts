@@ -152,5 +152,9 @@ export interface CourseImportRow {
   categoryName: string; description: string; prerequisites: string; objectives: string;
   learningOutcomes: string; courseStatus?: string; materialLink?: string | null;
   knowledgeBlock?: string | null; gradingStructure?: string | null; status: string; errors: string[];
+  /** How the Prerequisites cell was read, e.g. "PRO192 or PRF192; MAE101". */
+  prerequisitesParsed?: string | null;
+  /** Problems that do not block the row, such as a prerequisite code that matches no course. */
+  warnings?: string[];
 }
 export interface CourseImportPreview { totalRows: number; validRows: number; errorRows: number; items: CourseImportRow[] }

@@ -153,8 +153,8 @@ export function ChatComposer({ draft, onDraftChange, isBusy, onSend }: ChatCompo
             maxLength={MAX_MESSAGE}
             placeholder={
               file
-                ? 'Nhắn yêu cầu kèm file (VD: "Đây là transcript của tôi, hãy cập nhật")...'
-                : 'Nhắn với AI Advisor, hoặc kéo thả transcript / ảnh vào đây...'
+                ? 'Add a note for this file…'
+                : 'Ask your advisor, or drop a transcript…'
             }
             aria-label="Enter a message for AI"
             className="block max-h-36 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm leading-5 text-ink-primary outline-none placeholder:text-ink-subtle"

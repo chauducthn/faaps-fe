@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { CaretDown } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 
 /** Text input styling shared by every profile form. Invalid state comes from `aria-invalid`. */
@@ -24,6 +25,9 @@ interface ProfileCardProps {
   footer?: ReactNode;
   as?: 'section' | 'aside';
   className?: string;
+  /** Show only the title row until the user opens it (accordion). Content stays mounted, so typed values survive. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   children: ReactNode;
 }
 
@@ -31,8 +35,53 @@ interface ProfileCardProps {
  * Settings-style card. When the card is wide (container query) the title column sits beside the content,
  * like a settings page; in a narrow column it stacks. Content is padded by the card, not by children.
  */
-export function ProfileCard({ title, description, aside, footer, as = 'section', className, children }: ProfileCardProps) {
+export function ProfileCard({
+  title,
+  description,
+  aside,
+  footer,
+  as = 'section',
+  className,
+  collapsible = false,
+  defaultOpen = false,
+  children,
+}: ProfileCardProps) {
   const Tag = as;
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+
+  if (collapsible) {
+    return (
+      <Tag className={cn('rounded-lg border border-line bg-white', className)}>
+        <h2>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((v) => !v)}
+            className="flex w-full items-start justify-between gap-3 rounded-lg px-5 py-4 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-ink-primary">{title}</span>
+                {aside}
+              </span>
+              {description && <span className="mt-1 block text-xs leading-relaxed text-ink-muted">{description}</span>}
+            </span>
+            <CaretDown
+              className={cn('mt-0.5 size-4 shrink-0 text-ink-subtle transition-transform', open && 'rotate-180')}
+              aria-hidden
+            />
+          </button>
+        </h2>
+        <div id={bodyId} hidden={!open} className="border-t border-line-soft px-5 pt-4 pb-5">
+          {children}
+          {footer && <div className="mt-5 flex items-center justify-end gap-2">{footer}</div>}
+        </div>
+      </Tag>
+    );
+  }
+
   return (
     <Tag className={cn('@container rounded-lg border border-line bg-white', className)}>
       <div className="grid gap-x-8 gap-y-4 p-5 @[46rem]:grid-cols-[13.5rem_minmax(0,1fr)] @[46rem]:p-6">

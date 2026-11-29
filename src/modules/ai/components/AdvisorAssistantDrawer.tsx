@@ -6,7 +6,8 @@ import { useAdvisorDrawer } from '../stores/useAdvisorDrawer';
 import { ChatPanel } from './ChatPanel';
 
 const PANEL_CLASS =
-  'absolute inset-y-0 right-0 flex w-full max-w-[44rem] flex-col border-l border-line bg-white ' +
+  // Same width as the profile drawer (ProfileDrawer), so both slide-overs feel like one system.
+  'absolute inset-y-0 right-0 flex w-full max-w-[30rem] flex-col border-l border-line bg-white ' +
   'shadow-[-24px_0_64px_-24px_rgb(0_0_0/0.35)] animate-in slide-in-from-right duration-200 ease-out ' +
   'motion-reduce:animate-none';
 
