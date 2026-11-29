@@ -17,7 +17,10 @@ const STATUS_LABEL: Record<string, string> = {
   GRADUATED: 'Graduated',
 };
 
-/** The student's own profile: identity, academic snapshot, editable details and password. Used by the header drawer. */
+/**
+ * The student's own profile in the header drawer: centered avatar with name and ID/email, the academic snapshot,
+ * then personal details and password as collapse boxes.
+ */
 export function StudentProfilePanel() {
   const { data, isLoading, isError, refetch } = useMyProfile();
   const identityQuery = useIdentityProfile();
@@ -35,6 +38,7 @@ export function StudentProfilePanel() {
         roleBadge={data ? statusLabel : 'Student'}
         avatarUrl={identity?.avatarUrl ?? user?.avatarUrl}
         isLoading={identityQuery.isLoading}
+        layout="centered"
       />
 
       {isError || identityQuery.isError ? (
@@ -87,8 +91,9 @@ export function StudentProfilePanel() {
             editableEmailAndDob
             isSaving={save.isPending}
             onSave={(values) => save.mutate(values)}
+            collapsible
           />
-          <ChangePasswordCard authProvider={identity.authProvider} />
+          <ChangePasswordCard authProvider={identity.authProvider} collapsible />
         </>
       )}
     </div>

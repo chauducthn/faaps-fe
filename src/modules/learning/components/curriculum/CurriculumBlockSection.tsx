@@ -20,6 +20,10 @@ interface Props {
   onToggleEmpty: (id: string) => void;
   onSetDragOver: (id: string | null) => void;
   onDropToBlock: (course: EffectiveCurriculumCourse, block: RegularBlockMeta) => void;
+  /** A term still being planned: show slots and credits instead of a "passed" count that is always 0. */
+  planning?: boolean;
+  /** No box around the block: a title line over its cards. A dashed frame still marks a drop target. */
+  flat?: boolean;
 }
 
 export function CurriculumBlockSection({
@@ -36,6 +40,8 @@ export function CurriculumBlockSection({
   onToggleEmpty,
   onSetDragOver,
   onDropToBlock,
+  planning = false,
+  flat = false,
 }: Props) {
   const canDrop = !!eligibility?.eligible;
 
@@ -77,6 +83,8 @@ export function CurriculumBlockSection({
               : draggingCourse && eligibility && !eligibility.eligible
                 ? 'border-line bg-surface-page text-ink-subtle opacity-60'
                 : 'border-line bg-surface-page text-ink-muted hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand-ink',
+            // Flat view: an empty block is one quiet line until a course can be dropped on it.
+            flat && !canDrop && 'rounded-md border-transparent bg-transparent px-1 py-1.5 hover:border-transparent hover:bg-surface-hover',
           )}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -95,6 +103,11 @@ export function CurriculumBlockSection({
     (r) => classifyStatus(transcriptByCode.get(r.course.code.trim().toUpperCase())) === 'PASSED',
   ).length;
   const pct = visible.length > 0 ? Math.round((passed / visible.length) * 100) : 0;
+  // Planning view of a regular block: how full it is, in slots and credits.
+  const showCapacity = planning && sec.droppable && sec.maxSlots > 0;
+  const used = sec.rows.length;
+  const credits = sec.rows.reduce((sum, r) => sum + r.course.credits, 0);
+  const full = used >= sec.maxSlots;
 
   return (
     <div
@@ -107,23 +120,47 @@ export function CurriculumBlockSection({
           ? 'border-brand bg-brand-soft/50 p-5 ring-2 ring-brand/30'
           : canDrop
             ? 'border-dashed border-brand/30 bg-brand-soft/20 p-4'
-            : 'border-line bg-surface-page p-4',
+            : flat
+              ? // A rule above each block but the first, instead of a box.
+                'rounded-none border-0 border-t border-line-soft pt-4 first:border-t-0 first:pt-0'
+              : 'border-line bg-surface-page p-4',
       )}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <BookOpen className="size-4 text-brand" aria-hidden />
-          <span className="text-xs font-semibold tracking-tight text-ink-primary">{sec.title}</span>
-          <span className="text-[11px] font-medium text-ink-muted">· {sec.subtitle}</span>
+          {/* Flat view: blocks are sub-sections of a term, so their title stays quiet. */}
+          {!flat && <BookOpen className="size-4 text-brand" aria-hidden />}
+          <span
+            className={cn(
+              flat
+                ? 'text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary'
+                : 'text-xs font-semibold tracking-tight text-ink-primary',
+            )}
+          >
+            {sec.title}
+          </span>
+          <span className="text-[11px] font-medium text-ink-muted">
+            · {showCapacity ? `${used}/${sec.maxSlots} slots · ${credits} cr` : sec.subtitle}
+          </span>
+          {showCapacity && full && (
+            <span className="rounded-sm bg-surface-page px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted ring-1 ring-inset ring-line">
+              Full
+            </span>
+          )}
         </div>
         {draggingCourse && eligibility && !eligibility.eligible ? (
           <span className="text-[11px] font-medium text-amber-700">{eligibility.reason}</span>
-        ) : visible.length > 0 ? (
+        ) : showCapacity && visible.length > 0 ? null : visible.length > 0 ? (
           <div className="flex items-center gap-2">
-            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line-soft">
+            <div className={cn('overflow-hidden rounded-full bg-line-soft', flat ? 'h-1 w-12' : 'h-1.5 w-16')}>
               <div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${pct}%` }} />
             </div>
-            <span className="font-mono text-[11px] font-semibold tabular-nums text-ink-secondary">
+            <span
+              className={cn(
+                'font-mono text-[11px] tabular-nums',
+                flat ? 'font-medium text-ink-subtle' : 'font-semibold text-ink-secondary',
+              )}
+            >
               {passed}/{visible.length} passed
             </span>
           </div>

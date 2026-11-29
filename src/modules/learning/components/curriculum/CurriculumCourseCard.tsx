@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { CheckCircle, Clock, DotsSixVertical, WarningCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { StatusPill } from '@/shared/components/ui/StatusPill';
-import { WorkloadBadge } from '../../../academic/components/WorkloadBadge';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
 import type { PlannedCourseRow } from './curriculumBlockPlanner';
 import { isCourseDraggable, type EffectiveCurriculumCourse } from './curriculumBlockRules';
@@ -30,8 +29,25 @@ const STATUS_TONE: Record<CourseStatusKind, 'success' | 'brand' | 'danger' | 'ne
   NOT_TAKEN: 'neutral',
 };
 
-function StatusBadge({ row }: { row?: TranscriptRow }) {
+/**
+ * Card actions (drag handle, Move to, remove) stay out of the way until the card is hovered or focused, on
+ * devices with a precise pointer only: touch screens always show them. An open menu keeps them visible.
+ */
+const REVEAL_ON_HOVER =
+  'transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 ' +
+  'pointer-fine:group-focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100';
+
+/** Workload as a quiet dot + word in the meta line: it informs the plan, it is not the card's headline. */
+const WORKLOAD_DOT: Record<string, { label: string; dot: string }> = {
+  LIGHT: { label: 'Light', dot: 'bg-emerald-500' },
+  MEDIUM: { label: 'Medium', dot: 'bg-amber-500' },
+  HEAVY: { label: 'Heavy', dot: 'bg-red-500' },
+};
+
+function StatusBadge({ row, failCount = 0, planning = false }: { row?: TranscriptRow; failCount?: number; planning?: boolean }) {
   const kind = classifyStatus(row);
+  // On a term still being planned every course is "not taken"; saying so on each card is noise.
+  if (planning && kind === 'NOT_TAKEN') return null;
   const score = row?.finalScore != null ? ` · ${row.finalScore.toFixed(1)}` : '';
   const label =
     kind === 'PASSED'
@@ -39,7 +55,7 @@ function StatusBadge({ row }: { row?: TranscriptRow }) {
       : kind === 'IN_PROGRESS'
         ? 'Studying'
         : kind === 'FAILED'
-          ? `Failed${score}`
+          ? `Failed${failCount > 1 ? ` ×${failCount}` : ''}${score}`
           : 'Not taken';
   const icon =
     kind === 'PASSED' ? (
@@ -70,6 +86,12 @@ interface Props {
   onRemoveFromDraft?: (course: EffectiveCurriculumCourse) => void;
   /** Extra lines under the card (Study Journey puts its review or study advice here). */
   note?: ReactNode;
+  /** "Move to…" control, shown beside the status on cards the student can plan. */
+  moveMenu?: ReactNode;
+  /** The card sits on a term still being planned (Draft, plan terms): hide "Not taken". */
+  planning?: boolean;
+  /** The Draft's own semester: "From Sem N" is only worth showing for courses from another semester. */
+  draftBaseSem?: number;
 }
 
 function shortGroupTag(groupName: string): string {
@@ -93,6 +115,9 @@ export function CurriculumCourseCard({
   onDragEnd,
   onRemoveFromDraft,
   note,
+  moveMenu,
+  planning = false,
+  draftBaseSem,
 }: Props) {
   const { course } = item;
   const draggable = allowDrag && isCourseDraggable(course) && classifyStatus(row) !== 'PASSED';
@@ -109,7 +134,9 @@ export function CurriculumCourseCard({
   const formatTerm = (s: number) => (s < 0 ? `Prep ${-s}` : s === 0 ? 'Prep' : `Sem ${s}`);
   const placementTag = placement
     ? placement.planMode === 'DRAFT'
-      ? `From ${formatTerm(course.defaultSemesterNumber)}`
+      ? draftBaseSem != null && course.defaultSemesterNumber === draftBaseSem
+        ? null
+        : `From ${formatTerm(course.defaultSemesterNumber)}`
       : placement.planMode === 'RETAKE'
         ? 'Retake'
         : movedSem
@@ -120,10 +147,15 @@ export function CurriculumCourseCard({
       : null;
   const failCount = history?.failCount ?? 0;
   const passCount = history?.passCount ?? 0;
-  const hasMetaTags = !!(equivalentFrom || placementTag || groupTag || failCount > 0 || passCount > 1);
+  const isFailedNow = classifyStatus(row) === 'FAILED';
+  // While failed, the count lives in the status ("Failed ×2 · 0.0"); after a later pass it stays as history.
+  const showFailHistory = failCount > 0 && !isFailedNow;
+  const hasMetaTags = !!(equivalentFrom || placementTag || groupTag || showFailHistory || passCount > 1);
   // Meta tags share line 2 with the course name; each one shrinks with an
   // ellipsis instead of wrapping, so every card keeps the same fixed height.
-  const metaTag = 'block min-w-0 shrink truncate leading-4';
+  const workload = course.workload ? WORKLOAD_DOT[course.workload.level] : null;
+  /** One muted meta item; the separator dot comes from the list. */
+  const meta = 'min-w-0 shrink truncate';
 
   return (
     <div
@@ -145,9 +177,9 @@ export function CurriculumCourseCard({
       }}
       onDragEnd={onDragEnd}
       className={cn(
-        // Fixed height: line 1 = identity + status, line 2 = name + meta tags.
-        'group flex min-w-0 flex-col gap-2 overflow-hidden rounded-lg border px-3.5 py-3 text-left transition-colors',
-        note ? 'justify-start' : 'h-[76px] justify-center',
+        // Fixed height, three lines: identity + status / the full course name / quiet meta.
+        'group relative flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-lg border px-4 py-3 text-left transition-colors',
+        note ? 'justify-start' : 'h-[100px] justify-center',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         isDragging && 'scale-[0.98] opacity-50',
         isSelected
@@ -155,28 +187,35 @@ export function CurriculumCourseCard({
           : CARD_SURFACE[classifyStatus(row)],
       )}
     >
-      <div className="flex h-6 min-w-0 items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-          {draggable && (
-            <DotsSixVertical className="size-3.5 shrink-0 text-ink-subtle transition-colors group-hover:text-ink-muted" aria-hidden />
+      {/* Drag handle overlays the left edge, so it never pushes the code out of line with the name. */}
+      {draggable && (
+        <DotsSixVertical
+          className={cn(
+            'absolute top-1/2 left-0.5 size-3.5 -translate-y-1/2 text-ink-subtle group-hover:text-ink-muted',
+            !isSelected && REVEAL_ON_HOVER,
           )}
+          aria-hidden
+        />
+      )}
+
+      {/* Line 1: identity on the left, the result and the card actions on the right. */}
+      <div className="flex h-6 min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden">
           {showSemester && (
-            <span className={cn(studentTagClass, 'shrink-0 whitespace-nowrap bg-surface-page font-mono text-[10px] text-ink-muted ring-1 ring-inset ring-line')}>
+            <span className={cn(studentTagClass, 'shrink-0 self-center whitespace-nowrap bg-surface-page font-mono text-[10px] text-ink-muted ring-1 ring-inset ring-line')}>
               Sem {course.semesterNumber}
             </span>
           )}
           <span className="shrink-0 font-mono text-sm font-semibold tracking-tight text-ink-primary transition-colors group-hover:text-brand-ink">
             {course.code}
           </span>
-          <span className={cn(studentTagClass, 'shrink-0 whitespace-nowrap bg-surface-page font-mono text-[11px] text-ink-muted ring-1 ring-inset ring-line')}>
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-subtle">
             {course.credits} {course.credits === 1 ? 'credit' : 'credits'}
           </span>
-          {course.workload && (
-            <WorkloadBadge workload={course.workload} className="shrink-0 px-2 py-0.5 text-[10px]" />
-          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <StatusBadge row={row} />
+          <StatusBadge row={row} failCount={failCount} planning={planning} />
+          {moveMenu && <span className={cn('inline-flex', !isSelected && REVEAL_ON_HOVER)}>{moveMenu}</span>}
           {onRemoveFromDraft && (
             <button
               type="button"
@@ -186,7 +225,10 @@ export function CurriculumCourseCard({
                 e.stopPropagation();
                 onRemoveFromDraft(course);
               }}
-              className="inline-flex size-5 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-red-50 hover:text-red-600"
+              className={cn(
+                'inline-flex size-5 items-center justify-center rounded-md text-ink-subtle hover:bg-red-50 hover:text-red-600',
+                !isSelected && REVEAL_ON_HOVER,
+              )}
             >
               <X className="size-3.5" aria-hidden />
             </button>
@@ -194,44 +236,47 @@ export function CurriculumCourseCard({
         </div>
       </div>
 
-      <div className="flex h-5 min-w-0 items-center gap-2">
-        <p title={course.name} className="min-w-0 flex-1 truncate text-[13px] font-medium leading-snug text-ink-secondary">
-          {course.name}
-        </p>
-        {hasMetaTags && (
-          <div className="flex min-w-0 max-w-[60%] items-center justify-end gap-1">
-            {placementTag && (
-              <span title={placementTag} className={cn(studentTagClass, metaTag, 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20')}>
-                {placementTag}
-              </span>
-            )}
-            {equivalentFrom && (
-              <span
-                title={`Completed via equivalent course ${equivalentFrom}`}
-                className={cn(studentTagClass, metaTag, 'bg-surface-page font-mono text-[10px] text-ink-secondary ring-1 ring-inset ring-line')}
-              >
-                via {equivalentFrom}
-              </span>
+      {/* Line 2: the course name on its own line, so it rarely needs cutting. */}
+      <p title={course.name} className="h-5 min-w-0 truncate text-[13px] font-medium leading-5 text-ink-secondary">
+        {course.name}
+      </p>
+
+      {/* Line 3: quiet meta text (workload, group, placement, history) instead of pills. */}
+      <div className="flex h-4 min-w-0 items-center">
+        {(workload || hasMetaTags) && (
+          <ul className="flex min-w-0 items-center gap-x-1.5 overflow-hidden text-[11px] leading-4 text-ink-muted [&>li+li]:before:mr-1.5 [&>li+li]:before:text-ink-subtle [&>li+li]:before:content-['·']">
+            {workload && course.workload && (
+              <li className={cn(meta, 'inline-flex shrink-0 items-center gap-1')} title={`Workload: ${workload.label} (${course.workload.score}/100)`}>
+                <span className={cn('size-1.5 shrink-0 rounded-full', workload.dot)} aria-hidden />
+                {workload.label}
+              </li>
             )}
             {groupTag && (
-              <span
-                title={course.groupName ?? undefined}
-                className={cn(studentTagClass, metaTag, 'bg-surface-page font-mono text-[10px] text-ink-secondary ring-1 ring-inset ring-line')}
-              >
+              <li className={cn(meta, 'font-mono')} title={course.groupName ?? undefined}>
                 {groupTag}
-              </span>
+              </li>
             )}
-            {failCount > 0 && (
-              <span title={`Failed ${failCount} time(s)`} className={cn(studentTagClass, metaTag, 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80')}>
+            {placementTag && (
+              <li className={cn(meta, 'font-medium text-brand-ink')} title={placementTag}>
+                {placementTag}
+              </li>
+            )}
+            {equivalentFrom && (
+              <li className={cn(meta, 'font-mono')} title={`Completed via equivalent course ${equivalentFrom}`}>
+                via {equivalentFrom}
+              </li>
+            )}
+            {showFailHistory && (
+              <li className={cn(meta, 'font-medium text-red-700')} title={`Failed ${failCount} time(s)`}>
                 Failed ×{failCount}
-              </span>
+              </li>
             )}
             {passCount > 1 && (
-              <span title={`Passed ${passCount} times`} className={cn(studentTagClass, metaTag, 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80')}>
+              <li className={cn(meta, 'font-medium text-emerald-700')} title={`Passed ${passCount} times`}>
                 Passed ×{passCount}
-              </span>
+              </li>
             )}
-          </div>
+          </ul>
         )}
       </div>
       {note}

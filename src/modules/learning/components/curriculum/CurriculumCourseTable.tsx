@@ -25,6 +25,18 @@ interface CurriculumCourseTableProps {
   onRemoveFromDraft?: (course: EffectiveCurriculumCourse) => void;
   /** Extra content under each card. */
   renderNote?: (course: EffectiveCurriculumCourse) => ReactNode;
+  /** "Move to…" control for a card, or nothing when the course cannot be planned. */
+  renderMoveMenu?: (course: EffectiveCurriculumCourse) => ReactNode;
+  /** Hide the status chips (the All terms view shows many tables in a row). */
+  hideFilters?: boolean;
+  /** Status filter owned by the page (its chips live in the page header); the table then shows no chips. */
+  statusFilter?: 'ALL' | CourseStatusKind;
+  /** A term still being planned: capacity in block headers, no "Not taken" on cards. */
+  planning?: boolean;
+  /** The Draft's own semester, so cards only say "From Sem N" for courses from another one. */
+  draftBaseSem?: number;
+  /** Blocks without a box: a title line over the cards, a thin rule between blocks. */
+  flatBlocks?: boolean;
 }
 
 export function CurriculumCourseTable({
@@ -44,8 +56,16 @@ export function CurriculumCourseTable({
   onDropToBlock,
   onRemoveFromDraft,
   renderNote,
+  renderMoveMenu,
+  hideFilters = false,
+  statusFilter: controlledFilter,
+  planning = false,
+  draftBaseSem,
+  flatBlocks = false,
 }: CurriculumCourseTableProps) {
-  const [statusFilter, setStatusFilter] = useState<'ALL' | CourseStatusKind>('ALL');
+  const [ownFilter, setStatusFilter] = useState<'ALL' | CourseStatusKind>('ALL');
+  const statusFilter = controlledFilter ?? ownFilter;
+  const showChips = !hideFilters && controlledFilter === undefined;
   const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(new Set());
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
@@ -91,6 +111,9 @@ export function CurriculumCourseTable({
         }}
         onRemoveFromDraft={onRemoveFromDraft}
         note={renderNote?.(item.course)}
+        moveMenu={renderMoveMenu?.(item.course)}
+        planning={planning}
+        draftBaseSem={draftBaseSem}
       />
     );
   };
@@ -118,7 +141,7 @@ export function CurriculumCourseTable({
 
   return (
     <div className="space-y-4">
-      {filterChips.length > 2 && (
+      {showChips && filterChips.length > 2 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {filterChips.map((f) => (
             <button
@@ -162,6 +185,8 @@ export function CurriculumCourseTable({
                 onToggleEmpty={toggleEmptyBlock}
                 onSetDragOver={setDragOverId}
                 onDropToBlock={onDropToBlock}
+                planning={planning}
+                flat={flatBlocks}
               />
             );
           })}

@@ -10,27 +10,27 @@ import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 const STARTER_PROMPTS = [
   {
     icon: ChartLineUp,
-    title: 'Phân tích điểm mạnh & yếu',
-    description: 'Đọc bảng điểm hiện tại để chỉ ra môn mạnh, môn yếu và cách cải thiện.',
-    prompt: 'Hãy đọc dữ liệu học tập của mình, phân tích mình đang mạnh và yếu ở những môn nào và gợi ý cách cải thiện GPA.',
+    title: 'Strengths & weaknesses',
+    description: 'Read your transcript to find your strong and weak courses and how to improve.',
+    prompt: 'Read my academic records, tell me which courses I am strong and weak in, and suggest how to raise my GPA.',
   },
   {
     icon: Compass,
-    title: 'Định hướng môn học kỳ tới',
-    description: 'Gợi ý môn nên học kỳ sau, thứ tự tiên quyết và cách cân bằng tín chỉ.',
-    prompt: 'Kỳ tới mình nên đăng ký những môn nào theo khung chương trình, cần lưu ý môn tiên quyết gì và nên học như thế nào?',
+    title: 'Next term courses',
+    description: 'Which courses to take next, prerequisite order and a balanced credit load.',
+    prompt: 'Which courses should I register for next term according to my curriculum, which prerequisites should I watch, and how should I study them?',
   },
   {
     icon: BookOpen,
-    title: 'Phương pháp học môn khó',
-    description: 'Chiến lược ôn thi, phân bổ thời gian và cách qua các môn chuyên ngành.',
-    prompt: 'Tư vấn cho mình phương pháp học và lộ trình ôn tập hiệu quả cho các môn chuyên ngành khó trong kỳ này.',
+    title: 'Study hard courses',
+    description: 'Exam strategy, time planning and how to pass major courses.',
+    prompt: 'Advise me on study methods and an effective revision plan for the hard major courses this term.',
   },
   {
     icon: GraduationCap,
-    title: 'Kiểm tra tiến độ tốt nghiệp',
-    description: 'Đánh giá tín chỉ tích lũy, cảnh báo học vụ và kế hoạch ra trường đúng hạn.',
-    prompt: 'Đánh giá tiến độ tín chỉ và tình trạng học tập hiện tại của mình, tư vấn kế hoạch để tốt nghiệp đúng hạn.',
+    title: 'Graduation progress',
+    description: 'Credits earned, academic warnings and a plan to graduate on time.',
+    prompt: 'Review my credit progress and current academic standing, and advise me on a plan to graduate on time.',
   },
 ] as const;
 
@@ -51,24 +51,24 @@ export function ChatWelcomeState({
         <Sparkles className="size-6" weight="fill" />
       </span>
       <h2 className="mt-4 text-lg font-semibold tracking-tight text-ink-primary">
-        Xin chào{userName ? `, ${userName}` : ''}! Mình là AI Advisor của bạn
+        Hi{userName ? `, ${userName}` : ''}! I'm your AI Advisor
       </h2>
       <p className="mt-1 max-w-lg text-[13px] text-ink-muted">
-        Hỏi mình về định hướng học tập, cách học các môn chuyên ngành, phân tích điểm mạnh/yếu từ bảng điểm hoặc lập lộ trình tốt nghiệp.
+        Ask me about your study direction, how to approach major courses, strengths and weaknesses in your transcript, or a plan to graduate.
       </p>
 
       {!studentContext.isLoading && (!studentContext.hasTranscript || !studentContext.hasCurriculum) && (
         <InlineAlert tone="warning" role="status" className="mt-4 w-full items-center justify-between text-xs">
           <span>
-            Bạn chưa có đủ dữ liệu bảng điểm/khung chương trình — hãy tải lên để AI phân tích chính xác, hoặc nhập trực tiếp điểm các môn vào khung chat.
+            Your transcript or curriculum is missing. Upload it for an accurate analysis, or type your grades into the chat.
           </span>
           <div className="flex shrink-0 items-center gap-2">
             {!studentContext.hasTranscript && (
               <Link
-                to="/student/curriculum"
+                to="/student/curriculum?drawer=import"
                 className="inline-flex items-center gap-1 rounded-md bg-brand px-2.5 py-1.5 font-semibold text-white transition-colors hover:bg-brand-hover"
               >
-                <UploadSimple className="size-3.5" /> Tải bảng điểm
+                <UploadSimple className="size-3.5" /> Upload transcript
               </Link>
             )}
             {!studentContext.hasCurriculum && (
@@ -76,7 +76,7 @@ export function ChatWelcomeState({
                 to="/student/curriculum-goals"
                 className="inline-flex items-center gap-1 rounded-md border border-amber-600/20 bg-white px-2.5 py-1.5 font-semibold text-amber-900 transition-colors hover:bg-amber-50"
               >
-                Chọn ngành/khóa
+                Choose major
               </Link>
             )}
           </div>

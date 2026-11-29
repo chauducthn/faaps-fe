@@ -208,7 +208,7 @@ export default function StudentCurriculumGoals() {
           <span className="flex flex-wrap items-center gap-2">
             Study Journey needs your real grades to calculate your GPA path and graduation timeline.
             <Link
-              to="/student/curriculum"
+              to="/student/curriculum?drawer=import"
               className="inline-flex h-7 items-center gap-1 rounded-md bg-brand px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-hover"
             >
               Go to Import <ArrowRight className="size-3.5" aria-hidden />

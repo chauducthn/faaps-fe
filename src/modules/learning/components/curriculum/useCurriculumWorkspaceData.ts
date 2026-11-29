@@ -3,14 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { studentAcademicService } from '../../../academic/services/studentAcademicService';
 import { ACADEMIC_BLOCK_QUERY_KEY, academicBlockService } from '../../../management/services/academic-block.service';
 import { useMyCurriculum, useMyCurriculumCourses, useMyProfile, useMyProgress, useMyTranscript } from '../../hooks/queries/useStudentQueries';
-import { computeEffectiveCurrentSem } from '../journey/studyJourneyHelpers';
+import { advanceSemCode, computeEffectiveCurrentSem } from '../journey/studyJourneyHelpers';
 import { planSemesterBlocks } from './curriculumBlockPlanner';
 import { buildAttemptHistoryMap, buildCurriculumCourseDetail, buildTermTabs, buildTranscriptMap, classifyStatus } from './curriculumCourseHelpers';
 import { buildPoolCourseCodes, DRAFT_TAB_ID } from './curriculumDraftHelpers';
 import { buildJourneyTabs } from './curriculumJourneyBuilder';
 import { useCurriculumSchedule } from './useCurriculumSchedule';
 
-export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'setup') {
+/** The strip's "All" tab: every term in one scroll, grouped by term. */
+export const ALL_TAB_ID = '__all__';
+
+export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool') {
   const profile = useMyProfile();
   const progress = useMyProgress();
   const curriculum = useMyCurriculum();
@@ -62,6 +65,7 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'se
   }, [rightPanelMode, viewMode]);
 
   useEffect(() => {
+    if (activeTabId === ALL_TAB_ID) return;
     if (termTabs.length === 0 || (activeTabId !== null && termTabs.some((t) => t.id === activeTabId))) return;
     const draft = termTabs.find((t) => t.id === DRAFT_TAB_ID);
     const preferred = profile.data?.currentSemester;
@@ -69,7 +73,69 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'se
     setActiveTabId(draft?.id ?? prefTab?.id ?? termTabs.find((t) => t.sem === 1)?.id ?? termTabs[0].id);
   }, [termTabs, activeTabId, profile.data?.currentSemester]);
 
-  const currentTab = useMemo(() => termTabs.find((t) => t.id === activeTabId) ?? termTabs[0] ?? null, [termTabs, activeTabId]);
+  const isAllTerms = activeTabId === ALL_TAB_ID;
+  const currentTab = useMemo(
+    () => (isAllTerms ? null : termTabs.find((t) => t.id === activeTabId) ?? termTabs[0] ?? null),
+    [termTabs, activeTabId, isAllTerms],
+  );
+  /**
+   * The strip's three slides. My Journey: finished calendar terms / the term in progress plus the Draft / the
+   * plan terms ahead. Curriculum: semesters before, at and after the student's current one.
+   */
+  const termGroups = useMemo(() => {
+    const groups: { past: typeof termTabs; now: typeof termTabs; future: typeof termTabs } = { past: [], now: [], future: [] };
+    for (const t of termTabs) {
+      if (viewMode === 'journey') {
+        if (t.sem === 99) groups.now.push(t);
+        else if (t.id.startsWith('real-')) {
+          const studying = t.courses.some(
+            (c) => classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase())) === 'IN_PROGRESS',
+          );
+          (studying ? groups.now : groups.past).push(t);
+        } else groups.future.push(t);
+      } else if (t.sem < effectiveCurrentSem) groups.past.push(t);
+      else if (t.sem === effectiveCurrentSem) groups.now.push(t);
+      else groups.future.push(t);
+    }
+    return groups;
+  }, [termTabs, viewMode, transcriptByCode, effectiveCurrentSem]);
+
+  /** The term the strip opens on: the one being studied (or the Draft), else the current semester. */
+  const nowTabId = termGroups.now[0]?.id ?? termGroups.future[0]?.id ?? termTabs[termTabs.length - 1]?.id;
+
+  /**
+   * Short time labels for the strip (FA2026 -> FA26). In My Journey the plan terms after the Draft get the next
+   * calendar codes; Curriculum semesters are not dated, so they keep "Sem N".
+   */
+  const termTimeLabels = useMemo(() => {
+    const map = new Map<string, { short: string; note?: string }>();
+    let last: string | null = null;
+    for (const t of termTabs) {
+      const m = /(SP|SU|FA)(\d{4})/i.exec(t.label);
+      let code = m ? `${m[1].toUpperCase()}${m[2]}` : null;
+      if (!code && viewMode === 'journey' && last) code = advanceSemCode(last, 1);
+      if (!code) {
+        map.set(t.id, { short: t.label });
+        continue;
+      }
+      last = code;
+      map.set(t.id, {
+        short: `${code.slice(0, 2)}${code.slice(4)}`,
+        note: t.sem === 99 ? 'Draft' : /OJT/i.test(t.label) ? 'OJT' : t.id.startsWith('real-') ? undefined : 'Plan',
+      });
+    }
+    return map;
+  }, [termTabs, viewMode]);
+
+  /** Failed courses per term tab, for the red dot on the strip. */
+  const failedByTabId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const t of termTabs) {
+      const failed = t.courses.filter((c) => classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase())) === 'FAILED').length;
+      if (failed > 0) map.set(t.id, failed);
+    }
+    return map;
+  }, [termTabs, transcriptByCode]);
   const totalCredits = useMemo(() => allCourses.reduce((s, c) => s + c.credits, 0), [allCourses]);
   const passedCredits = useMemo(
     () => allCourses.reduce((s, c) => (classifyStatus(transcriptByCode.get(c.code.trim().toUpperCase())) === 'PASSED' ? s + c.credits : s), 0),
@@ -79,12 +145,13 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'se
   const isSearching = search.trim().length > 0;
   const visibleCourses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return currentTab?.courses ?? [];
+    if (!q) return isAllTerms ? termTabs.flatMap((t) => t.courses) : currentTab?.courses ?? [];
     return allCourses.filter((c) => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.groupName ?? '').toLowerCase().includes(q));
-  }, [allCourses, currentTab, search]);
+  }, [allCourses, currentTab, search, isAllTerms, termTabs]);
 
+  // No automatic pick: until the student chooses a course, the side panel summarises the term instead.
   const selectedCourse = useMemo(
-    () => (selectedCode ? visibleCourses.find((c) => c.code === selectedCode) ?? allCourses.find((c) => c.code === selectedCode) ?? null : null) ?? visibleCourses[0] ?? null,
+    () => (selectedCode ? visibleCourses.find((c) => c.code === selectedCode) ?? allCourses.find((c) => c.code === selectedCode) ?? null : null),
     [allCourses, selectedCode, visibleCourses],
   );
   const selectedTermLabel = useMemo(
@@ -101,6 +168,13 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'se
     () => (currentTab && !isSearching ? planSemesterBlocks(visibleCourses, currentTab.sem, profile.data?.cohort, blockConfigQuery.data, currentTab.prepIndex) : undefined),
     [currentTab, isSearching, visibleCourses, profile.data?.cohort, blockConfigQuery.data],
   );
+  const allTermSections = useMemo(
+    () =>
+      isAllTerms && !isSearching
+        ? termTabs.map((t) => ({ tab: t, sections: planSemesterBlocks(t.courses, t.sem, profile.data?.cohort, blockConfigQuery.data, t.prepIndex) }))
+        : [],
+    [isAllTerms, isSearching, termTabs, profile.data?.cohort, blockConfigQuery.data],
+  );
   const maxCoursesLimit = blockConfigQuery.data?.limits.maxCoursesPerSemester ?? 7;
   const maxCreditsLimit = blockConfigQuery.data?.limits.maxCreditsPerSemester ?? 21;
   const overLimit = !!currentTab && currentTab.sem > 0 && (currentTab.courses.length > maxCoursesLimit || currentTab.credits > maxCreditsLimit);
@@ -112,5 +186,6 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool' | 'se
     effectiveCurrentSem, allCourses, curriculumCodes, poolCourseCodes, termTabs, currentTab,
     totalCredits, passedCredits, currentGpa, isSearching, visibleCourses, selectedCourse,
     selectedTermLabel, detailQuery, blockSections, maxCoursesLimit, maxCreditsLimit, overLimit, adaptedDetail,
+    isAllTerms, failedByTabId, allTermSections, termGroups, nowTabId, termTimeLabels,
   };
 }

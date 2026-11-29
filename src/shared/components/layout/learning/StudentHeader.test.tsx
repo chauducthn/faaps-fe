@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAdvisorDrawer } from '@/modules/ai/stores/useAdvisorDrawer';
+import { useSetupDrawer } from '@/modules/learning/stores/useSetupDrawer';
 import { StudentHeaderExtra } from './StudentHeader';
 
 vi.mock('./StudentNotificationBell', () => ({ StudentNotificationBell: () => null }));
@@ -40,5 +41,38 @@ describe('Advisor Assistant in the student header', () => {
   it('opens on arrival from the old chat URL', () => {
     renderHeader({ openAdvisor: true });
     expect(screen.getByRole('dialog', { name: 'Advisor Assistant' })).toBeInTheDocument();
+  });
+});
+
+vi.mock('@/modules/learning/components/MajorCurriculumCard', () => ({ MajorCurriculumCard: () => <p>major card</p> }));
+vi.mock('@/modules/learning/components/FlmPreferencesCard', () => ({ FlmPreferencesCard: () => <p>electives card</p> }));
+vi.mock('@/modules/learning/components/TranscriptImport', () => ({ TranscriptImport: () => <p>transcript import</p> }));
+
+describe('Curriculum setup in the student header', () => {
+  afterEach(() => useSetupDrawer.setState({ open: false, focus: null }));
+
+  it('opens major, electives and transcript import from the gear', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/student']}>
+          <StudentHeaderExtra />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Curriculum setup' }));
+    const dialog = screen.getByRole('dialog', { name: 'Curriculum setup' });
+    expect(dialog).toHaveTextContent('transcript import');
+  });
+
+  it('opens at the import from an "Upload transcript" link', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/student/curriculum?drawer=import']}>
+          <StudentHeaderExtra />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Curriculum setup' })).toBeInTheDocument();
+    expect(useSetupDrawer.getState().focus).toBe('import');
   });
 });
