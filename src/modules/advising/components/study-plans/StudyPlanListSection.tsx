@@ -13,6 +13,13 @@ export const STUDY_PLAN_STATUS_TONE: Record<string, StatusPillTone> = {
   NEEDS_REVISION: 'warning',
 };
 
+export const STUDY_PLAN_STATUS_LABEL: Record<string, string> = {
+  SUBMITTED: 'Submitted',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  NEEDS_REVISION: 'Needs revision',
+};
+
 export function initialsOf(name: string | null | undefined) {
   return (name ?? '')
     .split(' ')
@@ -53,7 +60,7 @@ export function StudyPlanList({
   onRetry,
 }: StudyPlanListProps) {
   return (
-    <div className="mt-5">
+    <div>
       {isLoading ? (
         <ul className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -103,7 +110,7 @@ export function StudyPlanList({
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <StatusPill tone={STUDY_PLAN_STATUS_TONE[plan.status] ?? 'brand'}>
-                        {plan.status.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+                        {STUDY_PLAN_STATUS_LABEL[plan.status] ?? plan.status}
                       </StatusPill>
                       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
                         <BookOpenCheck className="size-3.5 text-ink-subtle" aria-hidden />

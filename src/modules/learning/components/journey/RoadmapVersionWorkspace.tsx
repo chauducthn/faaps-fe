@@ -19,12 +19,12 @@ const TABS: { kind: TabKind; label: string; empty: string }[] = [
   {
     kind: 'SYSTEM',
     label: 'System',
-    empty: 'Set your goals on the right, then select “Generate roadmap” for a plan built from your curriculum.',
+    empty: 'Open Goals, set your goals, then select “Generate roadmap” for a plan built from your curriculum.',
   },
   {
     kind: 'AI',
     label: 'AI',
-    empty: 'Select “Improve with AI” on the right. The AI reorders the system plan for your goals.',
+    empty: 'Open Goals and select “Improve with AI”. The AI reorders the system plan for your goals.',
   },
 ];
 
@@ -65,6 +65,8 @@ interface Props {
   className?: string;
   /** Live GPA and credits, shown in the plan stats. */
   progress?: JourneyProgress;
+  /** Always shown at the end of the header row (the Goals button). */
+  headerAction?: ReactNode;
 }
 
 /** Left column of Study Journey: the System and AI journeys, which one the student follows, and the editor. */
@@ -82,6 +84,7 @@ export function RoadmapVersionWorkspace({
   onSaveCustom,
   className,
   progress,
+  headerAction,
 }: Props) {
   const [editingFrom, setEditingFrom] = useState<RoadmapVersionKind | null>(null);
   const tab: TabKind = viewKind === 'CUSTOM' ? customTab(versions) : viewKind;
@@ -117,8 +120,10 @@ export function RoadmapVersionWorkspace({
     </div>
   );
 
-  const controls = shownKind && !generating && (
+  const controls = (
     <div className="flex items-center gap-2">
+      {shownKind && !generating && (
+        <>
       <label
         className={cn(
           'inline-flex h-9 items-center gap-2 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink-secondary',
@@ -160,6 +165,9 @@ export function RoadmapVersionWorkspace({
         <PencilSimple className="size-4" aria-hidden />
         Customize
       </button>
+        </>
+      )}
+      {headerAction}
     </div>
   );
 
@@ -206,8 +214,11 @@ export function RoadmapVersionWorkspace({
     );
   }
 
+  const showBoard = !editingFrom && !!roadmap && !isLoading && !generating;
   return (
-    <section className={cn(studentPaneClass, 'min-h-[28rem]', className)} aria-label="Study roadmap">
+    <div className={cn('flex min-h-0 flex-col gap-4', className)}>
+    {showBoard && roadmap && <RoadmapOverview roadmap={roadmap} source={source} progress={progress} />}
+    <section className={cn(studentPaneClass, 'min-h-[28rem] lg:flex-1')} aria-label="Study roadmap">
       {editingFrom && editingBase ? (
         <>
           <div className="flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5">{versionTabs}</div>
@@ -229,14 +240,17 @@ export function RoadmapVersionWorkspace({
           roadmap={roadmap}
           leading={versionTabs}
           trailing={controls}
-          overview={<RoadmapOverview roadmap={roadmap} source={source} progress={progress} />}
         />
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5">{versionTabs}</div>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5">
+            {versionTabs}
+            {headerAction}
+          </div>
           {body}
         </>
       )}
     </section>
+    </div>
   );
 }

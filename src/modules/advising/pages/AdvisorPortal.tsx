@@ -1,22 +1,25 @@
 // Advisor Portal overview dashboard.
+//
+// The page is the advisor's landing view: a greeting, the metrics that need attention, the
+// shared request queue and the students in their care. The request table keeps its own tabs
+// so the advisor can work the queue without leaving the overview.
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, MagnifyingGlass as Search } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useAuth } from '../../auth/stores/useAuth';
 import { useAdviseeStudents, useAdvisorAdvisingRequests } from '../hooks/queries/useAdvisorQueries';
 import { useRequiredCredits } from '../hooks/queries/useRequiredCredits';
 import { RequestListTable } from '../components/RequestListTable';
-import { AtRiskStudentsWidget } from '../components/AtRiskStudentsWidget';
 import { StudentsAtRiskWidget } from '../components/StudentsAtRiskWidget';
+import { AtRiskStudentsWidget } from '../components/AtRiskStudentsWidget';
 import { Student360Modal } from '../components/Student360Modal';
 import { advisorService, type AdvisorStudentDetail } from '../services/advisorService';
 import { apiMessage } from '@/shared/lib/apiMessage';
 import { AdvisorPortalHeader, AdvisorQuickLinks } from '../components/portal/AdvisorPortalHeader';
 import { AssignedStudentsSection } from '../components/portal/AssignedStudentsSection';
-import { cn } from '@/shared/lib/utils';
-import { studentInputClass } from '@/shared/components/learning/studentStyles';
+import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
 
 const COUNT_SIZE = 50;
 
@@ -82,16 +85,13 @@ export default function AdvisorPortal() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <label className={cn(studentInputClass(), 'flex w-full items-center gap-2 px-3 sm:w-72')}>
-              <Search className="size-4 shrink-0 text-ink-subtle" aria-hidden />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by student or title..."
-                aria-label="Search requests"
-                className="w-full flex-1 bg-transparent text-sm font-medium text-ink-primary outline-none placeholder:font-normal placeholder:text-ink-subtle"
-              />
-            </label>
+            <AdvisorSearchField
+              value={search}
+              onChange={setSearch}
+              placeholder="Search by student or title..."
+              ariaLabel="Search requests"
+              className="sm:w-72"
+            />
             <Link
               to="/advisor/advising-requests"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft"

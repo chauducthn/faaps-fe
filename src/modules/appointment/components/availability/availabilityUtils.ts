@@ -23,32 +23,64 @@ export const WEEKDAYS: WeekdayOption[] = [
   { value: 7, short: 'Sun', full: 'Sunday' },
 ];
 
-export const START_OPTIONS: string[] = (() => {
-  const out: string[] = [];
-  for (let h = 7; h <= 19; h++) {
-    out.push(`${String(h).padStart(2, '0')}:00`);
-    if (h < 19) out.push(`${String(h).padStart(2, '0')}:30`);
-  }
-  return out;
-})();
+/**
+ * A slot range with the weekdays it spans, e.g. "Tuesday to Thursday · 09:00 – 11:30".
+ *
+ * A slot that sits on one day reads "Tuesday · 09:00 – 11:30".
+ */
+export function describeSlotRange(slot: AvailabilitySlot): string {
+  const from = WEEKDAYS.find((d) => d.value === slot.dayOfWeek)?.full ?? '—';
+  return `${from} · ${slot.startTime} – ${slot.endTime}`;
+}
 
-export const DURATION_OPTIONS = [
-  { value: 30, label: '30 min' },
-  { value: 45, label: '45 min' },
-  { value: 60, label: '1 hour' },
-  { value: 90, label: '1h 30m' },
-  { value: 120, label: '2 hours' },
-];
+/** The latest end time a slot may reach. */
+export const LATEST_END = '20:00';
 
 export function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
-export function toHHMM(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
+/**
+ * Normalises what the advisor typed into a `HH:MM` string.
+ *
+ * Accepts `9`, `9:0`, `09`, `0930`, `09:30` and returns `HH:MM`. Returns an empty
+ * string when the text cannot be read as a time, so the caller can keep the raw text
+ * while the field still has focus.
+ */
+export function normalizeTime(raw: string): string {
+  const text = raw.trim().replace(/\s/g, '');
+  if (!text) return '';
+
+  const withColon = text.includes(':') ? text : text.length <= 2 ? `${text}:00` : `${text.slice(0, -2)}:${text.slice(-2)}`;
+  const [hRaw, mRaw] = withColon.split(':');
+  const h = Number(hRaw);
+  const m = mRaw === undefined ? 0 : Number(mRaw);
+
+  if (!Number.isInteger(h) || !Number.isInteger(m)) return '';
+  if (h < 0 || h > 23 || m < 0 || m > 59) return '';
+
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** True when the text is a valid `HH:MM` time. */
+export function isValidTime(raw: string): boolean {
+  return /^\d{2}:\d{2}$/.test(raw) && toMinutes(raw) < 24 * 60;
+}
+
+/** Formats a slot as a compact range, e.g. "09:00 – 11:30". */
+export function formatSlotRange(slot: AvailabilitySlot): string {
+  return `${slot.startTime} – ${slot.endTime}`;
+}
+
+/** Minutes covered by a slot; never negative. */
+export function slotMinutes(slot: AvailabilitySlot): number {
+  return Math.max(0, toMinutes(slot.endTime) - toMinutes(slot.startTime));
+}
+
+/** "3 slots" / "1 slot" */
+export function slotCountLabel(count: number): string {
+  return `${count} slot${count === 1 ? '' : 's'}`;
 }
 
 export function sortSlots(slots: AvailabilitySlot[]): AvailabilitySlot[] {

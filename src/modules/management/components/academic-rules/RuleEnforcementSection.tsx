@@ -105,12 +105,12 @@ export function RuleEnforcementSection({
           </div>
           <p className="mt-1 text-[11px] text-ink-subtle">
             {isCreate
-              ? 'Starts as DRAFT.'
+              ? 'Starts as Draft.'
               : initial?.status === 'DRAFT'
-                ? 'Publish when ready.'
+                ? 'Draft: editable, set Active when ready.'
                 : initial?.status === 'ACTIVE'
-                  ? 'Live & read-only.'
-                  : 'Archived.'}
+                  ? 'Active: enforced and read-only.'
+                  : 'Inactive: not enforced, editable.'}
           </p>
         </div>
       </div>

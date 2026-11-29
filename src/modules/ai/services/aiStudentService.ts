@@ -19,6 +19,9 @@ import type {
   StudyRoadmap,
 } from '../types/ai-student';
 
+/** A chat answer can run several model calls (tool calls, then the reply), so it gets more than the 30s default. */
+const AI_REPLY_TIMEOUT_MS = 120_000;
+
 export const aiStudentService = {
   /** Danh sách hội thoại chat AI của chính sinh viên. */
   listConversations: async (): Promise<AiConversation[]> => {
@@ -55,9 +58,72 @@ export const aiStudentService = {
     const { data } = await apiClient.post<SendAiMessageResult>(
       `/student/ai/conversations/${conversationId}/messages`,
       body,
-      { headers: await getCsrfHeaders() },
+      // An answer that runs tools (Draft, marks, roadmap) takes several model calls: allow up to two minutes.
+      { headers: await getCsrfHeaders(), timeout: AI_REPLY_TIMEOUT_MS },
     );
     return data;
+  },
+
+  /**
+   * Sends a message and streams the answer: {@code onText} gets the whole answer so far each time a piece
+   * arrives. Resolves with the saved question and answer. Falls back to the plain request when the stream cannot
+   * be opened (an expired session is then refreshed by apiClient).
+   */
+  sendMessageStream: async (
+    conversationId: string,
+    body: SendAiMessageDto,
+    onText: (textSoFar: string) => void,
+  ): Promise<SendAiMessageResult> => {
+    const base = apiClient.defaults.baseURL ?? '/api';
+    let response: Response;
+    try {
+      response = await fetch(`${base}/student/ai/conversations/${conversationId}/messages/stream`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(await getCsrfHeaders()) },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      return aiStudentService.sendMessage(conversationId, body);
+    }
+    if (!response.ok || !response.body) {
+      return aiStudentService.sendMessage(conversationId, body);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let text = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut = buffer.indexOf('\n\n');
+      while (cut >= 0) {
+        const block = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 2);
+        cut = buffer.indexOf('\n\n');
+        const event = /^event: (.*)$/m.exec(block)?.[1]?.trim();
+        const data = block
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\n');
+        if (!event) continue;
+        const payload = data ? JSON.parse(data) : {};
+        if (event === 'delta') {
+          text += payload.text ?? '';
+          onText(text);
+        } else if (event === 'reset') {
+          text = '';
+          onText(text);
+        } else if (event === 'done') {
+          return payload as SendAiMessageResult;
+        } else if (event === 'error') {
+          throw new Error(payload.message || 'Unable to send the message.');
+        }
+      }
+    }
+    throw new Error('The answer stopped before it finished. Please try again.');
   },
 
   /** Gửi tin nhắn kèm file/ảnh (bảng điểm Excel/CSV/PDF/ảnh...) để AI đọc và cập nhật profile nếu được yêu cầu. */
@@ -79,6 +145,7 @@ export const aiStudentService = {
           ...(await getCsrfHeaders()),
           'Content-Type': 'multipart/form-data',
         },
+        timeout: AI_REPLY_TIMEOUT_MS,
       },
     );
     return data;
@@ -121,8 +188,8 @@ export const aiStudentService = {
   generateAiRoadmap: async (body: GenerateRoadmapDto = {}): Promise<StudyRoadmap> => {
     const { data } = await apiClient.post<StudyRoadmap>('/student/ai/roadmap/ai', body, {
       headers: await getCsrfHeaders(),
-      // The AI call can take up to a minute.
-      timeout: 120_000,
+      // The plan and the per-course study guides are two parallel AI calls that can take two minutes or more.
+      timeout: 300_000,
     });
     return data;
   },

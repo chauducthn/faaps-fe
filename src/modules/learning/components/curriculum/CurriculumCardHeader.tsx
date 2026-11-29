@@ -6,7 +6,7 @@ interface Props {
   showControls: boolean;
   search: string;
   onSearchChange: (val: string) => void;
-  /** Shown just before the search box (the status filter). */
+  /** Shown just after the search box (the status filter). */
   filterSlot?: ReactNode;
 }
 
@@ -26,7 +26,6 @@ export function CurriculumCardHeader({
       </div>
       {showControls && (
         <div className="flex flex-wrap items-center gap-2">
-          {filterSlot}
           <div className="relative w-48 sm:w-56">
             <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden />
             <input
@@ -47,6 +46,7 @@ export function CurriculumCardHeader({
               </button>
             )}
           </div>
+          {filterSlot}
         </div>
       )}
     </div>

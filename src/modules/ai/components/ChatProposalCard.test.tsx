@@ -34,6 +34,45 @@ describe('ChatProposalCard', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
   });
 
+  it('names a Draft change and a grade update by what they change', () => {
+    const { unmount } = renderCard({
+      ...proposal,
+      kind: 'DRAFT',
+      changes: ['ECI101 Introduction to Electronic Components: Course Pool -> Draft'],
+      terms: [],
+      projectedGraduationTerm: null,
+    });
+    expect(screen.getByText('Proposed Draft change')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Update my Draft/ })).toBeEnabled();
+    unmount();
+
+    renderCard({
+      ...proposal,
+      kind: 'GRADES',
+      status: 'APPLIED',
+      changes: ['PRF192 Practical Exam: — -> 7.5'],
+      terms: [],
+      projectedGraduationTerm: null,
+    });
+    expect(screen.getByText('Proposed grade update')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Course Learning Plan' })).toHaveAttribute('href', '/student/learning-plan');
+  });
+
+  it('offers to add proposed learning tasks to the plan', () => {
+    renderCard({
+      ...proposal,
+      kind: 'TASKS',
+      changes: ['DCD301 + Install ModelSim and run a first testbench (due 2027-01-20)'],
+      warnings: [],
+      terms: [],
+      projectedGraduationTerm: null,
+    });
+    expect(screen.getByText('Proposed learning tasks')).toBeInTheDocument();
+    expect(screen.getByText('DCD301 + Install ModelSim and run a first testbench (due 2027-01-20)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add to my plan/ })).toBeEnabled();
+  });
+
   it('has no buttons once applied', () => {
     renderCard({ ...proposal, status: 'APPLIED' });
     expect(screen.getByText('Applied')).toBeInTheDocument();

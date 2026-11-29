@@ -15,23 +15,19 @@ const SELECT_CLASS = cn(
 export function AiConfigFilterBar({
   search,
   provider,
-  purpose,
   status,
   hasFilters,
   onSearchChange,
   onProviderChange,
-  onPurposeChange,
   onStatusChange,
   onClear,
 }: {
   search: string;
   provider: string;
-  purpose: string;
   status: 'ALL' | 'ACTIVE' | 'INACTIVE';
   hasFilters: boolean;
   onSearchChange: (val: string) => void;
   onProviderChange: (val: string) => void;
-  onPurposeChange: (val: string) => void;
   onStatusChange: (val: 'ALL' | 'ACTIVE' | 'INACTIVE') => void;
   onClear: () => void;
 }) {
@@ -69,16 +65,6 @@ export function AiConfigFilterBar({
           <option value="GEMINI">Google AI Studio</option>
           <option value="OPENROUTER">OpenRouter</option>
           <option value="OTHER">Other</option>
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" />
-      </div>
-
-      <div className="relative w-[calc(50%-0.25rem)] shrink-0 sm:w-[138px]">
-        <select value={purpose} onChange={(e) => onPurposeChange(e.target.value)} aria-label="Filter by purpose" className={SELECT_CLASS}>
-          <option value="ALL">All purposes</option>
-          <option value="CHAT">Chat</option>
-          <option value="EMBEDDING">Embedding</option>
-          <option value="OCR">OCR</option>
         </select>
         <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle" />
       </div>

@@ -3,16 +3,16 @@ import { getCsrfHeaders } from '../../../shared/lib/csrf';
 import type { PaginatedData } from '../../../shared/types/api';
 import type {
   AcademicAdvisingDetail, AcademicAdvisingRequest, AcademicStudentProfile, AssignmentStatus,
-  BlockPlacement, Course, CourseDetail, CoursePlan, Curriculum, CurriculumCourse, CurriculumPlan,
-  FlmPreferencesView, ImportHistory, ImportPreview, LearningTask, Progress, Semester,
+  BlockPlacement, Course, CourseDetail, CourseGradeSheet, CoursePlan, Curriculum, CurriculumCourse,
+  CurriculumPlan, FlmPreferencesView, ImportHistory, ImportPreview, LearningTask, Progress, Semester,
   StudyJourneyGoal, TranscriptRow,
 } from './studentAcademicTypes';
 
 export type {
   AcademicAdvisingDetail, AcademicAdvisingRequest, AcademicStudentProfile, AssignmentStatus,
-  BlockPlacement, Course, CourseDetail, CoursePlan, Curriculum, CurriculumCourse, CurriculumPlan,
-  FlmPreferencesView, ImportHistory, ImportPreview, ImportRow, LearningTask, Progress, Semester,
-  StudyJourneyGoal, TranscriptRow,
+  BlockPlacement, Course, CourseDetail, CourseGradeSheet, CoursePlan, Curriculum, CurriculumCourse,
+  CurriculumPlan, FlmPreferencesView, GradeColumn, ImportHistory, ImportPreview, ImportRow, LearningTask,
+  Progress, Semester, StudyJourneyGoal, TranscriptRow,
 } from './studentAcademicTypes';
 
 const get = async <T>(path: string, params?: object): Promise<T> =>
@@ -143,6 +143,12 @@ export const studentAcademicService = {
   updateTask: async (planId: string, taskId: string, completed: boolean) =>
     (await apiClient.patch<CoursePlan>(`/student/course-learning-plans/${planId}/tasks/${taskId}`,
       { completed }, { headers: await getCsrfHeaders() })).data,
+  /** The student's marks for a course, one column per graded part of its syllabus. */
+  courseGrades: (courseId: string) => get<CourseGradeSheet>(`/course-grades/${courseId}`),
+  /** Saves the marks (null = not entered); once every column has a mark the transcript is updated too. */
+  saveCourseGrades: async (courseId: string, scores: Record<string, number | null>, block?: string | null) =>
+    (await apiClient.put<CourseGradeSheet>(`/student/course-grades/${courseId}`, { scores, block: block ?? null },
+      { headers: await getCsrfHeaders() })).data,
   assignment: () => get<AssignmentStatus>('/advisor-assignment'),
   requestAdvisor: () => post<{ id: string; status: string }>('/advisor-assignment-requests'),
   advisingRequests: () => get<AcademicAdvisingRequest[]>('/advising-requests'),

@@ -38,7 +38,7 @@ const STANDING_LABEL: Record<string, string> = {
 const AXIS_TICK = { fontSize: 11, fill: 'var(--ink-subtle)', fontWeight: 600 };
 
 /** Chart colors per theme, read by the marks as CSS variables. */
-const VIZ_VARS =
+export const VIZ_VARS =
   '[--viz-cum:#f26f21] [--viz-sem:#2a78d6] [--viz-surface:#ffffff] ' +
   'dark:[--viz-cum:#d95926] dark:[--viz-sem:#3987e5] dark:[--viz-surface:var(--surface-page)]';
 

@@ -6,8 +6,10 @@ import { CurriculumCourseDetailPanel } from './curriculum/CurriculumCourseDetail
 import { CurriculumCoursePoolPanel } from './curriculum/CurriculumCoursePoolPanel';
 import { CurriculumCourseTable } from './curriculum/CurriculumCourseTable';
 import { CourseMoveMenu, type MoveTarget } from './curriculum/CourseMoveMenu';
-import { StatusFilterChips, type StatusFilter } from './curriculum/CurriculumTableToolbar';
+import { StatusFilterMenu, type StatusFilter } from './curriculum/CurriculumTableToolbar';
 import { CurriculumTermSummary } from './curriculum/CurriculumTermSummary';
+import { CurriculumGpaTrend } from './curriculum/CurriculumGpaTrend';
+import { CurriculumTermScores } from './curriculum/CurriculumTermScores';
 import { TermHeaderBar } from './curriculum/TermHeaderBar';
 import { isCourseDraggable } from './curriculum/curriculumBlockRules';
 import { classifyStatus, type TermTab } from './curriculum/curriculumCourseHelpers';
@@ -225,7 +227,7 @@ export function StudentCurriculumCoursesCard({
             search={d.search}
             onSearchChange={d.setSearch}
             filterSlot={
-              <StatusFilterChips counts={statusCounts} statusFilter={statusFilter} onStatusFilterChange={setStatusFilter} />
+              <StatusFilterMenu counts={statusCounts} statusFilter={statusFilter} onStatusFilterChange={setStatusFilter} />
             }
           />
 
@@ -396,6 +398,24 @@ export function StudentCurriculumCoursesCard({
               maxCredits={d.isAllTerms || !d.currentTab || d.currentTab.sem <= 0 ? undefined : d.maxCreditsLimit}
               maxCourses={d.isAllTerms || !d.currentTab || d.currentTab.sem <= 0 ? undefined : d.maxCoursesLimit}
               onSelectCourse={selectCourse}
+              trend={
+                d.isAllTerms || !d.currentTab ? (
+                  <CurriculumGpaTrend
+                    courses={d.allCourses}
+                    transcriptByCode={d.transcriptByCode}
+                    semesters={d.progressSemesters}
+                    axis={d.viewMode === 'journey' ? 'term' : 'semester'}
+                  />
+                ) : (
+                  <CurriculumTermScores
+                    courses={d.currentTab.courses}
+                    transcriptByCode={d.transcriptByCode}
+                    attemptsByCode={d.attemptHistoryByCode}
+                    termCode={d.currentTab.id.startsWith('real-') ? d.currentTab.id.slice('real-'.length) : undefined}
+                    onSelectCourse={selectCourse}
+                  />
+                )
+              }
             />
           ) : (
             <CurriculumCourseDetailPanel

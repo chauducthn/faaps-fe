@@ -11,6 +11,8 @@ interface WeeklyCalendarProps {
   appointments: AdvisorAppointment[];
   isLoading: boolean;
   onSelect: (appointment: AdvisorAppointment) => void;
+  /** Extra classes for the scroll container that wraps the grid. */
+  className?: string;
 }
 
 /** Left accent of each status chip: warning / success / danger / neutral only. */
@@ -36,7 +38,7 @@ const STATUS_BG: Record<AdvisorAppointment['status'], string> = {
  * A lightweight 7-day grid (Mon -> Sun) built with plain Tailwind grid/flexbox.
  * Appointments are grouped per day and stacked vertically inside their column.
  */
-export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect }: WeeklyCalendarProps) {
+export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect, className }: WeeklyCalendarProps) {
   const days = useMemo(() => weekDays(weekAnchor), [weekAnchor]);
 
   const byDay = useMemo(() => {
@@ -54,7 +56,7 @@ export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect }
   }, [appointments, days]);
 
   return (
-    <div className="overflow-x-auto rounded-lg bg-white shadow-2xs">
+    <div className={cn('overflow-x-auto rounded-lg border border-line bg-white', className)}>
       <div className="min-w-[820px]">
         {/* Day headers */}
         <div className="grid grid-cols-7 border-b border-line">

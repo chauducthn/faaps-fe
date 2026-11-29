@@ -27,7 +27,6 @@ import { isRecentlyContacted } from '@/modules/advising/components/outreach/outr
 /** Bộ mục điều hướng gốc — badge được gắn động ở component bên dưới. */
 const NAV_SECTIONS: PortalNavSection[] = [
   {
-    title: 'WORKSPACE',
     items: [
       {
         label: 'Overview',
@@ -35,6 +34,17 @@ const NAV_SECTIONS: PortalNavSection[] = [
         icon: LayoutDashboard,
         end: true,
         description: 'Monitor advisee progress, pending requests, and upcoming sessions.',
+      },
+    ],
+  },
+  {
+    title: 'WORKSPACE',
+    items: [
+      {
+        label: 'Appointments',
+        to: '/advisor/appointments',
+        icon: CalendarDays,
+        description: 'Manage scheduled 1-on-1 advising sessions and consultation notes.',
       },
     ],
   },
@@ -58,17 +68,6 @@ const NAV_SECTIONS: PortalNavSection[] = [
         to: '/advisor/study-plans',
         icon: ClipboardCheck,
         description: 'Review, approve, or give feedback on student study plans.',
-      },
-    ],
-  },
-  {
-    title: 'APPOINTMENTS',
-    items: [
-      {
-        label: 'Appointments',
-        to: '/advisor/appointments',
-        icon: CalendarDays,
-        description: 'Manage scheduled 1-on-1 advising sessions and consultation notes.',
       },
     ],
   },

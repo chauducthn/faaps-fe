@@ -48,7 +48,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AiConfigPage />
+      <AiConfigPage initialSection="configs" />
     </QueryClientProvider>,
   );
 }
@@ -86,27 +86,23 @@ describe('AiConfigPage', () => {
     expect(totalLabel.parentElement?.textContent).not.toContain('—');
   });
 
-  it('toggles Active and Chat stat tiles independently', async () => {
+  it('filters by the Active tile, shows provider in its own column and has no purpose filter', async () => {
     const user = userEvent.setup();
     renderPage();
 
     expect(await screen.findByText('Gemini Chat')).toBeInTheDocument();
-
-    await user.click(screen.getByText('Chat on page'));
-    await waitFor(() => {
-      expect(listConfigs.mock.calls.at(-1)?.[0]).toMatchObject({ purpose: 'CHAT' });
-    });
+    expect(screen.getByRole('columnheader', { name: /Provider/ })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Filter by purpose' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /AI Knowledge/ })).toBeInTheDocument();
 
     await user.click(screen.getByText('Active on page'));
     await waitFor(() => {
-      expect(listConfigs.mock.calls.at(-1)?.[0]).toMatchObject({ purpose: 'CHAT', isActive: true });
+      expect(listConfigs.mock.calls.at(-1)?.[0]).toMatchObject({ isActive: true });
     });
 
     await user.click(screen.getByText('Total configurations'));
     await waitFor(() => {
-      const last = listConfigs.mock.calls.at(-1)?.[0];
-      expect(last?.purpose).toBeUndefined();
-      expect(last?.isActive).toBeUndefined();
+      expect(listConfigs.mock.calls.at(-1)?.[0]?.isActive).toBeUndefined();
     });
   });
 });

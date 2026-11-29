@@ -15,18 +15,18 @@ import { StudentNotificationBell } from './StudentNotificationBell';
 const HEADER_ICON_CLASS =
   'relative cursor-pointer rounded-md p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
 
-/** Opens Curriculum setup (major, electives, transcript import) from any student page. */
+/** Opens Curriculum setup (curriculum and electives, transcript import, Study Journey goals) from any student page. */
 function CurriculumSetupButton() {
   const open = useSetupDrawer((s) => s.open);
   const openAt = useSetupDrawer((s) => s.openAt);
   const setOpen = useSetupDrawer((s) => s.setOpen);
   const [params, setParams] = useSearchParams();
 
-  // Links such as "Upload transcript" arrive with ?drawer=import: open the drawer there, then drop the flag.
+  // Links such as "Upload transcript" arrive with ?drawer=import (or ?drawer=goals): open that tab, then drop the flag.
   useEffect(() => {
     const wanted = params.get(SETUP_DRAWER_PARAM);
-    if (wanted !== 'import' && wanted !== 'setup') return;
-    openAt(wanted === 'import' ? 'import' : null);
+    if (wanted !== 'import' && wanted !== 'goals' && wanted !== 'setup') return;
+    openAt(wanted === 'setup' ? null : wanted);
     const next = new URLSearchParams(params);
     next.delete(SETUP_DRAWER_PARAM);
     setParams(next, { replace: true });

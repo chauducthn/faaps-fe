@@ -1,6 +1,7 @@
 // State and mutation orchestration hook for StudentLearningPlan.
 
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { apiMessage } from '../../../shared/lib/apiMessage';
 import {
@@ -11,6 +12,7 @@ import {
 } from './queries/useLearningPlanQueries';
 import type { LearningTask } from '../../academic/services/studentAcademicService';
 import type { LearningTaskFormValues } from '../validations/learningPlan.schema';
+import { splitGoals } from '../components/learning-plan/LearningPlanGoals';
 
 const toServerTask = (task: LearningTaskFormValues): LearningTask => ({
   title: task.title.trim(),
@@ -43,8 +45,9 @@ export function useStudentLearningPlan() {
   const today = useMemo(() => todayKey(), []);
 
   const [selectedCourseId, setSelectedCourseId] = useState('');
-  const [goalDraft, setGoalDraft] = useState('');
-  const [goalTouched, setGoalTouched] = useState(false);
+  // ?course=PRF192 (from a Study Journey card) opens that course.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedCode = searchParams.get('course');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
@@ -68,8 +71,30 @@ export function useStudentLearningPlan() {
   }, [courses, plans]);
 
   useEffect(() => {
-    if (!selectedCourseId && options.length > 0) setSelectedCourseId(options[0].courseId);
-  }, [options, selectedCourseId]);
+    if (options.length === 0) return;
+    if (requestedCode) {
+      const match = options.find((c) => c.code.trim().toUpperCase() === requestedCode.trim().toUpperCase());
+      if (match) {
+        setSelectedCourseId(match.courseId);
+        return;
+      }
+    }
+    if (!selectedCourseId) setSelectedCourseId(options[0].courseId);
+  }, [options, selectedCourseId, requestedCode]);
+
+  /** Picks a course and keeps the address in step, so a link or reload opens the same course. */
+  const selectCourse = (courseId: string) => {
+    setSelectedCourseId(courseId);
+    const code = options.find((c) => c.courseId === courseId)?.code;
+    setSearchParams(code ? { course: code } : {}, { replace: true });
+  };
+
+  /** Opens a course by its code (a prerequisite link); unknown codes are ignored. */
+  const openCourseByCode = (code: string) => {
+    const match = options.find((c) => c.code.trim().toUpperCase() === code.trim().toUpperCase());
+    if (match) selectCourse(match.courseId);
+    else toast.info(`${code} is not in your curriculum.`);
+  };
 
   const activePlan = useMemo(
     () => plans.find((plan) => plan.header.courseId === selectedCourseId) ?? null,
@@ -80,12 +105,9 @@ export function useStudentLearningPlan() {
     [options, selectedCourseId],
   );
   const tasks = useMemo(() => activePlan?.tasks ?? [], [activePlan]);
-  const goal = goalTouched ? goalDraft : (activePlan?.header.learningGoal ?? '');
-
-  useEffect(() => {
-    setGoalTouched(false);
-    setGoalDraft('');
-  }, [selectedCourseId, activePlan?.header.id]);
+  /** The plan's goals, one per line of its learning goal text. */
+  const goals = useMemo(() => splitGoals(activePlan?.header.learningGoal), [activePlan?.header.learningGoal]);
+  const goal = goals.join('\n');
 
   const completed = tasks.filter((t) => t.completed).length;
   const percent = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0;
@@ -101,7 +123,6 @@ export function useStudentLearningPlan() {
         learningGoal: nextGoal.trim(),
         tasks: next.map(toServerTask),
       });
-      setGoalTouched(false);
       toast.success(success);
     } catch (error) {
       toast.error(apiMessage(error));
@@ -128,6 +149,8 @@ export function useStudentLearningPlan() {
     setDeleteIndex(null);
   };
 
+  const saveGoals = (next: string[]) => persist(tasks.map(toFormTask), next.join('\n'), 'Goals saved');
+
   const toggle = (taskId: string, nextCompleted: boolean) => {
     if (!activePlan) return;
     toggleMutation.mutate({ planId: activePlan.header.id, taskId, completed: nextCompleted });
@@ -141,14 +164,14 @@ export function useStudentLearningPlan() {
     options,
     today,
     selectedCourseId,
-    setSelectedCourseId,
+    setSelectedCourseId: selectCourse,
+    openCourseByCode,
     activePlan,
     activeCourse,
     tasks,
     goal,
-    goalTouched,
-    setGoalDraft,
-    setGoalTouched,
+    goals,
+    saveGoals,
     completed,
     percent,
     openTasks,

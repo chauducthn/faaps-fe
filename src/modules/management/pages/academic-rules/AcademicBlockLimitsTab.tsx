@@ -1,8 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FloppyDisk as Save, Plus, SlidersHorizontal, SpinnerGap } from '@phosphor-icons/react';
+import {
+  CaretDown, CheckCircle, Clock, FloppyDisk as Save, Plus, SlidersHorizontal, SpinnerGap, Stack, Trash as Trash2,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '@/shared/lib/apiError';
+import { chunkArray } from '@/shared/lib/fetchAllPages';
+import { cn } from '@/shared/lib/utils';
+import { MENU_PANEL_CLASS } from '@/shared/components/ui/MenuParts';
+import { AdminStatTile } from '../../components/AdminStatTile';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   ACADEMIC_BLOCK_QUERY_KEY,
   academicBlockService,
@@ -15,13 +22,11 @@ import { AcademicBlocksTable } from './AcademicBlocksTable';
 const NUM_INPUT_CLASS =
   'mt-1 h-9 w-full rounded-md border border-line bg-white px-3 text-[13px] font-semibold tabular-nums ' +
   'text-ink-primary shadow-2xs transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15';
-
 const PRIMARY_BTN_CLASS =
   'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-brand px-3.5 text-[13px] font-semibold ' +
   'text-white shadow-2xs transition-colors hover:bg-brand-hover focus-visible:outline-none ' +
   'focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-45';
-
-const SAVE_BTN_CLASS =
+const SECONDARY_BTN_CLASS =
   'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-[13px] ' +
   'font-medium text-ink-secondary shadow-2xs transition-colors hover:bg-surface-hover ' +
   'disabled:cursor-not-allowed disabled:opacity-45';
@@ -38,6 +43,23 @@ export function AcademicBlockLimitsTab({ headerLeft }: { headerLeft?: ReactNode 
   const [prepParts, setPrepParts] = useState('2');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AcademicBlockItem | null>(null);
+  const [deleting, setDeleting] = useState<AcademicBlockItem | null>(null);
+  const [bulkDeleteTargets, setBulkDeleteTargets] = useState<AcademicBlockItem[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const limitsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!limitsOpen) return;
+    const onDown = (e: MouseEvent) => { if (!limitsRef.current?.contains(e.target as Node)) setLimitsOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLimitsOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [limitsOpen]);
 
   useEffect(() => {
     if (!data?.limits) return;
@@ -61,6 +83,7 @@ export function AcademicBlockLimitsTab({ headerLeft }: { headerLeft?: ReactNode 
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ACADEMIC_BLOCK_QUERY_KEY });
       toast.success('Semester study limits updated.');
+      setLimitsOpen(false);
     },
     onError: (e) => toast.error(apiErrorMessage(e)),
   });
@@ -82,90 +105,121 @@ export function AcademicBlockLimitsTab({ headerLeft }: { headerLeft?: ReactNode 
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ACADEMIC_BLOCK_QUERY_KEY });
       toast.success('Study block deleted.');
+      setDeleting(null);
     },
     onError: (e) => toast.error(apiErrorMessage(e)),
   });
+
+  const handleConfirmBulkDelete = async () => {
+    if (bulkDeleteTargets.length === 0) return;
+    setBulkBusy(true);
+    let ok = 0; let failed = 0;
+    try {
+      for (const batch of chunkArray(bulkDeleteTargets, 10)) {
+        for (const item of await Promise.allSettled(batch.map((b) => academicBlockService.deleteBlock(b.id)))) {
+          if (item.status === 'fulfilled') ok += 1;
+          else failed += 1;
+        }
+      }
+      await qc.invalidateQueries({ queryKey: ACADEMIC_BLOCK_QUERY_KEY });
+      if (ok > 0) toast.success(`Deleted ${ok} study block${ok === 1 ? '' : 's'}.`);
+      if (failed > 0) toast.error(`Could not delete ${failed} study block${failed === 1 ? '' : 's'}.`);
+      setBulkDeleteTargets([]);
+    } finally { setBulkBusy(false); }
+  };
+
+  const blocks = data?.blocks ?? [];
+  const activeBlocks = blocks.filter((b) => b.active).length;
+  const limits = data?.limits;
+  const bulkCount = bulkDeleteTargets.length;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>{headerLeft}</div>
-        <button
-          type="button"
-          onClick={() => { setEditing(null); setModalOpen(true); }}
-          className={PRIMARY_BTN_CLASS}
-        >
-          <Plus className="size-4" aria-hidden /> Add block
-        </button>
-      </div>
-
-      <section className="rounded-lg border border-line bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
-              <SlidersHorizontal className="size-[18px]" aria-hidden />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-ink-primary">Global Semester Limits</h2>
-              <p className="text-xs text-ink-muted">Applies across Student Curriculum views and AI Study Roadmap.</p>
-            </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div ref={limitsRef} className="relative">
+            <button
+              type="button" onClick={() => setLimitsOpen((v) => !v)} aria-haspopup="dialog" aria-expanded={limitsOpen}
+              className={cn(SECONDARY_BTN_CLASS, limitsOpen && 'bg-surface-hover text-ink-primary')}
+            >
+              <SlidersHorizontal className="size-4 text-ink-muted" aria-hidden />
+              Semester limits
+              <CaretDown className={cn('size-3 text-ink-subtle transition-transform', limitsOpen && 'rotate-180')} aria-hidden />
+            </button>
+            {limitsOpen && (
+              <div role="dialog" aria-label="Global semester limits" className={cn(MENU_PANEL_CLASS, 'w-72 p-3')}>
+                <p className="text-[13px] font-semibold text-ink-primary">Global semester limits</p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">Applies across Student Curriculum views and the AI Study Roadmap.</p>
+                <div className="mt-3 space-y-2.5">
+                  {([
+                    ['limit-max-cr', 'Max credits / semester', maxCr, setMaxCr, 6, 36],
+                    ['limit-max-co', 'Max courses / semester', maxCo, setMaxCo, 1, 15],
+                    ['limit-prep', 'English prep parts / semester', prepParts, setPrepParts, 1, 4],
+                  ] as const).map(([id, label, value, set, min, max]) => (
+                    <div key={id} className="flex items-center justify-between gap-3">
+                      <label htmlFor={id} className="text-xs font-medium text-ink-secondary">{label}</label>
+                      <input
+                        id={id} type="number" min={min} max={max} value={value}
+                        onChange={(e) => set(e.target.value)} className={cn(NUM_INPUT_CLASS, 'mt-0 w-20 text-right')}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex justify-end border-t border-line-soft pt-3">
+                  <button type="button" disabled={!limitsDirty || saveLimits.isPending} onClick={() => saveLimits.mutate()} className={PRIMARY_BTN_CLASS}>
+                    {saveLimits.isPending ? <SpinnerGap className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
+                    Save limits
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            disabled={!limitsDirty || saveLimits.isPending}
-            onClick={() => saveLimits.mutate()}
-            className={SAVE_BTN_CLASS}
-          >
-            {saveLimits.isPending
-              ? <SpinnerGap className="size-4 animate-spin text-ink-muted" aria-hidden />
-              : <Save className="size-4 text-ink-muted" aria-hidden />}
-            Save limits
+          <button type="button" onClick={() => { setEditing(null); setModalOpen(true); }} className={PRIMARY_BTN_CLASS}>
+            <Plus className="size-4" aria-hidden /> Add block
           </button>
         </div>
+      </div>
 
-        <div className="mt-3.5 grid gap-3.5 sm:grid-cols-3">
-          <div>
-            <label htmlFor="limit-max-cr" className="block text-xs font-medium text-ink-secondary">
-              Max Credits / Semester
-            </label>
-            <input
-              id="limit-max-cr" type="number" min={6} max={36}
-              value={maxCr} onChange={(e) => setMaxCr(e.target.value)} className={NUM_INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="limit-max-co" className="block text-xs font-medium text-ink-secondary">
-              Max Courses / Semester
-            </label>
-            <input
-              id="limit-max-co" type="number" min={1} max={15}
-              value={maxCo} onChange={(e) => setMaxCo(e.target.value)} className={NUM_INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="limit-prep" className="block text-xs font-medium text-ink-secondary">
-              English Prep Parts / Semester
-            </label>
-            <input
-              id="limit-prep" type="number" min={1} max={4}
-              value={prepParts} onChange={(e) => setPrepParts(e.target.value)} className={NUM_INPUT_CLASS}
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <AdminStatTile icon={<Stack />} label="Study blocks" value={isLoading ? '—' : String(blocks.length)} meta="configured" tone="neutral" />
+        <AdminStatTile icon={<CheckCircle />} label="Active blocks" value={isLoading ? '—' : String(activeBlocks)} meta={`${blocks.length - activeBlocks} inactive`} tone="success" />
+        <AdminStatTile icon={<SlidersHorizontal />} label="Max credits / semester" value={limits ? String(limits.maxCreditsPerSemester) : '—'} meta="global limit" tone="neutral" onClick={() => setLimitsOpen(true)} />
+        <AdminStatTile icon={<Clock />} label="Max courses / semester" value={limits ? String(limits.maxCoursesPerSemester) : '—'} meta={limits ? `${limits.prepPartsPerSemester} English prep parts` : 'global limit'} tone="neutral" onClick={() => setLimitsOpen(true)} />
+      </div>
+
+      <section className="overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
+        <div className="admin-fill">
+          <AcademicBlocksTable
+            blocks={blocks} isLoading={isLoading} isDeleting={removeBlock.isPending || bulkBusy}
+            onEdit={(block) => { setEditing(block); setModalOpen(true); }}
+            onDelete={(block) => setDeleting(block)}
+            bulkActions={(selectedRows) => (
+              <button
+                type="button" disabled={bulkBusy} onClick={() => setBulkDeleteTargets(selectedRows)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-red-50 px-3 py-1.5 text-[13px] font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50"
+              >
+                <Trash2 className="size-3.5" /> Delete selected
+              </button>
+            )}
+          />
         </div>
       </section>
 
-      <AcademicBlocksTable
-        blocks={data?.blocks ?? []}
-        isLoading={isLoading}
-        isDeleting={removeBlock.isPending}
-        onEdit={(block) => { setEditing(block); setModalOpen(true); }}
-        onDelete={(id) => removeBlock.mutate(id)}
+      <AcademicBlockModal open={modalOpen} editing={editing} saving={saveBlock.isPending} onClose={() => { setModalOpen(false); setEditing(null); }} onSubmit={(input) => saveBlock.mutate(input)} />
+
+      <ConfirmDialog
+        open={!!deleting} title="Delete study block?"
+        message={deleting ? `Delete "${deleting.name}" (${deleting.code})? This cannot be undone.` : ''}
+        confirmLabel="Delete" destructive isLoading={removeBlock.isPending}
+        onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) removeBlock.mutate(deleting.id); }}
       />
 
-      <AcademicBlockModal
-        open={modalOpen} editing={editing} saving={saveBlock.isPending}
-        onClose={() => { setModalOpen(false); setEditing(null); }}
-        onSubmit={(input) => saveBlock.mutate(input)}
+      <ConfirmDialog
+        open={bulkCount > 0} title={`Delete ${bulkCount} study block${bulkCount === 1 ? '' : 's'}?`}
+        message={`Delete ${bulkCount} selected study block${bulkCount === 1 ? '' : 's'}? This cannot be undone.`}
+        confirmLabel="Delete selected" destructive isLoading={bulkBusy}
+        onCancel={() => setBulkDeleteTargets([])} onConfirm={handleConfirmBulkDelete}
       />
     </div>
   );

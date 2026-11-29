@@ -1,27 +1,32 @@
 // Advisor appointments page with weekly calendar and searchable list views.
+//
+// The page follows the admin list-page anatomy: a page header with the KPI tiles, then one
+// card that holds the filter bar and the working area. Only the working area scrolls.
 
 import { useMemo, useState } from 'react';
 import type { PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTable } from '../../../shared/components/common/DataTable';
 import { AppointmentActionModal } from '../../appointment/components/AppointmentActionModal';
 import { AdvisorScheduleModal } from '../../appointment/components/AdvisorScheduleModal';
-import { AvailabilityEditor } from '../../appointment/components/AvailabilityEditor';
 import { WeeklyCalendar } from '../../appointment/components/WeeklyCalendar';
 import {
   useAdvisorAppointments,
-  useAdvisorAvailability,
   useAllAdvisorAppointments,
 } from '../../appointment/hooks/queries/useAppointmentQueries';
 import { toDateKey, weekDays } from '../../../shared/lib/appointmentDate';
 import type { AdvisorAppointment } from '../../appointment/types/appointment';
+import { buildAdvisorAppointmentColumns } from '../components/appointments/AdvisorAppointmentsParts';
 import {
-  AdvisorAppointmentsHero,
-  buildAdvisorAppointmentColumns,
-} from '../components/appointments/AdvisorAppointmentsParts';
+  AdvisorAppointmentsCalendar,
+  AdvisorAppointmentsError,
+} from '../components/appointments/AdvisorAppointmentsCalendar';
+import {
+  AdvisorAppointmentsHeader,
+  type AppointmentsViewMode,
+} from '../components/appointments/AdvisorAppointmentsHeader';
 import {
   AdvisorAppointmentsToolbar,
   type AppointmentsListTab,
-  type AppointmentsViewMode,
 } from '../components/appointments/AdvisorAppointmentsToolbar';
 import { useRequestScheduleDeepLink } from '../hooks/useRequestScheduleDeepLink';
 
@@ -32,7 +37,6 @@ export default function AdvisorAppointments() {
   const [view, setView] = useState<AppointmentsViewMode>('calendar');
   const [weekAnchor, setWeekAnchor] = useState(() => new Date());
   const [selected, setSelected] = useState<AdvisorAppointment | null>(null);
-  const [showAvailability, setShowAvailability] = useState(false);
   const schedule = useRequestScheduleDeepLink();
 
   const [tab, setTab] = useState<AppointmentsListTab>('upcoming');
@@ -47,7 +51,6 @@ export default function AdvisorAppointments() {
 
   const appointmentsQuery = useAdvisorAppointments(from, to);
   const allQuery = useAllAdvisorAppointments();
-  const availabilityQuery = useAdvisorAvailability();
 
   const appointments = appointmentsQuery.data ?? [];
   const allAppointments = useMemo(() => allQuery.data ?? [], [allQuery.data]);
@@ -85,63 +88,59 @@ export default function AdvisorAppointments() {
   const pendingCount = appointments.filter((a) => a.status === 'PENDING').length;
 
   return (
-    <div className="w-full space-y-6 pb-4">
-      <AdvisorAppointmentsHero
+    <div className="flex w-full flex-col gap-4 pb-4">
+      <AdvisorAppointmentsHeader
         view={view}
+        onViewChange={setView}
         stats={stats}
-        onToggleView={() => setView(view === 'calendar' ? 'list' : 'calendar')}
+        isLoading={allQuery.isLoading}
       />
 
-      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
-        <AdvisorAppointmentsToolbar
-          view={view}
-          onViewChange={setView}
-          weekAnchor={weekAnchor}
-          onWeekAnchorChange={setWeekAnchor}
-          isFetching={appointmentsQuery.isFetching}
-          onRefresh={() => appointmentsQuery.refetch()}
-          showAvailability={showAvailability}
-          onToggleAvailability={() => setShowAvailability((v) => !v)}
-          tab={tab}
-          onTabChange={switchTab}
-          upcomingCount={stats.upcoming}
-          historyCount={stats.total - stats.upcoming}
-        />
-
+      <section className="overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
         {view === 'calendar' ? (
-          <div className="mt-4">
-            {showAvailability && <AvailabilityEditor initialSlots={availabilityQuery.data} />}
-            {appointmentsQuery.isError ? (
-              <div className="mt-4 flex items-center justify-between rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Could not load your appointments.
-                <button type="button" onClick={() => appointmentsQuery.refetch()} className="font-semibold hover:underline">
-                  Retry
-                </button>
-              </div>
-            ) : (
-              <div className={showAvailability ? 'mt-4' : ''}>
+          <AdvisorAppointmentsCalendar
+            weekAnchor={weekAnchor}
+            onWeekAnchorChange={setWeekAnchor}
+            isFetching={appointmentsQuery.isFetching}
+            onRefresh={() => appointmentsQuery.refetch()}
+          >
+            <div className="flex flex-col gap-4 p-4">
+              {appointmentsQuery.isError ? (
+                <AdvisorAppointmentsError onRetry={() => appointmentsQuery.refetch()} />
+              ) : (
                 <WeeklyCalendar
                   weekAnchor={weekAnchor}
                   appointments={appointments}
                   isLoading={appointmentsQuery.isLoading}
                   onSelect={setSelected}
                 />
-                {pendingCount > 0 && (
-                  <p className="mt-3 rounded-md border border-dashed border-brand/30 bg-brand-soft/50 px-3 py-2 text-xs text-brand-ink">
-                    {pendingCount} yêu cầu đang chờ trong tuần này — bấm vào từng ô để Accept / Reject.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+
+              {pendingCount > 0 && (
+                <p className="rounded-md border border-dashed border-brand/30 bg-brand-soft/50 px-3 py-2 text-xs text-brand-ink">
+                  {pendingCount} pending request{pendingCount === 1 ? '' : 's'} this week — open a slot to accept or
+                  reject it.
+                </p>
+              )}
+            </div>
+          </AdvisorAppointmentsCalendar>
         ) : (
-          <div className="mt-4">
+          <>
+            <AdvisorAppointmentsToolbar
+              search={search}
+              onSearchChange={(value) => {
+                setSearch(value);
+                setPagination((p) => ({ ...p, pageIndex: 0 }));
+              }}
+              tab={tab}
+              onTabChange={switchTab}
+              upcomingCount={stats.upcoming}
+              historyCount={stats.total - stats.upcoming}
+            />
+
             {allQuery.isError ? (
-              <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Could not load appointments.{' '}
-                <button type="button" onClick={() => allQuery.refetch()} className="font-semibold hover:underline">
-                  Retry
-                </button>
+              <div className="p-4">
+                <AdvisorAppointmentsError onRetry={() => allQuery.refetch()} />
               </div>
             ) : (
               <DataTable
@@ -150,6 +149,7 @@ export default function AdvisorAppointments() {
                 searchKey="studentName"
                 searchValue={search}
                 searchPlaceholder="Search by student, ID, or reason..."
+                showSearch={false}
                 emptyText={tab === 'upcoming' ? 'No upcoming appointments.' : 'No history records yet.'}
                 getRowId={(row) => row.id}
                 isLoading={allQuery.isLoading}
@@ -158,13 +158,13 @@ export default function AdvisorAppointments() {
                 onPaginationChange={setPagination}
                 sorting={sorting}
                 onSortingChange={setSorting}
-                onSearchChange={(v) => {
-                  setSearch(v);
+                onSearchChange={(value) => {
+                  setSearch(value);
                   setPagination((p) => ({ ...p, pageIndex: 0 }));
                 }}
               />
             )}
-          </div>
+          </>
         )}
       </section>
 

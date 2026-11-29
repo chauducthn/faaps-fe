@@ -3,6 +3,10 @@
 // Moderators import attendance per semester; the system flags advisees with high absence, low GPA or failed
 // courses. Here the advisor picks a semester, reviews why each student was flagged and reaches out: an online or
 // offline meeting, an email (AI can draft it), or an acknowledgement.
+//
+// The page follows the admin list-page anatomy: a section label with the page title, the
+// stat tiles that double as filters, then one card holding the reason tabs, the search field
+// and the flagged-student list. Only the list area scrolls.
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -19,7 +23,7 @@ import { apiMessage } from '@/shared/lib/apiMessage';
 import { StatusPill } from '@/shared/components/ui/StatusPill';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { AdminStatTile } from '@/modules/management/components/AdminStatTile';
-import { studentEyebrowClass, studentInputClass, studentSelectClass } from '@/shared/components/learning/studentStyles';
+import { studentEyebrowClass } from '@/shared/components/learning/studentStyles';
 import { useOutreachSemesters, useOutreachStudents } from '../hooks/queries/useOutreach';
 import { advisorService, type AdvisorStudentDetail } from '../services/advisorService';
 import { Student360Modal } from '../components/Student360Modal';
@@ -27,6 +31,9 @@ import type { AtRiskStudent, RiskReason } from '../types/at-risk';
 import { OutreachDetailPanel, type OutreachAction } from '../components/outreach/OutreachDetailPanel';
 import { AcknowledgeModal, EmailOutreachModal, ScheduleOutreachModal } from '../components/outreach/OutreachActionModals';
 import { RISK_LEVEL, RISK_REASON, isRecentlyContacted, relativeDays } from '../components/outreach/outreachFormat';
+import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
+import { AdvisorTabBar } from '../components/workspace/AdvisorTabBar';
+import { AdvisorSearchField, AdvisorSelect } from '../components/workspace/AdvisorFilters';
 
 type ReasonFilter = 'ALL' | RiskReason | 'NOT_CONTACTED';
 
@@ -107,39 +114,37 @@ export default function AdvisorOutreach() {
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className={studentEyebrowClass}>Advising · Early warning</p>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-ink-primary">Students to Advise</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Advisees flagged from imported attendance and grades. Review why, then reach out online, offline or by email.
-          </p>
-        </div>
-        <label className="flex flex-col gap-1 sm:w-60">
-          <span className="text-xs font-medium text-ink-secondary">Semester</span>
-          <select
-            value={semesterId}
-            onChange={(e) => {
-              setSemesterId(e.target.value);
-              setSelectedId(null);
-            }}
-            className={studentSelectClass()}
-            aria-label="Semester"
-          >
-            {!semesterId && <option value="">Loading…</option>}
-            <option value="ALL">All semesters</option>
-            {(semesters.data ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code}
-                {s.current ? ' (current)' : ''}
-                {s.attendanceRows > 0 ? ` · ${s.attendanceRows} attendance rows` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <AdvisorPageHeader
+        eyebrow="Advising · Early warning"
+        title="Students to Advise"
+        description="Advisees flagged from imported attendance and grades. Review why, then reach out online, offline or by email."
+        actions={
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Semester</span>
+            <AdvisorSelect
+              value={semesterId}
+              onChange={(value) => {
+                setSemesterId(value);
+                setSelectedId(null);
+              }}
+              ariaLabel="Semester"
+              className="sm:w-60"
+            >
+              {!semesterId && <option value="">Loading…</option>}
+              <option value="ALL">All semesters</option>
+              {(semesters.data ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code}
+                  {s.current ? ' (current)' : ''}
+                  {s.attendanceRows > 0 ? ` · ${s.attendanceRows} attendance rows` : ''}
+                </option>
+              ))}
+            </AdvisorSelect>
+          </label>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <AdminStatTile
           icon={<UsersThree />}
           label="Flagged"
@@ -179,42 +184,32 @@ export default function AdvisorOutreach() {
         />
       </div>
 
-      <div className="grid min-h-[32rem] gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
         <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
-          <div className="flex flex-col gap-3 border-b border-line p-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-wrap gap-1" role="tablist" aria-label="Reason">
-              {REASON_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={reason === tab.value}
-                  onClick={() => setReason(tab.value)}
-                  className={cn(
-                    'h-8 rounded-md px-2.5 text-xs font-semibold transition-colors',
-                    reason === tab.value ? 'bg-brand-soft text-brand-ink' : 'text-ink-muted hover:bg-surface-hover',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-col gap-3 border-b border-line-soft bg-surface-page/50 p-3 md:flex-row md:items-center md:justify-between">
+            <AdvisorTabBar
+              ariaLabel="Reason"
+              activeKey={reason}
+              onChange={(next) => setReason(next as ReasonFilter)}
+              tabs={REASON_TABS.map((t) => ({
+                key: t.value,
+                label: t.label,
+                badgeTone: t.value === 'ALL' ? ('slate' as const) : ('amber' as const),
+              }))}
+            />
             <div className="flex gap-2">
-              <select value={level} onChange={(e) => setLevel(e.target.value)} className={cn(studentSelectClass(), 'w-32')} aria-label="Risk level">
+              <AdvisorSelect value={level} onChange={setLevel} ariaLabel="Risk level" className="w-32">
                 <option value="">Any risk</option>
                 <option value="HIGH">High</option>
                 <option value="MEDIUM">Medium</option>
-              </select>
-              <label className={cn(studentInputClass(), 'flex w-full items-center gap-2 md:w-56')}>
-                <MagnifyingGlass className="size-4 shrink-0 text-ink-subtle" aria-hidden />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name or student ID"
-                  aria-label="Search students"
-                  className="w-full bg-transparent text-sm outline-none placeholder:text-ink-subtle"
-                />
-              </label>
+              </AdvisorSelect>
+              <AdvisorSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Name or student ID"
+                ariaLabel="Search students"
+                className="md:w-56"
+              />
             </div>
           </div>
 
@@ -259,7 +254,7 @@ export default function AdvisorOutreach() {
           </div>
         </section>
 
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs lg:sticky lg:top-4">
           {selected ? (
             <OutreachDetailPanel
               key={selected.id}

@@ -1,4 +1,5 @@
 // src/hooks/mutations/useAiStudentMutations.ts
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { aiStudentService } from '../../services/aiStudentService';
@@ -54,16 +55,24 @@ export const useDeleteAiConversation = () => {
 /** Gửi tin nhắn (có thể kèm file/ảnh) — backend trả về cặp USER + ASSISTANT. */
 export const useSendAiMessage = (conversationId: string | null) => {
   const queryClient = useQueryClient();
+  // The answer as it is being written (streamed); empty until the first piece arrives.
+  const [streamText, setStreamText] = useState('');
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: (input: SendAiMessageDto & { conversationId?: string; file?: File | null }) => {
       const targetId = input.conversationId ?? conversationId;
+      setStreamText('');
       if (input.file) {
         return aiStudentService.sendMessageWithAttachment(targetId as string, input.content, input.file,
           input.currentPage);
       }
-      return aiStudentService.sendMessage(targetId as string, { content: input.content, currentPage: input.currentPage });
+      return aiStudentService.sendMessageStream(
+        targetId as string,
+        { content: input.content, currentPage: input.currentPage },
+        setStreamText,
+      );
     },
+    onSettled: () => setStreamText(''),
     onSuccess: (data, variables) => {
       const targetId = variables.conversationId ?? conversationId ?? '';
       // Put the saved question and answer in the thread right away: the pending bubble disappears when the
@@ -85,9 +94,27 @@ export const useSendAiMessage = (conversationId: string | null) => {
       toast.error(apiErrorMessage(error, 'Unable to send the message.'));
     },
   });
+  return { ...mutation, streamText };
 };
 
-/** Applies (it becomes the custom roadmap the student follows) or dismisses an AI roadmap proposal. */
+const APPLIED_MESSAGE: Record<string, string> = {
+  ROADMAP: 'Your roadmap was updated. You can switch back on the Study Journey page.',
+  DRAFT: 'Your Draft was updated. Open Curriculum Courses to see it.',
+  GRADES: 'Your marks were saved. Open Course Learning Plan to see them.',
+  TASKS: 'The tasks were added to your Course Learning Plan.',
+};
+
+/** Data an applied proposal changes, refreshed so every page shows it at once. */
+const STALE_AFTER_APPLY = [
+  ['student', 'curriculum-block-plan'],
+  ['student', 'course-grades'],
+  ['student', 'course-plans'],
+  ['student', 'transcript'],
+  ['student', 'progress'],
+  ['student', 'curriculum-courses'],
+] as const;
+
+/** Applies (roadmap, Draft or marks, depending on its kind) or dismisses an AI proposal. */
 export const useDecideAiProposal = (conversationId: string) => {
   const queryClient = useQueryClient();
 
@@ -100,7 +127,8 @@ export const useDecideAiProposal = (conversationId: string) => {
       );
       queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
       if (proposal.status === 'APPLIED') {
-        toast.success('Your roadmap was updated. You can switch back on the Study Journey page.');
+        for (const queryKey of STALE_AFTER_APPLY) queryClient.invalidateQueries({ queryKey: [...queryKey] });
+        toast.success(APPLIED_MESSAGE[proposal.kind ?? 'ROADMAP'] ?? APPLIED_MESSAGE.ROADMAP);
       }
     },
     onError: (error) => {
@@ -136,6 +164,8 @@ export const useGenerateRoadmap = () => {
     onSuccess: () => {
       toast.success('A new study roadmap has been generated');
       queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+      // The roadmap the student follows shapes their Draft and plan terms: show the new placements.
+      queryClient.invalidateQueries({ queryKey: ['student', 'curriculum-block-plan'] });
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'Unable to generate a study roadmap.'));
@@ -152,6 +182,8 @@ export const useGenerateAiRoadmap = () => {
     onSuccess: () => {
       toast.success('The AI version of your roadmap is ready');
       queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+      // The roadmap the student follows shapes their Draft and plan terms: show the new placements.
+      queryClient.invalidateQueries({ queryKey: ['student', 'curriculum-block-plan'] });
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'The AI could not improve your roadmap. Try again.'));
@@ -168,6 +200,8 @@ export const useSaveCustomRoadmap = () => {
     onSuccess: () => {
       toast.success('Your custom roadmap is saved and in use');
       queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+      // The roadmap the student follows shapes their Draft and plan terms: show the new placements.
+      queryClient.invalidateQueries({ queryKey: ['student', 'curriculum-block-plan'] });
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'Unable to save your custom roadmap.'));
@@ -184,6 +218,8 @@ export const useSelectRoadmapVersion = () => {
     onSuccess: (versions) => {
       queryClient.setQueryData(AI_STUDENT_QUERY_KEYS.roadmapVersions, versions);
       queryClient.invalidateQueries({ queryKey: AI_STUDENT_QUERY_KEYS.roadmap });
+      // The roadmap the student follows shapes their Draft and plan terms: show the new placements.
+      queryClient.invalidateQueries({ queryKey: ['student', 'curriculum-block-plan'] });
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, 'Unable to switch the roadmap version.'));

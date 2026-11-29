@@ -40,7 +40,7 @@ describe('AdvisorSidebar', () => {
 
     // The "RESOURCES" section is hidden until the backend exposes /advisor/academic/*.
     const labels = Array.from(nav.querySelectorAll('p')).map((p) => p.textContent);
-    expect(labels).toEqual(['WORKSPACE', 'ADVISING', 'APPOINTMENTS', 'INSIGHTS']);
+    expect(labels).toEqual(['WORKSPACE', 'ADVISING', 'INSIGHTS']);
   });
 
   it('lists every navigation item under its section', () => {
@@ -52,10 +52,10 @@ describe('AdvisorSidebar', () => {
     // My Profile opens from the header avatar; My Students and Conversations were folded into the ticket queue.
     expect(links).toEqual([
       'Overview',
+      'Appointments',
       'Advising Requests',
       'Students to Advise',
       'Study Plan Reviews',
-      'Appointments',
       'Notifications',
       'Reports & Analytics',
     ]);

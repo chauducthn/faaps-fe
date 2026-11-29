@@ -1,5 +1,5 @@
 // src/modules/ai/components/RoadmapTimeline.tsx
-// One compact strip with the plan size, when it was made and how it compares with the goals.
+// Stat tiles with the plan size, when it was made and how it compares with the goals.
 
 import { cn } from '@/shared/lib/utils';
 import { studentEyebrowClass } from '@/shared/components/learning/studentStyles';
@@ -97,16 +97,18 @@ export function RoadmapOverview({
     );
   }
   return (
-    <dl
-      className="grid grid-cols-2 overflow-hidden rounded-lg border border-line bg-white sm:grid-cols-3 xl:grid-cols-5 xl:divide-x xl:divide-line-soft"
-      data-testid="roadmap-goal-check"
-    >
+    // Separate tiles above the roadmap, like the stat tiles of the admin pages.
+    <dl className="grid shrink-0 grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" data-testid="roadmap-goal-check">
       {cells.map((cell) => (
-        <div key={cell.label} className="min-w-0 px-3 py-2" title={cell.title}>
+        <div
+          key={cell.label}
+          className="min-w-0 rounded-lg border border-line bg-white px-3.5 py-2.5 shadow-2xs"
+          title={cell.title}
+        >
           <dt className={cn(studentEyebrowClass, 'truncate')}>{cell.label}</dt>
           <dd
             className={cn(
-              'truncate text-sm font-semibold tabular-nums tracking-tight',
+              'mt-0.5 truncate text-base font-semibold tabular-nums tracking-tight',
               !cell.meta && cell.tone === 'danger' ? 'text-red-700' : 'text-ink-primary',
             )}
           >

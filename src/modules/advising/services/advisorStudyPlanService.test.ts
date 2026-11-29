@@ -21,4 +21,13 @@ describe('advisorStudyPlanService', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/advisor/study-plans/plan-1/decision',
       { decision: 'APPROVED', comment: 'Looks good' }, { headers: { 'X-CSRF': 'token' } });
   });
+
+  it('reads the status counts that include the rejected plans', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { submitted: 2, approved: 3, needsRevision: 1, rejected: 4, total: 10 },
+    });
+    const counts = await advisorStudyPlanService.getCounts();
+    expect(counts.rejected).toBe(4);
+    expect(counts.total).toBe(10);
+  });
 });

@@ -40,20 +40,20 @@ export const useAcademicRuleMutations = () => {
     mutationFn: ({ id, body }: { id: string; body: ToggleAcademicRuleStatusDto }) =>
       academicRuleService.toggle(id, body),
     onSuccess: (_data, vars) => {
-      toast.success(`Rule ${vars.body.isActive ? 'published (ACTIVE)' : 'archived (INACTIVE)'}`);
+      toast.success(`Rule set ${vars.body.isActive ? 'Active' : 'Inactive'}`);
       invalidate(vars.id);
     },
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not change status'),
   });
 
-  /** Publish (DRAFT/INACTIVE -> ACTIVE) và Archive (ACTIVE -> INACTIVE). */
+  /** Moves a rule between the three statuses: Active (enforced), Inactive (switched off), Draft (being written). */
   const updateStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: AcademicRuleStatus }) =>
       academicRuleService.updateStatus(id, status),
     onSuccess: (rule) => {
-      if (rule.status === 'ACTIVE') toast.success(`Published ${rule.policyType} — now ACTIVE & read-only`);
-      else if (rule.status === 'INACTIVE') toast.success(`Archived ${rule.policyType} — now INACTIVE`);
-      else toast.success('Rule moved back to DRAFT');
+      if (rule.status === 'ACTIVE') toast.success(`${rule.ruleName} set Active: enforced and read-only`);
+      else if (rule.status === 'INACTIVE') toast.success(`${rule.ruleName} set Inactive: no longer enforced`);
+      else toast.success(`${rule.ruleName} set Draft: editable, not enforced`);
       invalidate(rule.id);
     },
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not change status'),
@@ -88,9 +88,7 @@ export const useAcademicRuleMutations = () => {
     isUpdating: update.isPending,
     toggle: toggle.mutateAsync,
     isToggling: toggle.isPending,
-    publish: (id: string) => updateStatus.mutateAsync({ id, status: 'ACTIVE' }),
-    archive: (id: string) => updateStatus.mutateAsync({ id, status: 'INACTIVE' }),
-    reopen: (id: string) => updateStatus.mutateAsync({ id, status: 'DRAFT' }),
+    setStatus: (id: string, status: AcademicRuleStatus) => updateStatus.mutateAsync({ id, status }),
     isChangingStatus: updateStatus.isPending,
     remove: remove.mutateAsync,
     isRemoving: remove.isPending,

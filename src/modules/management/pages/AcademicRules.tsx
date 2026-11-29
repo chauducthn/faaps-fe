@@ -20,6 +20,7 @@ import { AcademicRulesBulkBar } from './academic-rules/AcademicRulesBulkBar';
 import { AcademicBlockLimitsTab } from './academic-rules/AcademicBlockLimitsTab';
 
 const PAGE_SIZE = 10;
+const STATUS_NAME: Record<AcademicRuleStatus, string> = { ACTIVE: 'Active', INACTIVE: 'Inactive', DRAFT: 'Draft' };
 type FormMode = 'create' | 'edit' | 'view';
 
 export default function AcademicRulesPage() {
@@ -54,7 +55,7 @@ export default function AcademicRulesPage() {
     queryFn: academicRuleService.summary,
   });
   const {
-    create, isCreating, update, isUpdating, publish, archive, reopen,
+    create, isCreating, update, isUpdating, setStatus: setRuleStatus,
     isChangingStatus, remove, isRemoving, seedFlm, isSeedingFlm,
   } = useAcademicRuleMutations();
 
@@ -80,7 +81,6 @@ export default function AcademicRulesPage() {
     setFormOpen(true);
   };
   const openCreate = () => openForm(null, 'create');
-  const openView = (rule: AcademicRule) => openForm(rule, 'view');
   const openEdit = (rule: AcademicRule) => openForm(rule, rule.status === 'ACTIVE' ? 'view' : 'edit');
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch { /* handled */ } };
 
@@ -102,8 +102,9 @@ export default function AcademicRulesPage() {
 
   const handleBulkStatus = async (selectedRows: AcademicRule[], nextStatus: AcademicRuleStatus) => {
     const targets = selectedRows.filter((r) => r.status !== nextStatus);
-    if (targets.length === 0) return void toast.info(`All selected rules are already ${nextStatus}.`);
-    await runBatch(targets, (r) => academicRuleService.updateStatus(r.id, nextStatus), `Updated to ${nextStatus}:`, 'update');
+    const name = STATUS_NAME[nextStatus];
+    if (targets.length === 0) return void toast.info(`All selected rules are already ${name}.`);
+    await runBatch(targets, (r) => academicRuleService.updateStatus(r.id, nextStatus), `Set ${name}:`, 'update');
   };
 
   const handleConfirmBulkDelete = async () => {
@@ -162,12 +163,10 @@ export default function AcademicRulesPage() {
                     onBulkDelete={setBulkDeleteTargets}
                   />
                 )}
-                onView={openView} onEdit={openEdit}
-                onPublish={(r) => guard(() => publish(r.id))}
-                onArchive={(r) => guard(() => archive(r.id))}
-                onReopen={(r) => guard(() => reopen(r.id))}
+                onEdit={openEdit}
+                onSetStatus={(r, next) => void guard(() => setRuleStatus(r.id, next))}
                 onDelete={(r) => (r.status === 'ACTIVE'
-                  ? void toast.error(`${r.ruleName} is ACTIVE — archive it before deleting.`)
+                  ? void toast.error(`${r.ruleName} is Active. Set it Inactive or Draft before deleting.`)
                   : setDeleting(r))}
               />
             </div>

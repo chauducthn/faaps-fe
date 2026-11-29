@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Eye, EyeSlash as EyeOff } from '@phosphor-icons/react';
 import { loginNoticeFromParam } from '@/shared/lib/authErrors';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,8 +12,13 @@ import { AuthLayout } from '../components/AuthLayout';
 import { AuthDivider, GoogleAuthButton } from '../components/GoogleAuthButton';
 import { authInputClass, authPrimaryButtonClass, authTextLinkClass } from '../components/authFormStyles';
 
+const TOGGLE_VISIBILITY_CLASS =
+  'absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-subtle ' +
+  'transition-colors hover:text-ink-primary';
+
 export default function Login() {
   const { login, loginGoogle, isLoginLoading, loginNotice, resetLoginError } = useAuthMutations();
+  const [showPassword, setShowPassword] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const paramNotice = loginNoticeFromParam(searchParams.get('error'));
   const resetSuccess = searchParams.get('reset') === 'success';
@@ -104,14 +110,24 @@ export default function Login() {
               </Link>
             }
           >
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              {...register('password')}
-              className={authInputClass}
-              placeholder="••••••••"
-            />
+            <div className="relative">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                {...register('password')}
+                className={`${authInputClass} pr-11`}
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className={TOGGLE_VISIBILITY_CLASS}
+              >
+                {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+              </button>
+            </div>
           </AuthField>
 
           <button type="submit" disabled={isLoginLoading} className={authPrimaryButtonClass}>

@@ -9,7 +9,7 @@ import { DataTable, type DataTableColumnDef } from '../../../../shared/component
 import { RowActionMenu } from '../RowActionMenu';
 import { StatusBadge } from '../StatusBadge';
 import type { PaginationState } from '@tanstack/react-table';
-import type { AcademicRule } from '../../../academic/types/academic-rule';
+import type { AcademicRule, AcademicRuleStatus } from '../../../academic/types/academic-rule';
 import { formatRuleCondition } from './formatRuleCondition';
 
 interface Props {
@@ -19,15 +19,20 @@ interface Props {
   totalRowCount: number;
   pagination: PaginationState;
   onPaginationChange: (p: PaginationState) => void;
-  onView: (r: AcademicRule) => void;
+  /** Opens the rule: read-only while it is Active, editable while it is Inactive or Draft. */
   onEdit: (r: AcademicRule) => void;
-  onPublish: (r: AcademicRule) => void;
-  onArchive: (r: AcademicRule) => void;
-  onReopen: (r: AcademicRule) => void;
+  onSetStatus: (r: AcademicRule, status: AcademicRuleStatus) => void;
   onDelete: (r: AcademicRule) => void;
   onFetchAllRows?: () => Promise<AcademicRule[]>;
   bulkActions?: (selectedRows: AcademicRule[]) => ReactNode;
 }
+
+/** The three statuses, named the same everywhere: Active (enforced), Inactive (switched off), Draft (being written). */
+const STATUS_ACTIONS: [AcademicRuleStatus, string][] = [
+  ['ACTIVE', 'Set Active'],
+  ['INACTIVE', 'Set Inactive'],
+  ['DRAFT', 'Set Draft'],
+];
 
 export function RuleStatusBadge({ status }: { status: string }) {
   return <StatusBadge status={status} />;
@@ -52,11 +57,8 @@ export default function RuleTable({
   totalRowCount,
   pagination,
   onPaginationChange,
-  onView,
   onEdit,
-  onPublish,
-  onArchive,
-  onReopen,
+  onSetStatus,
   onDelete,
   onFetchAllRows,
   bulkActions,
@@ -69,8 +71,8 @@ export default function RuleTable({
         cell: ({ row }) => (
           <button
             type="button"
-            onClick={() => onView(row.original)}
-            title={`View ${row.original.ruleName}`}
+            onClick={() => onEdit(row.original)}
+            title={row.original.status === 'ACTIVE' ? `View ${row.original.ruleName}` : `Edit ${row.original.ruleName}`}
             className="block max-w-[280px] truncate text-left text-[13px] font-semibold text-ink-primary transition-colors hover:text-brand"
           >
             {row.original.ruleName}
@@ -125,17 +127,13 @@ export default function RuleTable({
               <RowActionMenu
                 label={`Actions for ${rule.ruleName}`}
                 actions={[
-                  { label: 'View detail', onSelect: () => onView(rule) },
-                  { label: 'Edit rule', onSelect: () => onEdit(rule), disabled: isActive },
-                  ...(rule.status !== 'ACTIVE'
-                    ? [{ label: 'Publish → ACTIVE', onSelect: () => onPublish(rule) }]
-                    : []),
-                  ...(rule.status === 'ACTIVE'
-                    ? [{ label: 'Archive → INACTIVE', onSelect: () => onArchive(rule) }]
-                    : []),
-                  ...(rule.status === 'INACTIVE'
-                    ? [{ label: 'Reopen as DRAFT', onSelect: () => onReopen(rule) }]
-                    : []),
+                  // An Active rule is enforced, so it opens read-only; Inactive and Draft rules can be edited.
+                  { label: isActive ? 'View rule (Active, read-only)' : 'Edit rule', onSelect: () => onEdit(rule) },
+                  ...STATUS_ACTIONS.map(([status, label]) => ({
+                    label: rule.status === status ? `${label} (current)` : label,
+                    disabled: rule.status === status,
+                    onSelect: () => onSetStatus(rule, status),
+                  })),
                   { label: 'Delete rule', danger: true, disabled: isActive, onSelect: () => onDelete(rule) },
                 ]}
               />
@@ -144,7 +142,7 @@ export default function RuleTable({
         },
       },
     ],
-    [onView, onEdit, onPublish, onArchive, onReopen, onDelete],
+    [onEdit, onSetStatus, onDelete],
   );
 
   return (

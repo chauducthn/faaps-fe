@@ -1,6 +1,4 @@
 import {
-  Pulse as Activity,
-  BookBookmark,
   ChartBar as BarChart3,
   Book,
   Briefcase,
@@ -98,21 +96,9 @@ export const ADMIN_NAV_SECTIONS: PortalNavSection[] = [
     items: [
       {
         label: 'AI Configuration',
-        description: 'Manage AI models, prompts, retrieval settings, and quotas.',
+        description: 'AI models and API keys, the knowledge the AI may quote, and its performance.',
         to: '/admin/ai-config',
         icon: Cpu,
-      },
-      {
-        label: 'AI Knowledge',
-        description: 'Official facts the AI may quote, and tips students shared for review.',
-        to: '/admin/ai-knowledge',
-        icon: BookBookmark,
-      },
-      {
-        label: 'AI Performance',
-        description: 'Track AI response latency, token usage, and quality metrics.',
-        to: '/admin/ai-performance',
-        icon: Activity,
       },
       {
         label: 'Reported Responses',

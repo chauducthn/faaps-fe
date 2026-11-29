@@ -19,6 +19,7 @@ import { AdvisorReportsCharts, AdvisorWorkloadSection } from '../components/repo
 import { exportAdvisorReportsCsv } from '../components/reports/exportAdvisorReportsCsv';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { AdvisorSemesterSection } from '../components/reports/AdvisorSemesterSection';
+import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import type { StatusSlice } from '../types/reports';
 
 const STATUS_ORDER = [
@@ -104,29 +105,26 @@ export default function AdvisorReports() {
 
   return (
     <div className="w-full space-y-6 pb-4">
-      <div className="relative overflow-hidden rounded-lg bg-brand px-6 py-7 text-white shadow-2xs sm:px-8 sm:py-8">
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Reports &amp; Analytics</h1>
-            <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-white/90">
-              {overview
-                ? `${overview.totalStudents} assigned students · avg GPA ${overview.avgGpa.toFixed(2)} · ${overview.atRiskStudents} at risk`
-                : 'Academic standing across the students you advise.'}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => exportAdvisorReportsCsv(overview, slices, trendQuery.data?.semesters)}
-              disabled={!overview}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-white/40 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Download className="size-4" aria-hidden />
-              Export CSV
-            </button>
-          </div>
-        </div>
-      </div>
+      <AdvisorPageHeader
+        eyebrow="Advising · Reports"
+        title="Reports & Analytics"
+        description={
+          overview
+            ? `${overview.totalStudents} assigned students · avg GPA ${overview.avgGpa.toFixed(2)} · ${overview.atRiskStudents} at risk`
+            : 'Academic standing across the students you advise.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => exportAdvisorReportsCsv(overview, slices, trendQuery.data?.semesters)}
+            disabled={!overview}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-brand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <Download className="size-4" aria-hidden />
+            Export CSV
+          </button>
+        }
+      />
 
       {overviewQuery.isLoading && !overview ? (
         <ReportKpiSkeleton />

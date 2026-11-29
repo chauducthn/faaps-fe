@@ -1,5 +1,6 @@
 // Header of one term in the "All terms" list: the strongest line on the page, so terms read as separate sections.
 // A coloured edge says how the term stands: all passed, a course failed, being studied, or still ahead.
+import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 interface Props {
@@ -9,9 +10,11 @@ interface Props {
   credits: number;
   failed: number;
   studying: number;
+  /** Extra figures after the progress (Study Journey: term GPA and the roadmap's aim). */
+  extra?: ReactNode;
 }
 
-export function TermHeaderBar({ label, passed, total, credits, failed, studying }: Props) {
+export function TermHeaderBar({ label, passed, total, credits, failed, studying, extra }: Props) {
   const state =
     failed > 0
       ? { word: `${failed} to retake`, edge: 'bg-red-500', text: 'text-red-700' }
@@ -30,6 +33,7 @@ export function TermHeaderBar({ label, passed, total, credits, failed, studying 
         <span className={cn('shrink-0 text-[11px] font-medium', state.text)}>{state.word}</span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
+        {extra}
         <div
           className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-line-soft sm:block"
           role="progressbar"

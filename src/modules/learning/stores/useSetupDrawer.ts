@@ -1,20 +1,30 @@
 import { create } from 'zustand';
 
-/** Curriculum setup slide-over (major, electives, transcript import), opened from the gear in the student header. */
+/** The three tabs of Curriculum setup. */
+export type SetupDrawerTab = 'curriculum' | 'import' | 'goals';
+
+/**
+ * Curriculum setup slide-over, opened from the gear in the student header: major, curriculum and electives;
+ * transcript import; Study Journey goals.
+ */
 interface SetupDrawerState {
   open: boolean;
-  /** Section to scroll to when the drawer opens (links such as "Upload transcript" ask for the import). */
-  focus: 'import' | null;
-  openAt: (focus?: 'import' | null) => void;
+  /** The tab a link asked for (e.g. "Upload transcript" asks for the import); null keeps the last tab. */
+  focus: SetupDrawerTab | null;
+  tab: SetupDrawerTab;
+  openAt: (focus?: SetupDrawerTab | null) => void;
+  setTab: (tab: SetupDrawerTab) => void;
   setOpen: (open: boolean) => void;
 }
 
-export const useSetupDrawer = create<SetupDrawerState>((set) => ({
+export const useSetupDrawer = create<SetupDrawerState>((set, get) => ({
   open: false,
   focus: null,
-  openAt: (focus = null) => set({ open: true, focus }),
+  tab: 'curriculum',
+  openAt: (focus = null) => set({ open: true, focus, tab: focus ?? get().tab }),
+  setTab: (tab) => set({ tab }),
   setOpen: (open) => set(open ? { open } : { open, focus: null }),
 }));
 
-/** Query parameter that opens the drawer on arrival: `?drawer=import` or `?drawer=setup`. */
+/** Query parameter that opens the drawer on arrival: `?drawer=import`, `?drawer=goals` or `?drawer=setup`. */
 export const SETUP_DRAWER_PARAM = 'drawer';
