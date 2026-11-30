@@ -10,6 +10,8 @@ import { StatusPill } from '@/shared/components/ui/StatusPill';
 import type { AdvisorAppointment } from '../../types/appointment';
 import { APPOINTMENT_RESULT_UPDATE_ENABLED, type ActionMode } from './types';
 import { AppointmentContextLinks } from './AppointmentContextLinks';
+import { AppointmentChatPanel } from '../chat/AppointmentChatPanel';
+import { AppointmentRatingForm, ConsultationReportForm } from '../feedback/AppointmentFeedback';
 
 interface AppointmentModalBodyProps {
   appointment: AdvisorAppointment;
@@ -21,6 +23,10 @@ interface AppointmentModalBodyProps {
   onTouch: () => void;
   reasonMissing: boolean;
   summaryMissing: boolean;
+  meetingLink: string;
+  onMeetingLinkChange: (value: string) => void;
+  location: string;
+  onLocationChange: (value: string) => void;
 }
 
 export function AppointmentModalBody({
@@ -33,9 +39,14 @@ export function AppointmentModalBody({
   onTouch,
   reasonMissing,
   summaryMissing,
+  meetingLink,
+  onMeetingLinkChange,
+  location,
+  onLocationChange,
 }: AppointmentModalBodyProps) {
   const isPending = appointment.status === 'PENDING';
   const isAccepted = appointment.status === 'ACCEPTED';
+  const isAwaitingReport = appointment.status === 'AWAITING_REPORT';
   const isCompleted = appointment.status === 'COMPLETED';
   const reasonLabel =
     mode === 'cancel' ? 'Reason for cancelling' : mode === 'noShow' ? 'Reason for no-show' : 'Reason for declining';
@@ -57,6 +68,43 @@ export function AppointmentModalBody({
         </div>
 
         <AppointmentContextLinks appointment={appointment} />
+
+        {appointment.consultationMode === 'CHAT' && appointment.status !== 'PENDING' && (
+          <AppointmentChatPanel appointmentId={appointment.id} role="advisor"
+            readOnly={['COMPLETED', 'NO_SHOW', 'CANCELLED'].includes(appointment.status)} />
+        )}
+
+        {(isAwaitingReport || isCompleted) && (
+          <>
+            <ConsultationReportForm appointmentId={appointment.id} />
+            <AppointmentRatingForm appointmentId={appointment.id} role="advisor" />
+          </>
+        )}
+
+        {isPending && appointment.consultationMode === 'MEET' && (
+          <label className="flex flex-col gap-1.5 rounded-lg border border-line bg-white p-4 text-xs font-medium text-ink-secondary">
+            Google Meet link <span className="text-red-600">Required</span>
+            <input
+              value={meetingLink}
+              onChange={(event) => onMeetingLinkChange(event.target.value)}
+              type="url"
+              placeholder="https://meet.google.com/..."
+              className="h-9 rounded-md border border-line bg-white px-3 text-sm text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            />
+            {meetingLink.trim().length === 0 && <span className="text-[11px] text-amber-700">Connect Google Calendar or paste a Meet link to confirm.</span>}
+          </label>
+        )}
+        {isPending && appointment.consultationMode === 'OFFLINE' && (
+          <label className="flex flex-col gap-1.5 rounded-lg border border-line bg-white p-4 text-xs font-medium text-ink-secondary">
+            Confirm meeting location
+            <input
+              value={location}
+              onChange={(event) => onLocationChange(event.target.value)}
+              maxLength={255}
+              className="h-9 rounded-md border border-line bg-white px-3 text-sm text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            />
+          </label>
+        )}
 
         <div className="rounded-lg border border-line bg-white p-4">
           <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Booking reason</h3>

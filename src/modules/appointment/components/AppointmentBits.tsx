@@ -6,6 +6,8 @@ import type { BookingStatus } from '../types/appointment';
 const STATUS_TONES: Record<BookingStatus, StatusPillTone> = {
   PENDING: 'warning',
   ACCEPTED: 'success',
+  EXPIRED: 'neutral',
+  AWAITING_REPORT: 'warning',
   REJECTED: 'danger',
   CANCELLED: 'neutral',
   COMPLETED: 'neutral',
@@ -15,6 +17,8 @@ const STATUS_TONES: Record<BookingStatus, StatusPillTone> = {
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   PENDING: 'Pending',
   ACCEPTED: 'Accepted',
+  EXPIRED: 'Expired',
+  AWAITING_REPORT: 'Awaiting report',
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Completed',

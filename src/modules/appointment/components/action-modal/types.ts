@@ -6,7 +6,7 @@
 
 import type { AdvisorAppointment } from '../../types/appointment';
 
-export const APPOINTMENT_RESULT_UPDATE_ENABLED = false;
+export const APPOINTMENT_RESULT_UPDATE_ENABLED = true;
 
 export const FEATURE_PENDING_TOOLTIP = 'This feature is being updated';
 

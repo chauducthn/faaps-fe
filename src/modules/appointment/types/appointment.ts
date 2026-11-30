@@ -9,6 +9,8 @@
 export type BookingStatus =
   | 'PENDING'
   | 'ACCEPTED'
+  | 'EXPIRED'
+  | 'AWAITING_REPORT'
   | 'REJECTED'
   | 'CANCELLED'
   | 'COMPLETED'
@@ -47,6 +49,8 @@ export interface BookAppointmentDto {
   /** ISO-8601 start of the chosen slot. */
   startTime: string;
   reason: string;
+  consultationMode?: 'CHAT' | 'MEET' | 'OFFLINE';
+  preferredLocation?: string;
   /**
    * advising_requests.id — ticket gốc để lịch hẹn được "link" với yêu cầu tư vấn.
    *
@@ -89,6 +93,8 @@ export interface UpdateAppointmentStatusDto {
   reason?: string;
   /** Consultation summary — mandatory when completing, editable afterwards. */
   consultationSummary?: string;
+  meetingLink?: string;
+  location?: string;
 }
 
 /** One appointment as seen by the advisor, in the weekly calendar. */
@@ -110,6 +116,10 @@ export interface AdvisorAppointment {
   /** Consultation summary written after a completed session. */
   consultationSummary: string | null;
   createdAt: string;
+  consultationMode?: 'CHAT' | 'MEET' | 'OFFLINE' | null;
+  location?: string | null;
+  meetingLink?: string | null;
+  confirmedAt?: string | null;
 }
 
 /** An appointment as seen by the advisor (and by the student, mirrored). */
@@ -133,4 +143,8 @@ export interface BookedAppointment {
   /** Consultation summary written after a completed session. */
   consultationSummary: string | null;
   createdAt: string;
+  consultationMode?: 'CHAT' | 'MEET' | 'OFFLINE' | null;
+  location?: string | null;
+  meetingLink?: string | null;
+  confirmedAt?: string | null;
 }

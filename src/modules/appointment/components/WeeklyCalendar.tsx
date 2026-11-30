@@ -19,6 +19,8 @@ interface WeeklyCalendarProps {
 const STATUS_BORDER: Record<AdvisorAppointment['status'], string> = {
   PENDING: 'border-l-amber-400',
   ACCEPTED: 'border-l-emerald-500',
+  EXPIRED: 'border-l-ink-subtle/50',
+  AWAITING_REPORT: 'border-l-amber-400',
   REJECTED: 'border-l-red-500',
   CANCELLED: 'border-l-ink-subtle/50',
   COMPLETED: 'border-l-ink-subtle/50',
@@ -28,6 +30,8 @@ const STATUS_BORDER: Record<AdvisorAppointment['status'], string> = {
 const STATUS_BG: Record<AdvisorAppointment['status'], string> = {
   PENDING: 'bg-amber-50',
   ACCEPTED: 'bg-emerald-50',
+  EXPIRED: 'bg-surface-page',
+  AWAITING_REPORT: 'bg-amber-50',
   REJECTED: 'bg-red-50',
   CANCELLED: 'bg-surface-page',
   COMPLETED: 'bg-surface-page',

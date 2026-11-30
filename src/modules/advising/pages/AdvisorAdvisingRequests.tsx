@@ -10,10 +10,14 @@ import { RequestListTable, type RequestTabCounts } from '../components/RequestLi
 import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
 import { AdminStatTile, type AdminStatTone } from '../../management/components/AdminStatTile';
+import { AppointmentsTab } from '../components/appointments/AppointmentsTab';
+import { useSearchParams } from 'react-router';
 
 const EMPTY_COUNTS: RequestTabCounts = { pending: 0, inProgress: 0, resolved: 0 };
 
 export default function AdvisorAdvisingRequests() {
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('tab') === 'tickets' ? 'tickets' : 'appointments';
   const [search, setSearch] = useState('');
   const [counts, setCounts] = useState<RequestTabCounts>(EMPTY_COUNTS);
 
@@ -59,6 +63,23 @@ export default function AdvisorAdvisingRequests() {
         description="Every advisor sees the requests in the shared queue — claim the ones you want to help with."
       />
 
+      <div role="tablist" aria-label="Advising request type" className="flex w-fit items-center gap-1 rounded-md border border-line bg-surface-page p-1">
+        {(['appointments', 'tickets'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setParams((current) => { current.set('tab', tab); return current; })}
+            className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors motion-reduce:transition-none ${activeTab === tab ? 'bg-white text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'}`}
+          >
+            {tab === 'appointments' ? 'Appointments' : 'Tickets'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'appointments' ? <AppointmentsTab /> : <>
+
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {stats.map((s) => (
           <AdminStatTile
@@ -87,6 +108,7 @@ export default function AdvisorAdvisingRequests() {
           <RequestListTable search={search.trim()} onCountsChange={setCounts} />
         </div>
       </section>
+      </>}
     </div>
   );
 }

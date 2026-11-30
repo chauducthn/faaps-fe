@@ -22,6 +22,8 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
   const [mode, setMode] = useState<ActionMode>('idle');
   const [reason, setReason] = useState('');
   const [summary, setSummary] = useState('');
+  const [meetingLink, setMeetingLink] = useState('');
+  const [location, setLocation] = useState('');
   const [touched, setTouched] = useState(false);
   const mutation = useUpdateAppointmentStatusMutation();
   const cancelMutation = useCancelAppointmentMutation();
@@ -32,6 +34,8 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
     setMode('idle');
     setReason('');
     setSummary('');
+    setMeetingLink('');
+    setLocation('');
     setTouched(false);
   }, [appointment?.id]);
 
@@ -41,7 +45,11 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
   );
 
   useEffect(() => {
-    if (shown) setSummary(shown.consultationSummary ?? '');
+    if (shown) {
+      setSummary(shown.consultationSummary ?? '');
+      setMeetingLink(shown.meetingLink ?? '');
+      setLocation(shown.location ?? '');
+    }
   }, [shown?.id, shown?.consultationSummary]);
 
   if (!appointment || !shown) return null;
@@ -77,7 +85,11 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
     );
   };
 
-  const handleAccept = () => runMutation({ status: 'ACCEPTED' });
+  const handleAccept = () => {
+    setTouched(true);
+    if (shown.consultationMode === 'MEET' && !meetingLink.trim()) return;
+    runMutation({ status: 'ACCEPTED', meetingLink: meetingLink.trim() || undefined, location: location.trim() || undefined });
+  };
   const handleReject = () => {
     setTouched(true);
     if (reason.trim().length === 0) return;
@@ -123,6 +135,10 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
           onReasonChange={setReason}
           summary={summary}
           onSummaryChange={setSummary}
+          meetingLink={meetingLink}
+          onMeetingLinkChange={setMeetingLink}
+          location={location}
+          onLocationChange={setLocation}
           onTouch={() => setTouched(true)}
           reasonMissing={reasonMissing}
           summaryMissing={summaryMissing}
