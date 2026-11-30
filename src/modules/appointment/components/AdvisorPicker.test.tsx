@@ -58,4 +58,19 @@ describe('AdvisorPicker', () => {
 
     expect(screen.getByText(/no advisors are available/i)).toBeInTheDocument();
   });
+
+  it('filters advisors by name or email via the search box', async () => {
+    const user = userEvent.setup();
+    render(<AdvisorPicker advisors={advisors} value={null} onChange={() => {}} />);
+
+    const searchInput = screen.getByLabelText('Search advisors');
+    await user.type(searchInput, 'other@fpt.vn');
+
+    expect(screen.getByText('Advisor Other Group')).toBeInTheDocument();
+    expect(screen.queryByText('Advisor Same Group')).not.toBeInTheDocument();
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear advisor search' }));
+    expect(screen.getByText('Advisor Same Group')).toBeInTheDocument();
+  });
 });

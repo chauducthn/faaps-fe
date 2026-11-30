@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CalendarBlank as CalendarDays, Clock, User as UserRound } from '@phosphor-icons/react';
-import { studentEyebrowClass, studentPanelClass, studentTagClass } from '@/shared/components/learning/studentStyles';
+import { studentEyebrowClass, studentTagClass } from '@/shared/components/learning/studentStyles';
 
 interface BookingSummaryHeaderProps {
   advisorName: string | null;
@@ -12,11 +12,11 @@ interface BookingSummaryHeaderProps {
 
 function SummaryCell({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className={`${studentPanelClass} flex items-center gap-2`}>
+    <div className="flex items-center gap-2 rounded-md border border-line bg-surface-page px-2.5 py-1.5">
       {icon}
-      <div className="min-w-0">
+      <div className="min-w-0 leading-tight">
         <p className={studentEyebrowClass}>{label}</p>
-        <p className="truncate text-[13px] font-semibold text-ink-primary">{value}</p>
+        <p className="truncate text-xs font-semibold text-ink-primary">{value}</p>
       </div>
     </div>
   );

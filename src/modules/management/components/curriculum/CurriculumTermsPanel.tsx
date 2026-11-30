@@ -10,7 +10,9 @@ interface Props {
   onSelectTerm: (term: number) => void;
   onMoveCourse: (courseId: string, semesterNumber: number) => void;
   onRemoveCourse: (courseId: string) => void;
-  busyCourseId: string | null;
+  disabled?: boolean;
+  addedCourseIds?: Set<string>;
+  movedCourseIds?: Set<string>;
 }
 
 export function CurriculumTermsPanel({
@@ -19,7 +21,9 @@ export function CurriculumTermsPanel({
   onSelectTerm,
   onMoveCourse,
   onRemoveCourse,
-  busyCourseId,
+  disabled = false,
+  addedCourseIds,
+  movedCourseIds,
 }: Props) {
   const byTerm = new Map<number, CurriculumCourseItem[]>();
   for (const t of TERMS) byTerm.set(t, []);
@@ -82,13 +86,31 @@ export function CurriculumTermsPanel({
               ) : (
                 <div className="divide-y divide-line-soft">
                   {termCourses.map((course) => {
-                    const isBusy = busyCourseId === course.courseId;
+                    const isNew = addedCourseIds?.has(course.courseId) ?? false;
+                    const isMoved = movedCourseIds?.has(course.courseId) ?? false;
                     return (
-                      <div key={course.id} className="flex items-center justify-between gap-3 px-3.5 py-2">
+                      <div
+                        key={course.id}
+                        className={cn(
+                          'flex items-center justify-between gap-3 px-3.5 py-2',
+                          isNew && 'bg-emerald-50/40',
+                          !isNew && isMoved && 'bg-amber-50/40',
+                        )}
+                      >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-ink-primary">{course.courseCode}</span>
                             <span className="text-xs tabular-nums text-ink-subtle">{course.credits}</span>
+                            {isNew && (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                New
+                              </span>
+                            )}
+                            {!isNew && isMoved && (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                Moved
+                              </span>
+                            )}
                           </div>
                           <p className="truncate text-xs text-ink-muted" title={course.courseName}>{course.courseName}</p>
                         </div>
@@ -97,7 +119,7 @@ export function CurriculumTermsPanel({
                           <div className="relative">
                             <select
                               value={course.semesterNumber}
-                              disabled={isBusy}
+                              disabled={disabled}
                               aria-label={`Move ${course.courseCode} to term`}
                               onChange={(e) => onMoveCourse(course.courseId, Number(e.target.value))}
                               className="h-7.5 appearance-none rounded-md border border-line bg-white pl-2 pr-6 text-xs font-medium text-ink-secondary focus:border-brand focus:outline-none disabled:opacity-50"
@@ -114,7 +136,7 @@ export function CurriculumTermsPanel({
                           </div>
                           <button
                             type="button"
-                            disabled={isBusy}
+                            disabled={disabled}
                             onClick={() => onRemoveCourse(course.courseId)}
                             title={`Remove ${course.courseCode}`}
                             aria-label={`Remove ${course.courseCode}`}

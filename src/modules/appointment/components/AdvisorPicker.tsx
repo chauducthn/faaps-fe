@@ -7,8 +7,8 @@
 //
 // Mỗi cố vấn hiện số slot trống trong ngày đang chọn (nếu BE gộp sẵn `slots`),
 // nếu không thì FE tự hỏi `/appointments/available-slots?advisorId=`.
-import { useMemo } from 'react';
-import { Check, Sparkle as Sparkles, User as UserRound } from '@phosphor-icons/react';
+import { useMemo, useState } from 'react';
+import { Check, MagnifyingGlass, Sparkle as Sparkles, User as UserRound, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { isSameMajorGroup, type AdvisorOption } from '../types/advisorOption';
 import { StatusPill } from '@/shared/components/ui/StatusPill';
@@ -55,6 +55,8 @@ export function AdvisorPicker({
   onRetry,
   className,
 }: AdvisorPickerProps) {
+  const [query, setQuery] = useState('');
+
   /** Cố vấn có slot trống trong ngày đang chọn (được xếp trước). */
   const advisorsWithSlots = useMemo(() => {
     if (!slotCounts) return advisors;
@@ -66,6 +68,16 @@ export function AdvisorPicker({
       return advisors.indexOf(a) - advisors.indexOf(b);
     });
   }, [advisors, slotCounts]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const filteredAdvisors = useMemo(() => {
+    if (!trimmedQuery) return advisorsWithSlots;
+    return advisorsWithSlots.filter((advisor) => {
+      const name = (advisor.fullName ?? '').toLowerCase();
+      const email = (advisor.email ?? '').toLowerCase();
+      return name.includes(trimmedQuery) || email.includes(trimmedQuery);
+    });
+  }, [advisorsWithSlots, trimmedQuery]);
 
   if (isError) {
     return (
@@ -92,9 +104,41 @@ export function AdvisorPicker({
           Choose an advisor
         </p>
         {!isLoading && advisorsWithSlots.length > 0 && (
-          <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">{advisorsWithSlots.length}</span>
+          <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">
+            {trimmedQuery ? `${filteredAdvisors.length} / ${advisorsWithSlots.length}` : advisorsWithSlots.length}
+          </span>
         )}
       </div>
+
+      {!isLoading && advisorsWithSlots.length > 0 && (
+        <div className="shrink-0 border-b border-line-soft px-2.5 py-2">
+          <div className="relative">
+            <MagnifyingGlass
+              aria-hidden
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search advisor name or email..."
+              aria-label="Search advisors"
+              className="h-8 w-full rounded-md border border-line bg-white pl-8 pr-7 text-xs text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear advisor search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-primary"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className={cn(studentPaneScrollClass, 'p-2')}>
 
       {isLoading ? (
@@ -107,9 +151,13 @@ export function AdvisorPicker({
         <p className="rounded-md bg-surface-page px-4 py-6 text-center text-sm text-ink-muted">
           No advisors are available for booking right now.
         </p>
+      ) : filteredAdvisors.length === 0 ? (
+        <p className="rounded-md bg-surface-page px-4 py-6 text-center text-xs text-ink-muted">
+          No advisors match &ldquo;{query.trim()}&rdquo;.
+        </p>
       ) : (
         <ul className="flex flex-col gap-1.5">
-          {advisorsWithSlots.map((advisor) => {
+          {filteredAdvisors.map((advisor) => {
             const active = value === advisor.id;
             const sameGroup = isSameMajorGroup(advisor);
             const free = slotCounts?.[advisor.id];

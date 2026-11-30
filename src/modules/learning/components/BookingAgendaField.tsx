@@ -2,7 +2,7 @@
 
 import { Sparkle as Sparkles } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
-import { studentLabelClass, studentTextareaClass } from '@/shared/components/learning/studentStyles';
+import { studentTextareaClass } from '@/shared/components/learning/studentStyles';
 
 /** A starter agenda built from the student's progress, for the "Suggest agenda" button. */
 export function draftAgenda(progress: { currentGpa: number | null; earnedCredits: number } | undefined): string {
@@ -30,16 +30,16 @@ interface BookingAgendaFieldProps {
 
 export function BookingAgendaField({ value, maxLength, missing, onChange, onBlur, onSuggest, rows = 6 }: BookingAgendaFieldProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between">
-        <label htmlFor="appointment-reason" className={studentLabelClass}>
+        <label htmlFor="appointment-reason" className="text-xs font-semibold text-ink-secondary">
           Consultation agenda <span className="text-red-600">*</span>
         </label>
         <button
           type="button"
           onClick={onSuggest}
           className={cn(
-            'inline-flex h-7 items-center gap-1 rounded-md bg-brand-soft px-2 text-[11px] font-semibold text-brand-ink',
+            'inline-flex h-6 items-center gap-1 rounded-md bg-brand-soft px-2 text-[11px] font-semibold text-brand-ink',
             'transition-colors hover:bg-brand-soft-strong',
           )}
         >

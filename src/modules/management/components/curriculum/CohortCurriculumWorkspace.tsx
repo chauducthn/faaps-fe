@@ -1,10 +1,26 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowCounterClockwise, ArrowLeft, FloppyDisk, SpinnerGap } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { cn } from '@/shared/lib/utils';
+import { toastBadRequest } from '../../../../shared/lib/apiError';
 import { StatusBadge } from '../StatusBadge';
-import { useCurriculum, useCurriculumCourses } from '../../../academic/hooks/queries/useCurriculumsQuery';
-import { useCurriculumMutations } from '../../../academic/hooks/mutations/useCurriculumMutations';
+import {
+  CURRICULUM_QUERY_KEYS,
+  useCurriculum,
+  useCurriculumCourses,
+} from '../../../academic/hooks/queries/useCurriculumsQuery';
+import type { CourseSummary } from '../../../academic/types/course';
+import type { CurriculumCourseItem } from '../../../academic/types/curriculum';
+import { curriculumService } from '../../services/curriculum.service';
 import { CoursePoolPanel } from './CoursePoolPanel';
 import { CurriculumTermsPanel } from './CurriculumTermsPanel';
+import {
+  buildDraftCourseItem,
+  calculateCountedCredits,
+  computeCurriculumDiff,
+  formatDiffSummary,
+} from './curriculumDraftDiff';
 
 interface Props {
   cohortId: string;
@@ -12,52 +28,78 @@ interface Props {
 }
 
 export function CohortCurriculumWorkspace({ cohortId, onBackToCohorts }: Props) {
+  const queryClient = useQueryClient();
   const [targetTerm, setTargetTerm] = useState(1);
-  const [busyCourseId, setBusyCourseId] = useState<string | null>(null);
+  const [draftCourses, setDraftCourses] = useState<CurriculumCourseItem[] | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
   const curriculum = useCurriculum(cohortId);
   const coursesQuery = useCurriculumCourses(cohortId);
-  const mutations = useCurriculumMutations('cohort');
 
-  const courses = coursesQuery.data ?? [];
+  useEffect(() => {
+    setDraftCourses(null);
+  }, [cohortId]);
+
+  const serverCourses = coursesQuery.data ?? [];
+  const courses = draftCourses ?? serverCourses;
+
+  const diff = useMemo(
+    () => computeCurriculumDiff(serverCourses, courses),
+    [serverCourses, courses],
+  );
+
   const placedTerms = useMemo(
     () => new Map(courses.map((c) => [c.courseId, c.semesterNumber])),
     [courses],
   );
 
-  const handleAddCourse = async (courseId: string, semesterNumber: number) => {
-    setBusyCourseId(courseId);
-    try {
-      await mutations.addCourses({
-        id: cohortId,
-        body: { courseIds: [courseId], semesterNumber, isMandatory: true },
-      });
-    } catch {
-      return;
-    } finally {
-      setBusyCourseId(null);
-    }
+  const addedCourseIds = useMemo(
+    () => new Set(diff.added.map((c) => c.courseId)),
+    [diff.added],
+  );
+
+  const movedCourseIds = useMemo(
+    () => new Set(diff.moved.map((c) => c.courseId)),
+    [diff.moved],
+  );
+
+  useEffect(() => {
+    if (!diff.hasChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [diff.hasChanges]);
+
+  const handleAddCourse = (course: CourseSummary, semesterNumber: number) => {
+    setDraftCourses((prev) => {
+      const base = prev ?? serverCourses;
+      if (base.some((c) => c.courseId === course.id)) return base;
+      const original = serverCourses.find((c) => c.courseId === course.id);
+      return [...base, buildDraftCourseItem(cohortId, course, semesterNumber, original)];
+    });
   };
 
-  const handleMoveCourse = async (courseId: string, semesterNumber: number) => {
-    setBusyCourseId(courseId);
-    try {
-      await mutations.updateCourse({ id: cohortId, courseId, semesterNumber });
-    } catch {
-      return;
-    } finally {
-      setBusyCourseId(null);
-    }
+  const handleMoveCourse = (courseId: string, semesterNumber: number) => {
+    setDraftCourses((prev) => {
+      const base = prev ?? serverCourses;
+      return base.map((c) => (c.courseId === courseId ? { ...c, semesterNumber } : c));
+    });
   };
 
-  const handleRemoveCourse = async (courseId: string) => {
-    setBusyCourseId(courseId);
-    try {
-      await mutations.removeCourse({ id: cohortId, courseId });
-    } catch {
-      return;
-    } finally {
-      setBusyCourseId(null);
-    }
+  const handleRemoveCourse = (courseId: string) => {
+    setDraftCourses((prev) => {
+      const base = prev ?? serverCourses;
+      return base.filter((c) => c.courseId !== courseId);
+    });
+  };
+
+  const handleReset = () => {
+    if (!diff.hasChanges || isSaving) return;
+    setDraftCourses(null);
+    toast.info('Unsaved changes discarded');
   };
 
   if (curriculum.isLoading) {
@@ -90,10 +132,60 @@ export function CohortCurriculumWorkspace({ cohortId, onBackToCohorts }: Props) 
   }
 
   const item = curriculum.data;
-  const usedCredits = courses
-    .filter((c) => c.semesterNumber > 0 && !/^(PHE|VOV|GDQP|OTP|TMI|TPI|PEN|TRS|LUK)/i.test(c.courseCode))
-    .reduce((sum, c) => sum + c.credits, 0);
+  const usedCredits = calculateCountedCredits(courses);
   const creditLimit = item.majorTotalCredits ?? 0;
+  const isOverCreditLimit = creditLimit > 0 && usedCredits > creditLimit;
+
+  const handleSave = async () => {
+    if (!diff.hasChanges || isSaving) return;
+    if (isOverCreditLimit) {
+      toast.error(`Total course credits (${usedCredits}) cannot exceed major credit limit (${creditLimit}).`);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      for (const removed of diff.removed) {
+        await curriculumService.removeCourse(cohortId, removed.courseId);
+      }
+
+      const sortedMoves = [...diff.moved].sort((a, b) =>
+        a.toSemester === 0 ? -1 : b.toSemester === 0 ? 1 : 0,
+      );
+      for (const moved of sortedMoves) {
+        await curriculumService.updateCourse(cohortId, moved.courseId, {
+          semesterNumber: moved.toSemester,
+          isMandatory: moved.isMandatory,
+          groupName: moved.groupName,
+        });
+      }
+
+      const addedByTerm = new Map<number, string[]>();
+      for (const added of diff.added) {
+        const list = addedByTerm.get(added.semesterNumber) ?? [];
+        list.push(added.courseId);
+        addedByTerm.set(added.semesterNumber, list);
+      }
+      for (const [semesterNumber, courseIds] of addedByTerm.entries()) {
+        for (let i = 0; i < courseIds.length; i += 100) {
+          await curriculumService.addCourses(cohortId, {
+            courseIds: courseIds.slice(i, i + 100),
+            semesterNumber,
+            isMandatory: true,
+          });
+        }
+      }
+
+      await queryClient.invalidateQueries({ queryKey: CURRICULUM_QUERY_KEYS.all });
+      setDraftCourses(null);
+      toast.success('Curriculum changes saved', { description: formatDiffSummary(diff) });
+    } catch (error) {
+      toastBadRequest(error);
+      await queryClient.invalidateQueries({ queryKey: CURRICULUM_QUERY_KEYS.all });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -120,11 +212,61 @@ export function CohortCurriculumWorkspace({ cohortId, onBackToCohorts }: Props) 
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-md border border-line bg-surface-page px-3 py-1.5 text-xs font-semibold tabular-nums text-ink-secondary">
-          <span>Credits:</span>
-          <span className={creditLimit > 0 && usedCredits >= creditLimit ? 'text-brand-ink' : 'text-ink-primary'}>
-            {creditLimit > 0 ? `${usedCredits} / ${creditLimit}` : usedCredits}
-          </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {diff.hasChanges && (
+            <span
+              className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200"
+              title={formatDiffSummary(diff)}
+            >
+              {diff.totalChanges} unsaved {diff.totalChanges === 1 ? 'change' : 'changes'}
+            </span>
+          )}
+
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold tabular-nums',
+              isOverCreditLimit
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-line bg-surface-page text-ink-secondary',
+            )}
+          >
+            <span>Credits:</span>
+            <span
+              className={
+                isOverCreditLimit
+                  ? 'text-red-700'
+                  : creditLimit > 0 && usedCredits >= creditLimit
+                    ? 'text-brand-ink'
+                    : 'text-ink-primary'
+              }
+            >
+              {creditLimit > 0 ? `${usedCredits} / ${creditLimit}` : usedCredits}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={!diff.hasChanges || isSaving}
+            onClick={handleReset}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-brand hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:text-ink-secondary"
+          >
+            <ArrowCounterClockwise className="size-3.5" aria-hidden /> Reset
+          </button>
+
+          <button
+            type="button"
+            disabled={!diff.hasChanges || isSaving}
+            onClick={() => void handleSave()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {isSaving ? (
+              <SpinnerGap className="size-3.5 animate-spin" aria-hidden />
+            ) : (
+              <FloppyDisk className="size-3.5" aria-hidden />
+            )}
+            {isSaving ? 'Saving...' : 'Save'}
+          </button>
         </div>
       </div>
 
@@ -135,8 +277,8 @@ export function CohortCurriculumWorkspace({ cohortId, onBackToCohorts }: Props) 
               placedTerms={placedTerms}
               targetTerm={targetTerm}
               onTargetTermChange={setTargetTerm}
-              onAddCourse={(courseId, term) => void handleAddCourse(courseId, term)}
-              busyCourseId={busyCourseId}
+              onAddCourse={handleAddCourse}
+              disabled={isSaving}
             />
           </div>
           <div className="flex min-h-0 flex-col lg:col-span-7">
@@ -144,9 +286,11 @@ export function CohortCurriculumWorkspace({ cohortId, onBackToCohorts }: Props) 
               courses={courses}
               targetTerm={targetTerm}
               onSelectTerm={setTargetTerm}
-              onMoveCourse={(courseId, term) => void handleMoveCourse(courseId, term)}
-              onRemoveCourse={(courseId) => void handleRemoveCourse(courseId)}
-              busyCourseId={busyCourseId}
+              onMoveCourse={handleMoveCourse}
+              onRemoveCourse={handleRemoveCourse}
+              disabled={isSaving}
+              addedCourseIds={addedCourseIds}
+              movedCourseIds={movedCourseIds}
             />
           </div>
         </div>

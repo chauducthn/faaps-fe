@@ -21,27 +21,32 @@ export function ConsultationModePicker({
   onLocationChange: (value: string) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="text-xs font-semibold text-ink-secondary">How would you like to meet?</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {options.map(({ id, title, description, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={value === id}
-            onClick={() => onChange(id)}
-            className={cn(
-              'flex min-h-16 items-start gap-2 rounded-md border p-2 text-left transition-colors motion-reduce:transition-none',
-              value === id ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-surface-hover',
-            )}
-          >
-            <Icon className={cn('mt-0.5 size-4 shrink-0', value === id ? 'text-brand' : 'text-ink-muted')} aria-hidden />
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold text-ink-primary">{title}</span>
-              <span className="mt-0.5 block text-[11px] leading-4 text-ink-muted">{description}</span>
-            </span>
-          </button>
-        ))}
+        {options.map(({ id, title, description, Icon }) => {
+          const active = value === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(id)}
+              className={cn(
+                'flex min-w-0 flex-col items-start gap-1 overflow-hidden rounded-md border p-2 text-left',
+                'transition-colors motion-reduce:transition-none',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+                active ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-surface-hover',
+              )}
+            >
+              <span className="flex w-full min-w-0 items-center gap-1">
+                <Icon className={cn('size-3.5 shrink-0', active ? 'text-brand' : 'text-ink-muted')} aria-hidden />
+                <span className="truncate text-xs font-semibold text-ink-primary">{title}</span>
+              </span>
+              <span className="w-full break-words text-[11px] leading-4 text-ink-muted">{description}</span>
+            </button>
+          );
+        })}
       </div>
       {value === 'OFFLINE' && (
         <label className="flex flex-col gap-1 text-xs font-medium text-ink-secondary">
@@ -52,7 +57,10 @@ export function ConsultationModePicker({
             maxLength={255}
             required
             placeholder="Building, room, or campus location"
-            className="h-9 rounded-md border border-line bg-white px-3 text-sm text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            className={cn(
+              'h-9 rounded-md border border-line bg-white px-3 text-sm text-ink-primary placeholder:text-ink-subtle',
+              'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15',
+            )}
           />
         </label>
       )}
