@@ -1,4 +1,4 @@
-// Opens the schedule form from a ticket deep link: /advisor/appointments?advisingRequestId=<id>.
+// Opens the schedule form from a ticket deep link: /advisor?advisingRequestId=<id>.
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';

@@ -12,8 +12,13 @@
 /** Where the student books an appointment. */
 export const STUDENT_APPOINTMENTS_PATH = '/student/appointments';
 
-/** Where the advisor manages their appointments. */
-export const ADVISOR_APPOINTMENTS_PATH = '/advisor/appointments';
+/**
+ * Where the advisor manages their appointments.
+ *
+ * The booking calendar moved onto the advisor dashboard, so the advisor scheduling
+ * deep link lands there with the ticket id in the query string.
+ */
+export const ADVISOR_APPOINTMENTS_PATH = '/advisor';
 
 /** Name of the query parameter that carries the ticket id. */
 export const ADVISING_REQUEST_PARAM = 'advisingRequestId';

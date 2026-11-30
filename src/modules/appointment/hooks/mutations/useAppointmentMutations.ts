@@ -65,15 +65,23 @@ export const useScheduleAppointmentMutation = () => {
   });
 };
 
-export const useConfigureAvailabilityMutation = () => {
+/**
+ * Publishes the advisor's weekly availability.
+ *
+ * `silent` skips the success toast; the availability editor auto-saves every change and
+ * shows its own quiet "Saved" status instead. Errors always toast.
+ */
+export const useConfigureAvailabilityMutation = (options?: { silent?: boolean }) => {
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: (body: ConfigureAvailabilityDto) => appointmentService.configureAvailability(body),
     onSuccess: () => {
-      toast.success('Availability updated', {
-        description: 'Students can now book the slots you published.',
-      });
+      if (!options?.silent) {
+        toast.success('Availability updated', {
+          description: 'Students can now book the slots you published.',
+        });
+      }
       invalidateAppointments(qc);
     },
     onError: (error) => {

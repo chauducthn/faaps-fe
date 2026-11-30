@@ -40,7 +40,6 @@ const StudentCurriculum = lazy(() => import('../modules/learning/pages/StudentCu
 const StudentCurriculumGoals = lazy(() => import('../modules/learning/pages/StudentCurriculumGoals'));
 const StudentStudyPlan = lazy(() => import('../modules/learning/pages/StudentStudyPlan'));
 const StudentLearningPlan = lazy(() => import('../modules/learning/pages/StudentLearningPlan'));
-const AdvisorAppointments = lazy(() => import('../modules/advising/pages/AdvisorAppointments'));
 const AdvisorPortal = lazy(() => import('../modules/advising/pages/AdvisorPortal'));
 const AdvisorAdvisingRequests = lazy(() => import('../modules/advising/pages/AdvisorAdvisingRequests'));
 const AdvisorStudyPlans = lazy(() => import('../modules/advising/pages/AdvisorStudyPlans'));
@@ -144,7 +143,8 @@ export const router = createBrowserRouter([
           { path: '/advisor', element: suspense(<AdvisorPortal />) },
           { path: '/advisor/advising-requests', element: suspense(<AdvisorAdvisingRequests />) },
           { path: '/advisor/outreach', element: suspense(<AdvisorOutreach />) },
-          { path: '/advisor/appointments', element: suspense(<AdvisorAppointments />) },
+          // The booking calendar moved onto the advisor dashboard.
+          { path: '/advisor/appointments', element: <Navigate to="/advisor" replace /> },
           // My Students was retired with the shared multi-advisor queue.
           { path: '/advisor/students', element: <Navigate to="/advisor/advising-requests" replace /> },
           // Advising Requests is a ticket queue (list, chat and closing in one page), so Conversations redirects there.

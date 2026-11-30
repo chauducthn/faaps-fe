@@ -8,7 +8,6 @@ import { useMemo } from 'react';
 import {
   // BookOpen, // dùng lại khi bật lại mục "Academic Search"
   Bell,
-  CalendarBlank as CalendarDays,
   ChartLineUp as ChartNoAxesCombined,
   ClipboardText as ClipboardCheck,
   Tray as Inbox,
@@ -20,7 +19,6 @@ import {
   type PortalNavSection,
 } from '@/shared/components/layout/portal/PortalLayout';
 import { useAdvisorAdvisingRequests } from '@/modules/advising/hooks/queries/useAdvisorQueries';
-import { useAllAdvisorAppointments } from '@/modules/appointment/hooks/queries/useAppointmentQueries';
 import { useAtRiskStudents } from '@/modules/advising/hooks/queries/useAtRiskStudents';
 import { isRecentlyContacted } from '@/modules/advising/components/outreach/outreachFormat';
 
@@ -34,17 +32,6 @@ const NAV_SECTIONS: PortalNavSection[] = [
         icon: LayoutDashboard,
         end: true,
         description: 'Monitor advisee progress, pending requests, and upcoming sessions.',
-      },
-    ],
-  },
-  {
-    title: 'WORKSPACE',
-    items: [
-      {
-        label: 'Appointments',
-        to: '/advisor/appointments',
-        icon: CalendarDays,
-        description: 'Manage scheduled 1-on-1 advising sessions and consultation notes.',
       },
     ],
   },
@@ -101,16 +88,10 @@ export const ADVISOR_NAV_SECTIONS: PortalNavSection[] = NAV_SECTIONS;
 
 export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pendingRequests = useAdvisorAdvisingRequests({ status: 'PENDING' });
-  const appointments = useAllAdvisorAppointments();
   const atRisk = useAtRiskStudents();
   const notContacted = useMemo(
     () => (atRisk.data?.data ?? []).filter((s) => !isRecentlyContacted(s)).length,
     [atRisk.data?.data],
-  );
-
-  const pendingAppointments = useMemo(
-    () => (appointments.data ?? []).filter((a) => a.status === 'PENDING').length,
-    [appointments.data],
   );
 
   const sections = useMemo<PortalNavSection[]>(
@@ -121,16 +102,13 @@ export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
           if (item.to === '/advisor/advising-requests') {
             return { ...item, badge: pendingRequests.data?.length ?? 0 };
           }
-          if (item.to === '/advisor/appointments') {
-            return { ...item, badge: pendingAppointments };
-          }
           if (item.to === '/advisor/outreach') {
             return { ...item, badge: notContacted };
           }
           return item;
         }),
       })),
-    [pendingRequests.data?.length, pendingAppointments, notContacted],
+    [pendingRequests.data?.length, notContacted],
   );
 
   return (
