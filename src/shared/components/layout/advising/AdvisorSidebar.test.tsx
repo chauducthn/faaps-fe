@@ -12,10 +12,6 @@ vi.mock('@/modules/advising/hooks/queries/useAdvisorQueries', () => ({
   useAdvisorAdvisingRequests: () => ({ data: [] }),
 }));
 
-vi.mock('@/modules/appointment/hooks/queries/useAppointmentQueries', () => ({
-  useAllAdvisorAppointments: () => ({ data: [] }),
-}));
-
 function renderSidebar(path: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -39,8 +35,9 @@ describe('AdvisorSidebar', () => {
     const nav = screen.getByRole('navigation', { name: /portal navigation/i });
 
     // The "RESOURCES" section is hidden until the backend exposes /advisor/academic/*.
+    // The "WORKSPACE" section went away with the Appointments page: the calendar is on the dashboard.
     const labels = Array.from(nav.querySelectorAll('p')).map((p) => p.textContent);
-    expect(labels).toEqual(['WORKSPACE', 'ADVISING', 'INSIGHTS']);
+    expect(labels).toEqual(['ADVISING', 'INSIGHTS']);
   });
 
   it('lists every navigation item under its section', () => {
@@ -50,9 +47,9 @@ describe('AdvisorSidebar', () => {
 
     // "Academic Search" is hidden until the backend exposes /advisor/academic/*.
     // My Profile opens from the header avatar; My Students and Conversations were folded into the ticket queue.
+    // Appointments left the menu when the booking calendar moved onto the dashboard.
     expect(links).toEqual([
       'Overview',
-      'Appointments',
       'Advising Requests',
       'Students to Advise',
       'Study Plan Reviews',

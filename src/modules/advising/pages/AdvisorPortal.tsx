@@ -1,8 +1,9 @@
 // Advisor Portal overview dashboard.
 //
 // The page is the advisor's landing view: a greeting, the metrics that need attention, the
-// shared request queue and the students in their care. The request table keeps its own tabs
-// so the advisor can work the queue without leaving the overview.
+// shared request queue, the booking calendar and the students in their care. The request
+// table keeps its own tabs so the advisor can work the queue without leaving the overview,
+// and the calendar lives here instead of on a separate Appointments page.
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -20,6 +21,11 @@ import { apiMessage } from '@/shared/lib/apiMessage';
 import { AdvisorPortalHeader, AdvisorQuickLinks } from '../components/portal/AdvisorPortalHeader';
 import { AssignedStudentsSection } from '../components/portal/AssignedStudentsSection';
 import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
+import { AdvisorCalendarWidget } from '../components/appointments/AdvisorCalendarWidget';
+import { AppointmentActionModal } from '../../appointment/components/AppointmentActionModal';
+import { AdvisorScheduleModal } from '../../appointment/components/AdvisorScheduleModal';
+import { useRequestScheduleDeepLink } from '../hooks/useRequestScheduleDeepLink';
+import type { AdvisorAppointment } from '../../appointment/types/appointment';
 
 const COUNT_SIZE = 50;
 
@@ -27,6 +33,8 @@ export default function AdvisorPortal() {
   const user = useAuth((s) => s.user);
   const [search, setSearch] = useState('');
   const [riskDetail, setRiskDetail] = useState<AdvisorStudentDetail | null>(null);
+  const [selectedAppointment, setSelectedAppointment] = useState<AdvisorAppointment | null>(null);
+  const schedule = useRequestScheduleDeepLink();
 
   const studentsQuery = useAdviseeStudents({ page: 0, size: COUNT_SIZE });
   const pendingQuery = useAdvisorAdvisingRequests({ status: 'PENDING' });
@@ -76,6 +84,8 @@ export default function AdvisorPortal() {
 
       <AdvisorQuickLinks />
 
+      <AdvisorCalendarWidget onSelect={setSelectedAppointment} />
+
       <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -119,6 +129,19 @@ export default function AdvisorPortal() {
       />
 
       <Student360Modal detail={riskDetail} onClose={() => setRiskDetail(null)} />
+
+      <AppointmentActionModal
+        appointment={selectedAppointment}
+        onClose={() => setSelectedAppointment(null)}
+      />
+
+      <AdvisorScheduleModal
+        open={schedule.context !== null}
+        studentId={schedule.context?.studentId ?? null}
+        studentName={schedule.context?.studentName ?? null}
+        advisingRequestId={schedule.context?.advisingRequestId ?? null}
+        onClose={schedule.close}
+      />
     </div>
   );
 }

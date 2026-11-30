@@ -8,7 +8,6 @@ import { Link } from 'react-router';
 import {
   ArrowRight,
   BookOpen,
-  CalendarBlank as CalendarDays,
   CheckCircle as CircleCheckBig,
   Hourglass,
   Tray as Inbox,
@@ -135,12 +134,11 @@ export function AdvisorPortalHeader({
 export function AdvisorQuickLinks() {
   const links = [
     { to: '/advisor/advising-requests', icon: Inbox, title: 'Advising Requests', desc: 'Shared queue — pick one to help' },
-    { to: '/advisor/appointments', icon: CalendarDays, title: 'Appointments', desc: 'Calendar & list views' },
     { to: '/advisor/academic-lookup', icon: BookOpen, title: 'Academic Search', desc: 'Curricula & courses' },
   ];
 
   return (
-    <div className="grid gap-2.5 sm:grid-cols-3">
+    <div className="grid gap-2.5 sm:grid-cols-2">
       {links.map((l) => (
         <Link
           key={l.to}

@@ -41,6 +41,36 @@ export function toMinutes(hhmm: string): number {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
+/** Formats minutes since midnight back to `HH:MM`. */
+export function toHHMM(minutes: number): string {
+  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(minutes)));
+  return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Merges overlapping or back-to-back time windows on one day.
+ *
+ * `09:00–12:00` + `12:00–13:00` becomes `09:00–13:00`. Windows with a real gap
+ * between them are kept separate.
+ */
+export function mergeTimeWindows(windows: Array<{ start: string; end: string }>): Array<{ start: string; end: string }> {
+  const sorted = [...windows]
+    .map((w) => ({ start: toMinutes(w.start), end: toMinutes(w.end) }))
+    .filter((w) => w.end > w.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+
+  const merged: Array<{ start: number; end: number }> = [];
+  for (const w of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && w.start <= last.end) {
+      last.end = Math.max(last.end, w.end);
+    } else {
+      merged.push({ ...w });
+    }
+  }
+  return merged.map((w) => ({ start: toHHMM(w.start), end: toHHMM(w.end) }));
+}
+
 /**
  * Normalises what the advisor typed into a `HH:MM` string.
  *
