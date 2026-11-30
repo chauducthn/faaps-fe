@@ -75,12 +75,11 @@ export function SemesterSummary({
         </div>
       </div>
       {semesters.length > 0 ? (
-        // Desktop: no scrolling. The recent-terms row keeps its height and the charts take the rest.
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
-          <div className="lg:min-h-0 lg:flex-1">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="shrink-0">
             <SemesterSummaryChart semesters={shown} />
           </div>
-          <div className="shrink-0 border-t border-line-soft p-4">
+          <div className="shrink-0 border-t border-line-soft px-4 pt-5 pb-4">
             <SemesterTermGrid semesters={semesters} records={records} />
           </div>
         </div>

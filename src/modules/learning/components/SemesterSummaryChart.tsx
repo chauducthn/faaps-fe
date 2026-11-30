@@ -207,12 +207,11 @@ export function SemesterSummaryChart({ semesters }: { semesters: SemesterRow[] }
     };
 
   return (
-    <div className={cn('flex flex-col gap-4 p-4 lg:h-full lg:min-h-0', VIZ_VARS)}>
+    <div className={cn('flex flex-col gap-4 p-4', VIZ_VARS)}>
       <TermInsights data={data} />
 
-      {/* On desktop the charts take the height left in the card, so the card never needs to scroll. */}
-      <div className="grid gap-4 lg:min-h-[11rem] lg:flex-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]">
-      <div className="flex h-56 flex-col lg:col-span-3 lg:h-full">
+      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="flex h-56 flex-col lg:col-span-3 lg:h-52">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-semibold tracking-tight text-ink-primary">GPA by term</p>
           <div className="flex items-center gap-3">
@@ -260,7 +259,7 @@ export function SemesterSummaryChart({ semesters }: { semesters: SemesterRow[] }
         </div>
       </div>
 
-      <div className="flex h-56 flex-col border-t border-line-soft pt-3 lg:col-span-2 lg:h-full lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
+      <div className="flex h-56 flex-col border-t border-line-soft pt-3 lg:col-span-2 lg:h-52 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-semibold tracking-tight text-ink-primary">Credits by term</p>
           <div className="flex items-center gap-3">

@@ -3,6 +3,7 @@ import { CaretDown as ChevronDown, Plus, MagnifyingGlass as Search, X } from '@p
 import { cn } from '@/shared/lib/utils';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useCoursesQuery } from '../../../academic/hooks/queries/useCoursesQuery';
+import type { CourseSummary } from '../../../academic/types/course';
 
 const TERMS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
@@ -10,8 +11,8 @@ interface Props {
   placedTerms: Map<string, number>;
   targetTerm: number;
   onTargetTermChange: (term: number) => void;
-  onAddCourse: (courseId: string, term: number) => void;
-  busyCourseId: string | null;
+  onAddCourse: (course: CourseSummary, term: number) => void;
+  disabled?: boolean;
 }
 
 export function CoursePoolPanel({
@@ -19,7 +20,7 @@ export function CoursePoolPanel({
   targetTerm,
   onTargetTermChange,
   onAddCourse,
-  busyCourseId,
+  disabled = false,
 }: Props) {
   const [search, setSearch] = useState('');
   const [hideAdded, setHideAdded] = useState(false);
@@ -108,7 +109,6 @@ export function CoursePoolPanel({
           courses.map((course) => {
             const assignedTerm = placedTerms.get(course.id);
             const isAdded = assignedTerm !== undefined;
-            const isBusy = busyCourseId === course.id;
             return (
               <div
                 key={course.id}
@@ -131,8 +131,8 @@ export function CoursePoolPanel({
                 ) : (
                   <button
                     type="button"
-                    disabled={isBusy}
-                    onClick={() => onAddCourse(course.id, targetTerm)}
+                    disabled={disabled}
+                    onClick={() => onAddCourse(course, targetTerm)}
                     className="inline-flex h-7.5 shrink-0 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft/70 px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand hover:text-white disabled:opacity-50"
                   >
                     <Plus className="size-3.5" aria-hidden /> Add
