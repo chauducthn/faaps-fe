@@ -7,7 +7,6 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle as CircleCheckBig, Hourglass, Tray as Inbox, UsersThree as UsersRound } from '@phosphor-icons/react';
 import { RequestListTable, type RequestTabCounts } from '../components/RequestListTable';
-import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
 import { AdminStatTile, type AdminStatTone } from '../../management/components/AdminStatTile';
 import { AppointmentsTab } from '../components/appointments/AppointmentsTab';
@@ -57,12 +56,6 @@ export default function AdvisorAdvisingRequests() {
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
-      <AdvisorPageHeader
-        eyebrow="Advising · Queue"
-        title="Advising Requests"
-        description="Every advisor sees the requests in the shared queue — claim the ones you want to help with."
-      />
-
       <div role="tablist" aria-label="Advising request type" className="flex w-fit items-center gap-1 rounded-md border border-line bg-surface-page p-1">
         {(['appointments', 'tickets'] as const).map((tab) => (
           <button

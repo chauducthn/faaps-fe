@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarBlank, Clock } from '@phosphor-icons/react';
-import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { AdvisorCalendarWidget } from './AdvisorCalendarWidget';
 import { useAllAdvisorAppointments } from '../../../appointment/hooks/queries/useAppointmentQueries';
 import type { AdvisorAppointment } from '../../../appointment/types/appointment';
 import { AppointmentActionModal } from '../../../appointment/components/AppointmentActionModal';
 import { AdminStatTile } from '../../../management/components/AdminStatTile';
-import { appointmentService } from '../../../appointment/services/appointmentService';
+import { GoogleCalendarConnection } from './GoogleCalendarConnection';
 
 export function AppointmentsTab() {
   const query = useAllAdvisorAppointments();
@@ -17,7 +16,6 @@ export function AppointmentsTab() {
   const [month, setMonth] = useState(() => new Date());
   const [mode, setMode] = useState('');
   const [status, setStatus] = useState('');
-  const google = useQuery({ queryKey: ['advisor', 'google-calendar-status'], queryFn: appointmentService.getGoogleCalendarStatus });
   const items = query.data ?? [];
   useEffect(() => {
     const linkedId = params.get('appointment');
@@ -34,11 +32,7 @@ export function AppointmentsTab() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {!google.data?.connected && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <span>{google.data?.configured ? 'Connect Google Calendar to create Meet links when confirming appointments.' : 'Google Calendar is not configured. Paste a Meet link when confirming.'}</span>
-        {google.data?.configured && <button type="button" onClick={async () => { const result = await appointmentService.connectGoogleCalendar(); window.location.assign(result.authUrl); }}
-          className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white">Connect Google Calendar</button>}
-      </div>}
+      <GoogleCalendarConnection />
       <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         <AdminStatTile icon={<Clock aria-hidden />} label="Pending" value={String(items.filter((item) => item.status === 'PENDING').length)} meta="awaiting a decision" tone="warning" />
         <AdminStatTile icon={<CalendarBlank aria-hidden />} label="Today" value={String(today)} meta="scheduled appointments" tone="neutral" />

@@ -26,12 +26,22 @@ interface BookingAgendaFieldProps {
   onBlur: () => void;
   onSuggest: () => void;
   rows?: number;
+  className?: string;
 }
 
-export function BookingAgendaField({ value, maxLength, missing, onChange, onBlur, onSuggest, rows = 6 }: BookingAgendaFieldProps) {
+export function BookingAgendaField({
+  value,
+  maxLength,
+  missing,
+  onChange,
+  onBlur,
+  onSuggest,
+  rows = 6,
+  className,
+}: BookingAgendaFieldProps) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between">
+    <div className={cn('flex min-h-0 flex-1 flex-col gap-1', className)}>
+      <div className="flex shrink-0 items-center justify-between">
         <label htmlFor="appointment-reason" className="text-xs font-semibold text-ink-secondary">
           Consultation agenda <span className="text-red-600">*</span>
         </label>
@@ -56,9 +66,9 @@ export function BookingAgendaField({ value, maxLength, missing, onChange, onBlur
         maxLength={maxLength}
         required
         placeholder="Describe the topic you want to discuss with your advisor..."
-        className={studentTextareaClass(missing)}
+        className={cn(studentTextareaClass(missing), 'min-h-[4.5rem] flex-1 resize-none')}
       />
-      <div className="flex items-center justify-between">
+      <div className="flex shrink-0 items-center justify-between">
         <p className={cn('text-[11px]', missing ? 'font-semibold text-red-600' : 'text-ink-subtle')}>
           {missing ? 'A reason is required.' : 'The advisor reads this before accepting.'}
         </p>

@@ -11,6 +11,7 @@ export default function AdvisorLayout() {
   return (
     <AdvisorAvailabilityProvider>
       <PortalLayout
+        contained
         navSections={ADVISOR_NAV_SECTIONS}
         homePath="/advisor"
         roleLabel="Advisor"

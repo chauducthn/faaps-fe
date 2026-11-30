@@ -25,6 +25,10 @@ export interface AdvisorEffectivenessRow {
   completedSessions: number;
   emailOutreaches: number;
   pendingRequests: number;
+  noShowSessions: number;
+  studentRating: number | null;
+  timelyReports: number;
+  completedForReports: number;
 }
 
 export interface SemesterOption {

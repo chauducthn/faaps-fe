@@ -73,4 +73,27 @@ describe('AdvisorPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Clear advisor search' }));
     expect(screen.getByText('Advisor Same Group')).toBeInTheDocument();
   });
+
+  it('filters advisors by major and cohort selects', async () => {
+    const user = userEvent.setup();
+    render(
+      <AdvisorPicker
+        advisors={[
+          { id: 'a1', fullName: 'Advisor SE', email: 'se@fpt.vn', majors: ['SE'], cohorts: ['K18'] },
+          { id: 'a2', fullName: 'Advisor AI', email: 'ai@fpt.vn', majors: ['AI'], cohorts: ['K19'] },
+        ]}
+        value={null}
+        onChange={() => {}}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText('Filter advisors by major'), 'AI');
+    expect(screen.getByText('Advisor AI')).toBeInTheDocument();
+    expect(screen.queryByText('Advisor SE')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filter advisors by major'), '');
+    await user.selectOptions(screen.getByLabelText('Filter advisors by cohort'), 'K18');
+    expect(screen.getByText('Advisor SE')).toBeInTheDocument();
+    expect(screen.queryByText('Advisor AI')).not.toBeInTheDocument();
+  });
 });

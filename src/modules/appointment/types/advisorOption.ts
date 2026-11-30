@@ -29,6 +29,10 @@ export interface AdvisorOption {
   majorGroupCode?: string | null;
   /** Tên nhóm ngành của cố vấn (nếu BE trả về). */
   majorGroupName?: string | null;
+  /** Các mã ngành (vd: SE, AI) mà cố vấn phụ trách. */
+  majors?: string[];
+  /** Các khóa (vd: K18, K19) mà cố vấn phụ trách. */
+  cohorts?: string[];
   /** Slot trống của cố vấn trong ngày đang chọn (nếu BE gộp sẵn vào response). */
   slots?: AvailableSlot[];
 }

@@ -56,6 +56,8 @@ export function AdvisorPicker({
   className,
 }: AdvisorPickerProps) {
   const [query, setQuery] = useState('');
+  const [majorFilter, setMajorFilter] = useState('');
+  const [cohortFilter, setCohortFilter] = useState('');
 
   /** Cố vấn có slot trống trong ngày đang chọn (được xếp trước). */
   const advisorsWithSlots = useMemo(() => {
@@ -69,15 +71,39 @@ export function AdvisorPicker({
     });
   }, [advisors, slotCounts]);
 
+  const majorOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of advisorsWithSlots) {
+      if (a.majorGroupCode) set.add(a.majorGroupCode);
+      for (const m of a.majors ?? []) set.add(m);
+    }
+    return [...set].sort();
+  }, [advisorsWithSlots]);
+
+  const cohortOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of advisorsWithSlots) {
+      for (const c of a.cohorts ?? []) set.add(c);
+    }
+    return [...set].sort();
+  }, [advisorsWithSlots]);
+
   const trimmedQuery = query.trim().toLowerCase();
+  const hasFilter = Boolean(trimmedQuery || majorFilter || cohortFilter);
   const filteredAdvisors = useMemo(() => {
-    if (!trimmedQuery) return advisorsWithSlots;
     return advisorsWithSlots.filter((advisor) => {
+      const advisorMajors = [...(advisor.majors ?? []), ...(advisor.majorGroupCode ? [advisor.majorGroupCode] : [])];
+      const advisorCohorts = advisor.cohorts ?? [];
+      if (majorFilter && !advisorMajors.includes(majorFilter)) return false;
+      if (cohortFilter && !advisorCohorts.includes(cohortFilter)) return false;
+      if (!trimmedQuery) return true;
       const name = (advisor.fullName ?? '').toLowerCase();
       const email = (advisor.email ?? '').toLowerCase();
-      return name.includes(trimmedQuery) || email.includes(trimmedQuery);
+      const majorMatch = advisorMajors.some((m) => m.toLowerCase().includes(trimmedQuery));
+      const cohortMatch = advisorCohorts.some((c) => c.toLowerCase().includes(trimmedQuery));
+      return name.includes(trimmedQuery) || email.includes(trimmedQuery) || majorMatch || cohortMatch;
     });
-  }, [advisorsWithSlots, trimmedQuery]);
+  }, [advisorsWithSlots, trimmedQuery, majorFilter, cohortFilter]);
 
   if (isError) {
     return (
@@ -105,13 +131,13 @@ export function AdvisorPicker({
         </p>
         {!isLoading && advisorsWithSlots.length > 0 && (
           <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">
-            {trimmedQuery ? `${filteredAdvisors.length} / ${advisorsWithSlots.length}` : advisorsWithSlots.length}
+            {hasFilter ? `${filteredAdvisors.length} / ${advisorsWithSlots.length}` : advisorsWithSlots.length}
           </span>
         )}
       </div>
 
       {!isLoading && advisorsWithSlots.length > 0 && (
-        <div className="shrink-0 border-b border-line-soft px-2.5 py-2">
+        <div className="shrink-0 space-y-2 border-b border-line-soft px-2.5 py-2">
           <div className="relative">
             <MagnifyingGlass
               aria-hidden
@@ -121,7 +147,7 @@ export function AdvisorPicker({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search advisor name or email..."
+              placeholder="Search name, email, major, cohort..."
               aria-label="Search advisors"
               className="h-8 w-full rounded-md border border-line bg-white pl-8 pr-7 text-xs text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
@@ -136,6 +162,32 @@ export function AdvisorPicker({
               </button>
             )}
           </div>
+          {(majorOptions.length > 0 || cohortOptions.length > 0) && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <select
+                aria-label="Filter advisors by major"
+                value={majorFilter}
+                onChange={(e) => setMajorFilter(e.target.value)}
+                className="h-7 rounded-md border border-line bg-white px-2 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              >
+                <option value="">All majors</option>
+                {majorOptions.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter advisors by cohort"
+                value={cohortFilter}
+                onChange={(e) => setCohortFilter(e.target.value)}
+                className="h-7 rounded-md border border-line bg-white px-2 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              >
+                <option value="">All cohorts</option>
+                {cohortOptions.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       )}
 
@@ -168,7 +220,7 @@ export function AdvisorPicker({
                   onClick={() => onChange(advisor.id)}
                   aria-pressed={active}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors',
+                    'flex w-full items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors',
                     active
                       ? 'border-brand bg-brand-soft'
                       : 'border-line bg-white hover:border-brand/40 hover:bg-surface-hover',
@@ -177,48 +229,63 @@ export function AdvisorPicker({
                   <span
                     aria-hidden
                     className={cn(
-                      'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                      'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                       active ? 'bg-brand text-white' : 'bg-ink-primary text-surface-page',
                     )}
                   >
                     {initialsOf(advisor.fullName)}
                   </span>
 
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold tracking-tight text-ink-primary">
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-ink-primary">
                         {advisor.fullName ?? '—'}
                       </span>
-                      {sameGroup && (
-                        <StatusPill tone="success" icon={<Sparkles className="size-3" aria-hidden />}>
-                          Recommended · Same Major Group
-                        </StatusPill>
-                      )}
-                      {advisor.assigned && (
-                        <span className={cn(studentTagClass, 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line')}>
-                          Assigned advisor
-                        </span>
-                      )}
-                    </span>
-                    {advisor.email && (
-                      <span className="mt-0.5 block truncate text-xs text-ink-subtle">{advisor.email}</span>
-                    )}
-                  </span>
-
-                  <span className="flex shrink-0 items-center gap-2">
-                    {free != null && (
-                      <span
-                        className={cn(
-                          studentTagClass,
-                          free > 0
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15'
-                            : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {free != null && (
+                          <span
+                            className={cn(
+                              studentTagClass,
+                              'whitespace-nowrap tabular-nums',
+                              free > 0
+                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15'
+                                : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
+                            )}
+                          >
+                            {free > 0 ? `${free} free` : 'Full'}
+                          </span>
                         )}
-                      >
-                        {free > 0 ? `${free} free` : 'Full'}
+                        {active && <Check className="size-4 shrink-0 text-brand" aria-hidden />}
+                      </span>
+                    </span>
+
+                    {advisor.email && (
+                      <span className="block truncate text-xs text-ink-subtle">{advisor.email}</span>
+                    )}
+
+                    {((advisor.majors?.length ?? 0) > 0 || (advisor.cohorts?.length ?? 0) > 0) && (
+                      <span className="block truncate font-mono text-[11px] text-ink-muted">
+                        {[
+                          advisor.majors?.length ? advisor.majors.join(', ') : null,
+                          advisor.cohorts?.length ? advisor.cohorts.join(', ') : null,
+                        ].filter(Boolean).join(' · ')}
                       </span>
                     )}
-                    {active && <Check className="size-4 shrink-0 text-brand" aria-hidden />}
+
+                    {(sameGroup || advisor.assigned) && (
+                      <span className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {advisor.assigned && (
+                          <span className={cn(studentTagClass, 'whitespace-nowrap bg-surface-page text-ink-muted ring-1 ring-inset ring-line')}>
+                            Assigned advisor
+                          </span>
+                        )}
+                        {sameGroup && (
+                          <StatusPill tone="success" icon={<Sparkles className="size-3" aria-hidden />}>
+                            Recommended · Same Major Group
+                          </StatusPill>
+                        )}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

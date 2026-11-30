@@ -66,9 +66,17 @@ export function FlmPreferencesCard({
         musicalInstrument: instrument || null,
         physicalEducation: physicalEd || null,
       }),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: STUDENT_QUERY_KEYS.all });
-      toast.success('FLM curriculum preferences saved.');
+      const overridden: string[] = [];
+      if ((saved.comboCode ?? '') !== comboCode) overridden.push(`Combo (${saved.comboCode ?? 'none'})`);
+      if ((saved.physicalEducation ?? '') !== physicalEd) overridden.push(`Physical Education (${saved.physicalEducation ?? 'none'})`);
+      if ((saved.musicalInstrument ?? '') !== instrument) overridden.push(`Instrument (${saved.musicalInstrument ?? 'none'})`);
+      if (overridden.length > 0) {
+        toast.info(`Synced with your imported transcript: ${overridden.join(', ')}.`);
+      } else {
+        toast.success('FLM curriculum preferences saved.');
+      }
     },
     onError: (err) => toast.error(apiErrorMessage(err)),
   });
@@ -95,7 +103,7 @@ export function FlmPreferencesCard({
       <div className={compact ? 'space-y-3 p-4' : 'space-y-4 p-6'}>
         <div>
           <label htmlFor="flm-combo" className={studentLabelClass}>
-            Specialization Combo (Sem 5 – 8)
+            Specialization Combo (Sem 5 – 8) <span className="font-normal text-ink-subtle">(optional)</span>
           </label>
           <StudentSelect
             id="flm-combo"

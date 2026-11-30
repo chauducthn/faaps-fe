@@ -48,6 +48,8 @@ export interface BookAppointmentDto {
   advisorId?: string;
   /** ISO-8601 start of the chosen slot. */
   startTime: string;
+  /** Optional endTime when the student selects multiple contiguous slots. */
+  endTime?: string;
   reason: string;
   consultationMode?: 'CHAT' | 'MEET' | 'OFFLINE';
   preferredLocation?: string;

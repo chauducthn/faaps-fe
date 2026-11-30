@@ -68,6 +68,9 @@ export default function AdvisingReports() {
     },
     { key: 'assignedStudents', header: 'Assigned Students', align: 'right', render: (r) => <span className="tabular-nums">{r.assignedStudents}</span> },
     { key: 'completedSessions', header: 'Completed Sessions', align: 'right', render: (r) => <span className="font-semibold tabular-nums text-emerald-700">{r.completedSessions}</span> },
+    { key: 'studentRating', header: 'Student Rating', align: 'right', render: (r) => <span className="tabular-nums">{r.studentRating == null ? '—' : `${r.studentRating.toFixed(2)} / 5`}</span> },
+    { key: 'noShowSessions', header: 'No-show', align: 'right', render: (r) => <span className={r.noShowSessions > 0 ? 'tabular-nums text-amber-700' : 'tabular-nums text-ink-subtle'}>{r.noShowSessions}</span> },
+    { key: 'timelyReports', header: 'Reports ≤ 48h', align: 'right', render: (r) => <span className="tabular-nums">{r.timelyReports} / {r.completedForReports}</span> },
     { key: 'emailOutreaches', header: 'Email Outreaches', align: 'right', render: (r) => <span className="tabular-nums">{r.emailOutreaches}</span> },
     { key: 'pendingRequests', header: 'Pending Requests', align: 'right', render: (r) => <span className={r.pendingRequests > 0 ? 'font-semibold tabular-nums text-amber-700' : 'tabular-nums text-ink-subtle'}>{r.pendingRequests}</span> },
     {

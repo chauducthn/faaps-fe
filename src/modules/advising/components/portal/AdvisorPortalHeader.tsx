@@ -1,9 +1,6 @@
-// Greeting, KPI tiles, and quick links for AdvisorPortal.
-//
-// The portal shell already names the current page in its header, so the overview does not
-// repeat a large orange hero. It opens with the greeting and a one-line summary, then the
-// metric tiles, then the quick links — the same order as the admin overview.
+// Greeting, hairline summary bar, and quick links for AdvisorPortal.
 
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   ArrowRight,
@@ -13,7 +10,20 @@ import {
   Tray as Inbox,
   UsersThree as UsersRound,
 } from '@phosphor-icons/react';
-import { AdminStatTile, type AdminStatTone } from '../../../management/components/AdminStatTile';
+import { cn } from '@/shared/lib/utils';
+import type { AdminStatTone } from '../../../management/components/AdminStatTile';
+
+const CELL_CLASS =
+  'group flex min-w-0 flex-col gap-1 bg-white px-4 py-3 transition-colors hover:bg-surface-hover ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40';
+
+const ICON_TONE: Record<AdminStatTone, string> = {
+  neutral: 'text-ink-subtle',
+  brand: 'text-brand',
+  success: 'text-emerald-600',
+  warning: 'text-amber-600',
+  danger: 'text-red-600',
+};
 
 function greeting() {
   const h = new Date().getHours();
@@ -21,6 +31,35 @@ function greeting() {
   if (h < 14) return 'Good noon';
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+interface SummaryCellProps {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  meta: string;
+  isLoading: boolean;
+  tone: AdminStatTone;
+  to: string;
+}
+
+function SummaryCell({ icon, label, value, meta, isLoading, tone, to }: SummaryCellProps) {
+  return (
+    <Link to={to} className={CELL_CLASS}>
+      <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-muted">
+        <span className={cn('shrink-0 [&_svg]:size-4', ICON_TONE[tone])}>{icon}</span>
+        <span className="truncate">{label}</span>
+      </span>
+      {isLoading ? (
+        <span className="my-1 block h-5 w-14 animate-pulse rounded-sm bg-line-soft" />
+      ) : (
+        <span className="text-xl font-semibold leading-tight tracking-tight text-ink-primary tabular-nums">
+          {value}
+        </span>
+      )}
+      <span className="truncate text-[11px] text-ink-subtle">{meta}</span>
+    </Link>
+  );
 }
 
 interface AdvisorPortalHeaderProps {
@@ -50,84 +89,75 @@ export function AdvisorPortalHeader({
   inProgressTotal,
   resolvedTotal,
 }: AdvisorPortalHeaderProps) {
-  const stats: {
-    label: string;
-    value: string;
-    sub: string;
-    icon: typeof Inbox;
-    tone: AdminStatTone;
-    loading: boolean;
-  }[] = [
-    {
-      label: 'Assigned Students',
-      value: String(totalStudents),
-      sub: `${atRiskCount} at risk`,
-      icon: UsersRound,
-      tone: 'neutral',
-      loading: studentsLoading,
-    },
-    {
-      label: 'Pending',
-      value: String(pendingTotal ?? '–'),
-      sub: 'in the queue',
-      icon: Inbox,
-      tone: 'brand',
-      loading: pendingLoading,
-    },
-    {
-      label: 'In progress',
-      value: String(inProgressTotal ?? '–'),
-      sub: 'claimed by an advisor',
-      icon: Hourglass,
-      tone: 'warning',
-      loading: inProgressLoading,
-    },
-    {
-      label: 'Resolved',
-      value: String(resolvedTotal ?? '–'),
-      sub: 'completed',
-      icon: CircleCheckBig,
-      tone: 'success',
-      loading: resolvedLoading,
-    },
-  ];
+  const summaryNote = pendingCount > 0
+    ? `${pendingCount} pending in queue`
+    : 'Queue is clear';
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Overview</p>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-ink-primary">
+    <section aria-label="Advisor overview summary" className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             {greeting()}, {advisorName}
           </h1>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-ink-muted">
-            {pendingCount > 0
-              ? `${pendingCount} request${pendingCount === 1 ? '' : 's'} waiting in the queue — claim one to start replying to the student.`
-              : 'The queue is empty. No requests are waiting!'}
-          </p>
+          <span className="truncate text-xs text-ink-muted">{summaryNote}</span>
         </div>
-        <Link
-          to="/advisor/advising-requests"
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md bg-brand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          View requests <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/advisor/academic-lookup"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
+          >
+            <BookOpen className="size-4 text-ink-muted" aria-hidden />
+            Academic search
+          </Link>
+          <Link
+            to="/advisor/advising-requests"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            View requests <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {stats.map((s) => (
-          <AdminStatTile
-            key={s.label}
-            icon={<s.icon aria-hidden />}
-            label={s.label}
-            value={s.value}
-            meta={s.sub}
-            tone={s.tone}
-            isLoading={s.loading}
-          />
-        ))}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line xl:grid-cols-4">
+        <SummaryCell
+          icon={<UsersRound aria-hidden />}
+          label="Assigned Students"
+          value={String(totalStudents)}
+          meta={`${atRiskCount} at risk`}
+          isLoading={studentsLoading}
+          tone={atRiskCount > 0 ? 'warning' : 'neutral'}
+          to="/advisor/outreach"
+        />
+        <SummaryCell
+          icon={<Inbox aria-hidden />}
+          label="Pending"
+          value={String(pendingTotal ?? '–')}
+          meta="in the queue"
+          isLoading={pendingLoading}
+          tone="brand"
+          to="/advisor/advising-requests"
+        />
+        <SummaryCell
+          icon={<Hourglass aria-hidden />}
+          label="In progress"
+          value={String(inProgressTotal ?? '–')}
+          meta="claimed by an advisor"
+          isLoading={inProgressLoading}
+          tone="warning"
+          to="/advisor/advising-requests?tab=tickets"
+        />
+        <SummaryCell
+          icon={<CircleCheckBig aria-hidden />}
+          label="Resolved"
+          value={String(resolvedTotal ?? '–')}
+          meta="completed"
+          isLoading={resolvedLoading}
+          tone="success"
+          to="/advisor/advising-requests?tab=tickets"
+        />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -145,16 +175,14 @@ export function AdvisorQuickLinks() {
           to={l.to}
           className="group flex items-center gap-3.5 rounded-lg border border-line bg-white p-4 shadow-2xs transition-colors hover:border-brand/40"
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
-            <l.icon className="size-5" aria-hidden />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+            <l.icon className="size-[18px]" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-ink-primary group-hover:text-brand">{l.title}</span>
-            <span className="mt-0.5 block truncate text-sm font-medium text-ink-muted">{l.desc}</span>
+            <span className="block text-sm font-semibold text-ink-primary group-hover:text-brand">{l.title}</span>
+            <span className="mt-0.5 block truncate text-xs text-ink-muted">{l.desc}</span>
           </span>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-page text-ink-subtle transition-colors group-hover:bg-brand-soft group-hover:text-brand">
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-          </span>
+          <ArrowRight className="size-4 shrink-0 text-ink-subtle group-hover:text-brand" aria-hidden />
         </Link>
       ))}
     </div>
