@@ -8,6 +8,7 @@ import {
   useUpdateAppointmentStatusMutation,
 } from '../hooks/mutations/useAppointmentMutations';
 import { useAdvisorAppointmentDetail } from '../hooks/queries/useAppointmentQueries';
+import { toast } from 'sonner';
 import type { AdvisorAppointment } from '../types/appointment';
 import { AppointmentModalBody } from './action-modal/AppointmentModalBody';
 import { AppointmentModalFooter } from './action-modal/AppointmentModalFooter';
@@ -87,8 +88,11 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   const handleAccept = () => {
     setTouched(true);
-    if (shown.consultationMode === 'MEET' && !meetingLink.trim()) return;
-    runMutation({ status: 'ACCEPTED', meetingLink: meetingLink.trim() || undefined, location: location.trim() || undefined });
+    mutation.mutate({ id: shown.id, body: { status: 'ACCEPTED', meetingLink: meetingLink.trim() || undefined,
+      location: location.trim() || undefined } }, {
+      onSuccess: onClose,
+      onError: () => toast.error('Could not create a Meet link. Connect Google Calendar or paste a link.'),
+    });
   };
   const handleReject = () => {
     setTouched(true);
@@ -145,6 +149,7 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
         />
         <AppointmentModalFooter
           status={shown.status}
+          endTime={shown.endTime}
           mode={mode}
           isUpdating={mutation.isPending}
           isCancelling={cancelMutation.isPending}

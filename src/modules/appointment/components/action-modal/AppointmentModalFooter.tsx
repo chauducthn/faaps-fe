@@ -10,6 +10,7 @@ import {
 
 interface AppointmentModalFooterProps {
   status: string;
+  endTime: string;
   mode: ActionMode;
   isUpdating: boolean;
   isCancelling: boolean;
@@ -26,6 +27,7 @@ interface AppointmentModalFooterProps {
 
 export function AppointmentModalFooter({
   status,
+  endTime,
   mode,
   isUpdating,
   isCancelling,
@@ -41,7 +43,9 @@ export function AppointmentModalFooter({
 }: AppointmentModalFooterProps) {
   const isPending = status === 'PENDING';
   const isAccepted = status === 'ACCEPTED';
+  const isAwaitingReport = status === 'AWAITING_REPORT';
   const isCompleted = status === 'COMPLETED';
+  const hasEnded = new Date(endTime).getTime() <= Date.now();
   const busy = isUpdating || isCancelling;
 
   return (
@@ -98,7 +102,7 @@ export function AppointmentModalFooter({
             <XCircle className="size-4" aria-hidden />
             Cancel appointment
           </button>
-          <button
+          {hasEnded && <button
             type="button"
             onClick={() => onEnterMode('noShow')}
             disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
@@ -108,8 +112,8 @@ export function AppointmentModalFooter({
           >
             <UserX className="size-4" aria-hidden />
             No-show
-          </button>
-          <button
+          </button>}
+          {hasEnded && <button
             type="button"
             onClick={() => onEnterMode('complete')}
             disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
@@ -119,7 +123,7 @@ export function AppointmentModalFooter({
           >
             <CheckCircle2 className="size-4" aria-hidden />
             Complete
-          </button>
+          </button>}
         </>
       )}
 
@@ -129,18 +133,21 @@ export function AppointmentModalFooter({
         </button>
       )}
 
-      {isAccepted && mode === 'noShow' && (
+      {(isAccepted || isAwaitingReport) && mode === 'noShow' && (
         <button type="button" onClick={onNoShow} disabled={isUpdating} className={modalButtonClass('danger')}>
           {isUpdating ? 'Saving...' : 'Confirm no-show'}
         </button>
       )}
 
-      {isAccepted && mode === 'complete' && (
+      {(isAccepted || isAwaitingReport) && mode === 'complete' && (
         <button type="button" onClick={onComplete} disabled={isUpdating} className={modalButtonClass('primary')}>
           <CheckCircle2 className="size-4" aria-hidden />
           {isUpdating ? 'Saving...' : 'Confirm completion'}
         </button>
       )}
+
+      {isAwaitingReport && mode === 'idle' && <button type="button" onClick={() => onEnterMode('noShow')}
+        className={modalButtonClass('secondary')}>Mark no-show</button>}
 
       {isCompleted && mode === 'idle' && (
         <button

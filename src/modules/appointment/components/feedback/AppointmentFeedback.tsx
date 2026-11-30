@@ -5,10 +5,12 @@ import { appointmentService, type AppointmentActionItem, type AppointmentRatingI
 import { advisorCopilotApi } from '@/modules/advising/services/advisorCopilotApi';
 import { toast } from 'sonner';
 
-export function ConsultationReportForm({ appointmentId }: { appointmentId: string }) {
+export function ConsultationReportForm({ appointmentId, consultationMode }: { appointmentId: string; consultationMode?: string | null }) {
   const qc = useQueryClient();
   const report = useQuery({ queryKey: ['appointment-report', appointmentId, 'advisor'],
     queryFn: () => appointmentService.getReport(appointmentId, 'advisor') });
+  const revisions = useQuery({ queryKey: ['appointment-report-revisions', appointmentId],
+    queryFn: () => appointmentService.getReportRevisions(appointmentId) });
   const [summary, setSummary] = useState('');
   const [outcome, setOutcome] = useState('');
   const [internalNote, setInternalNote] = useState('');
@@ -24,6 +26,7 @@ export function ConsultationReportForm({ appointmentId }: { appointmentId: strin
     mutationFn: () => appointmentService.saveReport(appointmentId, { summary, outcome, internalNote, actionItems: items }),
     onSuccess: (data) => {
       qc.setQueryData(['appointment-report', appointmentId, 'advisor'], data);
+      qc.invalidateQueries({ queryKey: ['appointment-report-revisions', appointmentId] });
       qc.invalidateQueries({ queryKey: ['appointments'] });
       toast.success('Consultation report saved.');
     },
@@ -31,7 +34,11 @@ export function ConsultationReportForm({ appointmentId }: { appointmentId: strin
   });
   const draft = async () => {
     try {
-      const result = await advisorCopilotApi.draftSessionSummary(appointmentId, { rawNotes: summary });
+      const transcript = consultationMode === 'CHAT'
+        ? (await appointmentService.getChatMessages(appointmentId, 'advisor')).map((message) =>
+          `${message.senderRole}: ${message.content}`).join('\n') : '';
+      const result = await advisorCopilotApi.draftSessionSummary(appointmentId,
+        { rawNotes: [summary, transcript].filter(Boolean).join('\n\n') });
       setSummary(result.content);
     } catch {
       toast.error('AI draft is unavailable right now.');
@@ -71,6 +78,14 @@ export function ConsultationReportForm({ appointmentId }: { appointmentId: strin
         className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
         {save.isPending ? 'Saving report…' : 'Save report'}
       </button>
+      {Boolean(revisions.data?.length) && <details className="border-t border-line-soft pt-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-ink-secondary">Revision history ({revisions.data?.length})</summary>
+        <div className="mt-2 space-y-2">{revisions.data?.map((revision) => <div key={revision.id} className="rounded border border-line-soft p-2">
+          <p className="text-xs text-ink-muted">{new Date(revision.editedAt).toLocaleString()}</p>
+          <p className="whitespace-pre-wrap">{revision.summary}</p>
+          {revision.outcome && <p className="text-xs">Outcome: {revision.outcome}</p>}
+        </div>)}</div>
+      </details>}
     </section>
   );
 }
@@ -96,12 +111,18 @@ export function AppointmentRatingForm({ appointmentId, role }: { appointmentId: 
   const [values, setValues] = useState<AppointmentRatingInput>({ overall: 0, criterion1: 0, criterion2: 0, criterion3: 0, comment: '' });
   const [submitted, setSubmitted] = useState(false);
   const qc = useQueryClient();
+  const ratings = useQuery({ queryKey: ['appointment-rating', appointmentId, role],
+    queryFn: () => appointmentService.getRatings(appointmentId, role) });
   const mutation = useMutation({
     mutationFn: () => appointmentService.submitRating(appointmentId, role, values),
     onSuccess: () => { setSubmitted(true); qc.invalidateQueries({ queryKey: ['appointment-rating', appointmentId] }); },
     onError: () => toast.error('Rating could not be submitted. It may already have been sent.'),
   });
-  if (submitted) return <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Thank you. Your rating was submitted.</p>;
+  const counterpart = role === 'advisor' ? ratings.data?.counterpartRating : null;
+  if (submitted || ratings.data?.myRating) return <div className="space-y-2">
+    <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Your rating has been submitted.</p>
+    {counterpart && <p className="rounded-md border border-line bg-white p-3 text-sm text-ink-secondary">Student feedback: {counterpart.overall}/5{counterpart.comment ? ` · ${counterpart.comment}` : ''}</p>}
+  </div>;
   const criteria = role === 'student' ? ['Helpfulness', 'Punctuality', 'Attitude'] : ['Preparation', 'Cooperation', 'Punctuality'];
   const keys = ['criterion1', 'criterion2', 'criterion3'] as const;
   return (
@@ -114,7 +135,7 @@ export function AppointmentRatingForm({ appointmentId, role }: { appointmentId: 
             {[1, 2, 3, 4, 5].map((score) => (
               <button key={score} type="button" aria-label={`${label}: ${score} stars`} aria-pressed={values[key as keyof AppointmentRatingInput] === score}
                 onClick={() => setValues((current) => ({ ...current, [key]: score }))} className="rounded-sm p-1 text-brand focus-visible:ring-2 focus-visible:ring-brand/40">
-                <Star className="size-4" weight={values[key as keyof AppointmentRatingInput] >= score ? 'fill' : 'light'} aria-hidden />
+                <Star className="size-4" weight={Number(values[key as keyof AppointmentRatingInput]) >= score ? 'fill' : 'light'} aria-hidden />
               </button>
             ))}
           </div>
@@ -126,6 +147,7 @@ export function AppointmentRatingForm({ appointmentId, role }: { appointmentId: 
         onClick={() => mutation.mutate()} className="h-9 rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
         {mutation.isPending ? 'Submitting…' : 'Submit rating'}
       </button>
+      {counterpart && <p className="rounded-md bg-surface-page p-2 text-sm">Student feedback: {counterpart.overall}/5{counterpart.comment ? ` · ${counterpart.comment}` : ''}</p>}
     </section>
   );
 }

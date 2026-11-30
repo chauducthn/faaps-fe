@@ -76,14 +76,14 @@ export function AppointmentModalBody({
 
         {(isAwaitingReport || isCompleted) && (
           <>
-            <ConsultationReportForm appointmentId={appointment.id} />
+            <ConsultationReportForm appointmentId={appointment.id} consultationMode={appointment.consultationMode} />
             <AppointmentRatingForm appointmentId={appointment.id} role="advisor" />
           </>
         )}
 
         {isPending && appointment.consultationMode === 'MEET' && (
           <label className="flex flex-col gap-1.5 rounded-lg border border-line bg-white p-4 text-xs font-medium text-ink-secondary">
-            Google Meet link <span className="text-red-600">Required</span>
+            Google Meet link <span className="text-ink-muted">Optional when Google Calendar is connected</span>
             <input
               value={meetingLink}
               onChange={(event) => onMeetingLinkChange(event.target.value)}
@@ -91,7 +91,7 @@ export function AppointmentModalBody({
               placeholder="https://meet.google.com/..."
               className="h-9 rounded-md border border-line bg-white px-3 text-sm text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
-            {meetingLink.trim().length === 0 && <span className="text-[11px] text-amber-700">Connect Google Calendar or paste a Meet link to confirm.</span>}
+            {meetingLink.trim().length === 0 && <span className="text-[11px] text-amber-700">Google Calendar will create a link if connected; otherwise paste one.</span>}
           </label>
         )}
         {isPending && appointment.consultationMode === 'OFFLINE' && (

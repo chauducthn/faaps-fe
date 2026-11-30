@@ -19,9 +19,11 @@ import { AdvisorCalendarStats } from './AdvisorCalendarStats';
 interface AdvisorCalendarWidgetProps {
   /** Opens the shared appointment action modal for the picked session. */
   onSelect: (appointment: AdvisorAppointment) => void;
+  mode?: string;
+  status?: string;
 }
 
-export function AdvisorCalendarWidget({ onSelect }: AdvisorCalendarWidgetProps) {
+export function AdvisorCalendarWidget({ onSelect, mode = '', status = '' }: AdvisorCalendarWidgetProps) {
   const [weekAnchor, setWeekAnchor] = useState(() => new Date());
 
   const { from, to } = useMemo(() => {
@@ -30,7 +32,8 @@ export function AdvisorCalendarWidget({ onSelect }: AdvisorCalendarWidgetProps) 
   }, [weekAnchor]);
 
   const query = useAdvisorAppointments(from, to);
-  const appointments = query.data ?? [];
+  const appointments = (query.data ?? []).filter((item) => (!mode || item.consultationMode === mode)
+    && (!status || item.status === status));
 
   return (
     <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">

@@ -28,8 +28,14 @@ export const appointmentService = {
     post<AppointmentChatMessage>(`/${role}/appointments/${id}/messages`, { content }),
   getReport: async (id: string, role: 'student' | 'advisor') =>
     (await apiClient.get<AppointmentReport>(`/${role}/appointments/${id}/report`)).data,
+  getReportRevisions: async (id: string) =>
+    (await apiClient.get<Array<{ id: string; summary: string; outcome: string; internalNote: string; editedAt: string }>>(
+      `/advisor/appointments/${id}/report/revisions`)).data,
   saveReport: async (id: string, body: AppointmentReportInput) =>
-    post<AppointmentReport>(`/advisor/appointments/${id}/report`, body),
+    (await apiClient.put<AppointmentReport>(`/advisor/appointments/${id}/report`, body,
+      { headers: await getCsrfHeaders() })).data,
+  getRatings: async (id: string, role: 'student' | 'advisor') =>
+    (await apiClient.get<AppointmentRatings>(`/${role}/appointments/${id}/ratings`)).data,
   submitRating: async (id: string, role: 'student' | 'advisor', body: AppointmentRatingInput) =>
     post<{ submitted: boolean }>(`/${role}/appointments/${id}/rating`, body),
   getGoogleCalendarStatus: async () =>
@@ -162,5 +168,15 @@ export interface AppointmentRatingInput {
   criterion2: number;
   criterion3: number;
   comment: string;
+}
+export interface AppointmentRating extends AppointmentRatingInput {
+  id: string;
+  raterUserId: string;
+  raterRole: 'STUDENT' | 'ADVISOR';
+  createdAt: string;
+}
+export interface AppointmentRatings {
+  myRating: AppointmentRating | null;
+  counterpartRating: AppointmentRating | null;
 }
 export interface GoogleCalendarStatus { configured: boolean; connected: boolean; googleEmail: string; }

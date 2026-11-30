@@ -16,6 +16,7 @@ import { AdvisingBreakdownPanel } from '../components/AdvisingBreakdownPanel';
 import { advisingReportService, type AdvisorEffectivenessRow } from '../services/advising-report.service';
 import { SemesterActivityChart } from '@/modules/advising/components/reports/SemesterActivityChart';
 import type { SemesterActivity } from '@/modules/advising/types/reports';
+import { AdvisingV2AdminReports } from '../components/AdvisingV2AdminReports';
 
 type SortKey = 'completed' | 'assigned' | 'pending' | 'name';
 
@@ -199,6 +200,7 @@ export default function AdvisingReports() {
         </div>
       </section>
       )}
+      <AdvisingV2AdminReports semesterId={semesterId} />
     </div>
   );
 }
