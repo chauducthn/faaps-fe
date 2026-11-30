@@ -1,9 +1,11 @@
-import { CalendarBlank as CalendarDays, Clock, User } from '@phosphor-icons/react';
+import { CalendarBlank as CalendarDays, Clock, User, VideoCamera, MapPin } from '@phosphor-icons/react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { ModalBody, ModalFooter, ModalHeader, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { formatIsoDay, formatIsoTime } from '@/shared/lib/appointmentDate';
 import { useStudentAppointmentDetail } from '../hooks/queries/useAppointmentQueries';
 import { BookingStatusBadge } from './AppointmentBits';
+import { AppointmentChatPanel } from './chat/AppointmentChatPanel';
+import { AppointmentRatingForm, StudentAppointmentReport } from './feedback/AppointmentFeedback';
 
 export function StudentAppointmentDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data, isLoading, isError } = useStudentAppointmentDetail(id);
@@ -24,6 +26,23 @@ export function StudentAppointmentDetailModal({ id, onClose }: { id: string | nu
             <Info icon={<User />} label="Advisor" value={data.advisorName} />
             <Info icon={<CalendarDays />} label="Date" value={formatIsoDay(data.startTime)} />
             <Info icon={<Clock />} label="Time" value={`${formatIsoTime(data.startTime)} – ${formatIsoTime(data.endTime)}`} />
+            {data.consultationMode && (
+              <Info
+                icon={data.consultationMode === 'OFFLINE' ? <MapPin /> : <VideoCamera />}
+                label="Format"
+                value={data.consultationMode === 'OFFLINE' ? 'In person' : data.consultationMode === 'MEET' ? 'Google Meet' : 'Chat'}
+              />
+            )}
+            {data.meetingLink && (
+              <a href={data.meetingLink} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover">
+                Join Meet
+              </a>
+            )}
+            {data.location && <Info icon={<MapPin />} label="Location" value={data.location} />}
+            {data.consultationMode === 'CHAT' && data.status !== 'PENDING' && (
+              <AppointmentChatPanel appointmentId={data.id} role="student"
+                readOnly={['COMPLETED', 'NO_SHOW', 'CANCELLED'].includes(data.status)} />
+            )}
             <section>
               <p className="text-xs font-semibold text-ink-secondary">Reason</p>
               <p className="mt-1 whitespace-pre-wrap rounded-md bg-surface-page p-3 text-sm text-ink-primary">
@@ -45,6 +64,14 @@ export function StudentAppointmentDetailModal({ id, onClose }: { id: string | nu
                   {data.consultationSummary}
                 </p>
               </section>
+            )}
+            {['AWAITING_REPORT', 'COMPLETED'].includes(data.status) && (
+              <>
+                <StudentAppointmentReport appointmentId={data.id} />
+                {new Date(data.endTime).getTime() + 7 * 86400000 >= Date.now() && (
+                  <AppointmentRatingForm appointmentId={data.id} role="student" />
+                )}
+              </>
             )}
           </>
         )}

@@ -20,6 +20,24 @@ const post = async <T>(url: string, body: unknown): Promise<T> =>
  * API lịch hẹn + lịch rảnh.
  */
 export const appointmentService = {
+  getChatMessages: async (id: string, role: 'student' | 'advisor') => {
+    const { data } = await apiClient.get<AppointmentChatMessage[]>(`/${role}/appointments/${id}/messages`);
+    return data ?? [];
+  },
+  sendChatMessage: async (id: string, role: 'student' | 'advisor', content: string) =>
+    post<AppointmentChatMessage>(`/${role}/appointments/${id}/messages`, { content }),
+  getReport: async (id: string, role: 'student' | 'advisor') =>
+    (await apiClient.get<AppointmentReport>(`/${role}/appointments/${id}/report`)).data,
+  saveReport: async (id: string, body: AppointmentReportInput) =>
+    post<AppointmentReport>(`/advisor/appointments/${id}/report`, body),
+  submitRating: async (id: string, role: 'student' | 'advisor', body: AppointmentRatingInput) =>
+    post<{ submitted: boolean }>(`/${role}/appointments/${id}/rating`, body),
+  getGoogleCalendarStatus: async () =>
+    (await apiClient.get<GoogleCalendarStatus>('/advisor/google-calendar/status')).data,
+  connectGoogleCalendar: async () =>
+    (await apiClient.get<{ authUrl: string }>('/advisor/google-calendar/connect')).data,
+  disconnectGoogleCalendar: async () =>
+    (await apiClient.delete<{ disconnected: boolean }>('/advisor/google-calendar', { headers: await getCsrfHeaders() })).data,
   /** Advisor only: the current weekly availability template. */
   getAvailability: async (): Promise<AvailabilitySlot[]> => {
     const { data } = await apiClient.get<AvailabilitySlot[]>('/advisor/availability');
@@ -113,3 +131,36 @@ export const appointmentService = {
     return (await apiClient.put<BookedAppointment>(`/appointments/${id}/reschedule`, { startTime }, { headers: await getCsrfHeaders() })).data;
   },
 };
+
+export interface AppointmentChatMessage {
+  id: string;
+  appointmentId: string;
+  senderUserId: string | null;
+  senderRole: 'STUDENT' | 'ADVISOR' | 'AI';
+  senderName: string | null;
+  invokedByUserId: string | null;
+  content: string;
+  createdAt: string;
+}
+
+export interface AppointmentActionItem { content: string; dueDate: string; id?: string; }
+export interface AppointmentReportInput {
+  summary: string;
+  outcome: string;
+  internalNote: string;
+  actionItems: AppointmentActionItem[];
+}
+export interface AppointmentReport extends Omit<AppointmentReportInput, 'outcome' | 'internalNote'> {
+  id?: string;
+  sessionId: string;
+  outcome?: string | null;
+  internalNote?: string | null;
+}
+export interface AppointmentRatingInput {
+  overall: number;
+  criterion1: number;
+  criterion2: number;
+  criterion3: number;
+  comment: string;
+}
+export interface GoogleCalendarStatus { configured: boolean; connected: boolean; googleEmail: string; }

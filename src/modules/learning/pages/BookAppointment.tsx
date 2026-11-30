@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AdvisorPicker } from '../../appointment/components/AdvisorPicker';
 import { DateSelector } from '../../appointment/components/DateSelector';
 import { TimeSlotPicker } from '../../appointment/components/TimeSlotPicker';
+import { ConsultationModePicker, type ConsultationMode } from '../../appointment/components/ConsultationModePicker';
 import { useAvailableSlots } from '../../appointment/hooks/queries/useAppointmentQueries';
 import { useBookAppointmentMutation } from '../../appointment/hooks/mutations/useAppointmentMutations';
 import { formatColumnDay, formatIsoTime, toDateKey } from '../../../shared/lib/appointmentDate';
@@ -44,6 +45,8 @@ export default function BookAppointment() {
   const [date, setDate] = useState(toDateKey(new Date()));
   const [slot, setSlot] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [consultationMode, setConsultationMode] = useState<ConsultationMode>('CHAT');
+  const [preferredLocation, setPreferredLocation] = useState('');
   const [touched, setTouched] = useState(false);
 
   const booking = useBookingAdvisor(date);
@@ -59,7 +62,8 @@ export default function BookAppointment() {
 
   const reasonMissing = touched && reason.trim().length === 0;
   const canSubmit =
-    !!slot && reason.trim().length > 0 && !bookMutation.isPending && (!!advisorId || booking.listUnavailable);
+    !!slot && reason.trim().length > 0 && (consultationMode !== 'OFFLINE' || preferredLocation.trim().length > 0)
+    && !bookMutation.isPending && (!!advisorId || booking.listUnavailable);
 
   const suggestAgendaWithAi = () => {
     setReason(draftAgenda(progressQuery.data).slice(0, MAX_REASON));
@@ -75,11 +79,14 @@ export default function BookAppointment() {
         ...(advisorId ? { advisorId } : {}),
         startTime: slot,
         reason: reason.trim(),
+        consultationMode,
+        ...(consultationMode === 'OFFLINE' ? { preferredLocation: preferredLocation.trim() } : {}),
         ...(advisingRequestId ? { advisingRequestId } : {}),
       },
       {
         onSuccess: () => {
           setReason('');
+          setPreferredLocation('');
           setSlot(null);
           setTouched(false);
         },
@@ -175,6 +182,13 @@ export default function BookAppointment() {
               advisorName={booking.advisorName}
               dateLabel={formatColumnDay(new Date(`${date}T00:00:00`))}
               timeLabel={slot ? `${formatIsoTime(slot)}${slotEnd ? ` – ${slotEnd}` : ''}` : 'Not selected'}
+            />
+
+            <ConsultationModePicker
+              value={consultationMode}
+              onChange={setConsultationMode}
+              location={preferredLocation}
+              onLocationChange={setPreferredLocation}
             />
 
             <BookingAgendaField
