@@ -170,7 +170,7 @@ export function StudentOnboardingModal() {
           type="button"
           onClick={() => complete.mutate()}
           disabled={!canFinish || complete.isPending}
-          title={canFinish ? undefined : 'Save your major, curriculum, specialization and import your transcript first'}
+          title={canFinish ? undefined : 'Save your major, curriculum, electives (combo is optional), and import your transcript first'}
           className={modalButtonClass('primary')}
         >
           {complete.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}

@@ -34,7 +34,7 @@ export function DateSelectorWeekStrip({
 }: DateSelectorWeekStripProps) {
   return (
     <>
-      <div className="mt-3 flex items-stretch gap-1.5">
+      <div className="mt-3 flex items-center gap-1.5">
         <button
           type="button"
           onClick={onPrevWeek}

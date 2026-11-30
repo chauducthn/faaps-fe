@@ -112,11 +112,11 @@ export const studentAcademicService = {
       { headers: { ...(await getCsrfHeaders()), 'Content-Type': 'multipart/form-data' } })).data;
   },
   confirmImport: (id: string, skipErrors = false) =>
-    post<{ importId: string; importedCount: number; status: string }>(
+    post<{ importId: string; importedCount: number; status: string; syncedPreferences?: string[] }>(
       `/transcript/imports/${id}/confirm${skipErrors ? '?skipErrors=true' : ''}`,
     ),
   activateImport: (id: string) =>
-    post<{ importId: string; importedCount: number; status: string }>(`/transcript/imports/${id}/activate`),
+    post<{ importId: string; importedCount: number; status: string; syncedPreferences?: string[] }>(`/transcript/imports/${id}/activate`),
   deleteImport: async (id: string) => {
     await apiClient.delete(`/student/transcript/imports/${encodeURIComponent(id)}`, {
       headers: await getCsrfHeaders(),

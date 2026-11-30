@@ -5,13 +5,14 @@ import { useQueries } from '@tanstack/react-query';
 import { APPOINTMENT_QUERY_KEYS, useBookableAdvisors } from '../../appointment/hooks/queries/useAppointmentQueries';
 import { appointmentService } from '../../appointment/services/appointmentService';
 import { isSameMajorGroup } from '../../appointment/types/advisorOption';
+import { filterSlotsByWindow, type TimeWindow } from '../../appointment/utils/slotFilter';
 
 /**
  * Until the student picks someone, the default is the first advisor in the student's major group (the backend
  * lists them first), then the assigned advisor. When the advisor list endpoint fails, booking still works
  * without an advisor id: the backend falls back to the assigned advisor.
  */
-export function useBookingAdvisor(date: string) {
+export function useBookingAdvisor(date: string, timeWindow?: TimeWindow) {
   const advisorsQuery = useBookableAdvisors();
   const advisors = useMemo(() => advisorsQuery.data ?? [], [advisorsQuery.data]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -29,10 +30,10 @@ export function useBookingAdvisor(date: string) {
   const slotCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     advisors.forEach((advisor, i) => {
-      counts[advisor.id] = slotQueries[i]?.data?.length ?? 0;
+      counts[advisor.id] = filterSlotsByWindow(slotQueries[i]?.data ?? [], timeWindow).length;
     });
     return counts;
-  }, [advisors, slotQueries]);
+  }, [advisors, slotQueries, timeWindow]);
 
   const recommended = useMemo(
     () => advisors.find((a) => isSameMajorGroup(a)) ?? advisors.find((a) => a.assigned) ?? advisors[0] ?? null,

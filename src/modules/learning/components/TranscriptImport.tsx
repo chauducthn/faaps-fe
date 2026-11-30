@@ -60,6 +60,9 @@ export function TranscriptImport({ compact = false }: { compact?: boolean } = {}
     }
   };
 
+  const formatSyncSuffix = (synced?: string[]) =>
+    synced && synced.length > 0 ? ` Auto-updated from transcript: ${synced.join(', ')}.` : '';
+
   const runImport = () =>
     file &&
     runBusy(async () => {
@@ -67,7 +70,9 @@ export function TranscriptImport({ compact = false }: { compact?: boolean } = {}
       const result = await studentAcademicService.importPreview(file);
       if (result.errorCount === 0 && result.rowCount > 0) {
         const confirmed = await studentAcademicService.confirmImport(result.importId, false);
-        notifySuccess(`Imported ${confirmed.importedCount} course(s). GPA, credits, and curriculum updated.`);
+        notifySuccess(
+          `Imported ${confirmed.importedCount} course(s). GPA, credits, and curriculum updated.${formatSyncSuffix(confirmed.syncedPreferences)}`,
+        );
         resetFile();
         await refreshAll();
       } else {
@@ -82,7 +87,9 @@ export function TranscriptImport({ compact = false }: { compact?: boolean } = {}
     (skipErrors || preview.errorCount === 0) &&
     runBusy(async () => {
       const result = await studentAcademicService.confirmImport(preview.importId, skipErrors);
-      notifySuccess(`Imported ${result.importedCount} course(s). GPA, credits, and curriculum updated.`);
+      notifySuccess(
+        `Imported ${result.importedCount} course(s). GPA, credits, and curriculum updated.${formatSyncSuffix(result.syncedPreferences)}`,
+      );
       resetFile();
       await refreshAll();
     });
@@ -90,7 +97,9 @@ export function TranscriptImport({ compact = false }: { compact?: boolean } = {}
   const activateVersion = (entry: ImportHistory) =>
     runBusy(async () => {
       const result = await studentAcademicService.activateImport(entry.id);
-      notifySuccess(`Switched active transcript to "${entry.fileName}" (${result.importedCount} rows).`);
+      notifySuccess(
+        `Switched active transcript to "${entry.fileName}" (${result.importedCount} rows).${formatSyncSuffix(result.syncedPreferences)}`,
+      );
       await refreshAll();
     });
 

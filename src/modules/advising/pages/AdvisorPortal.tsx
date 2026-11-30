@@ -1,37 +1,37 @@
-// Advisor Portal overview dashboard.
-//
-// The page is the advisor's landing view: a greeting, the metrics that need attention, the
-// shared request queue, the booking calendar and the students in their care. The request
-// table keeps its own tabs so the advisor can work the queue without leaving the overview,
-// and the calendar lives here instead of on a separate Appointments page.
+// Advisor Portal overview dashboard — contained 100vh layout following UI_RULES.md §7.
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, CalendarBlank, Tray as Inbox } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useAuth } from '../../auth/stores/useAuth';
 import { useAdviseeStudents, useAdvisorAdvisingRequests } from '../hooks/queries/useAdvisorQueries';
 import { useRequiredCredits } from '../hooks/queries/useRequiredCredits';
 import { RequestListTable } from '../components/RequestListTable';
-import { StudentsAtRiskWidget } from '../components/StudentsAtRiskWidget';
-import { AtRiskStudentsWidget } from '../components/AtRiskStudentsWidget';
 import { Student360Modal } from '../components/Student360Modal';
 import { advisorService, type AdvisorStudentDetail } from '../services/advisorService';
 import { apiMessage } from '@/shared/lib/apiMessage';
-import { AdvisorPortalHeader, AdvisorQuickLinks } from '../components/portal/AdvisorPortalHeader';
-import { AssignedStudentsSection } from '../components/portal/AssignedStudentsSection';
+import { AdvisorPortalHeader } from '../components/portal/AdvisorPortalHeader';
+import { AdvisorAssignedStudentsCard } from '../components/portal/AdvisorAssignedStudentsCard';
+import { AdvisorAtRiskListCard, AdvisorRiskSummaryCard } from '../components/portal/AdvisorOverviewSideRail';
 import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
 import { AdvisorCalendarWidget } from '../components/appointments/AdvisorCalendarWidget';
 import { AppointmentActionModal } from '../../appointment/components/AppointmentActionModal';
 import { AdvisorScheduleModal } from '../../appointment/components/AdvisorScheduleModal';
 import { useRequestScheduleDeepLink } from '../hooks/useRequestScheduleDeepLink';
+import { ADMIN_TAB_LIST_CLASS, adminTabClass } from '../../management/components/AdminTabBar';
 import type { AdvisorAppointment } from '../../appointment/types/appointment';
 
 const COUNT_SIZE = 50;
 
+const DASHBOARD_GRID_CLASS =
+  'grid gap-4 overflow-y-auto overscroll-contain xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[minmax(0,1fr)] ' +
+  '2xl:grid-cols-[minmax(0,1fr)_360px]';
+
 export default function AdvisorPortal() {
   const user = useAuth((s) => s.user);
   const [search, setSearch] = useState('');
+  const [workTab, setWorkTab] = useState<'requests' | 'calendar'>('requests');
   const [riskDetail, setRiskDetail] = useState<AdvisorStudentDetail | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<AdvisorAppointment | null>(null);
   const schedule = useRequestScheduleDeepLink();
@@ -44,26 +44,22 @@ export default function AdvisorPortal() {
 
   const students = useMemo(() => studentsQuery.data?.items ?? [], [studentsQuery.data?.items]);
   const totalStudents = studentsQuery.data?.totalElements ?? students.length;
-
   const atRisk = useMemo(
     () => students.filter((s) => s.academicStatus === 'PROBATION' || s.academicStatus === 'SUSPENDED'),
     [students],
   );
-
-  const topStudents = useMemo(() => students.slice(0, 5), [students]);
   const pendingCount = pendingQuery.data?.length ?? 0;
 
   const openRiskDetail = async (studentId: string) => {
     try {
-      const result = await advisorService.getStudentDetail(studentId);
-      setRiskDetail(result);
+      setRiskDetail(await advisorService.getStudentDetail(studentId));
     } catch (error) {
       toast.error(apiMessage(error));
     }
   };
 
   return (
-    <div className="w-full space-y-6 pb-4">
+    <div className="flex w-full flex-col gap-4">
       <AdvisorPortalHeader
         advisorName={user?.fullName ?? 'Advisor'}
         totalStudents={totalStudents}
@@ -78,63 +74,83 @@ export default function AdvisorPortal() {
         resolvedTotal={resolvedQuery.data?.length}
       />
 
-      <StudentsAtRiskWidget />
+      <div className="admin-fill">
+        <div className={DASHBOARD_GRID_CLASS}>
+          <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+            <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs xl:min-h-[16rem] xl:flex-[3]">
+              <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5">
+                <div role="tablist" aria-label="Overview workspace" className={ADMIN_TAB_LIST_CLASS}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={workTab === 'requests'}
+                    onClick={() => setWorkTab('requests')}
+                    className={adminTabClass(workTab === 'requests')}
+                  >
+                    <Inbox className="size-4" aria-hidden /> Advising Requests
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={workTab === 'calendar'}
+                    onClick={() => setWorkTab('calendar')}
+                    className={adminTabClass(workTab === 'calendar')}
+                  >
+                    <CalendarBlank className="size-4" aria-hidden /> Calendar
+                  </button>
+                </div>
 
-      <AtRiskStudentsWidget onViewDetail={openRiskDetail} />
+                <div className="flex items-center gap-2">
+                  {workTab === 'requests' && (
+                    <AdvisorSearchField
+                      value={search}
+                      onChange={setSearch}
+                      placeholder="Search requests..."
+                      ariaLabel="Search requests"
+                      className="w-52"
+                    />
+                  )}
+                  <Link
+                    to={workTab === 'calendar' ? '/advisor/advising-requests?tab=appointments' : '/advisor/advising-requests'}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft"
+                  >
+                    View all <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                </div>
+              </header>
 
-      <AdvisorQuickLinks />
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {workTab === 'requests' ? (
+                  <RequestListTable search={search.trim()} />
+                ) : (
+                  <AdvisorCalendarWidget onSelect={setSelectedAppointment} />
+                )}
+              </div>
+            </section>
 
-      <AdvisorCalendarWidget onSelect={setSelectedAppointment} />
-
-      <section className="rounded-lg border border-line bg-white p-6 shadow-2xs sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-ink-primary">Advising Requests</h2>
-            <p className="mt-1.5 text-sm font-medium leading-relaxed text-ink-muted">
-              Every advisor sees the requests in the shared queue — claim the ones you want to help with.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <AdvisorSearchField
-              value={search}
-              onChange={setSearch}
-              placeholder="Search by student or title..."
-              ariaLabel="Search requests"
-              className="sm:w-72"
+            <AdvisorAssignedStudentsCard
+              students={students}
+              totalStudents={totalStudents}
+              atRiskCount={atRisk.length}
+              isLoading={studentsQuery.isLoading}
+              isError={studentsQuery.isError}
+              onRetry={() => void studentsQuery.refetch()}
+              onOpenStudent={openRiskDetail}
+              requiredCreditsFor={requiredCreditsFor}
+              defaultRequiredCredits={defaultRequiredCredits}
+              className="max-h-[22rem] xl:max-h-none xl:min-h-[10rem] xl:flex-[2]"
             />
-            <Link
-              to="/advisor/advising-requests"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft"
-            >
-              View all <ArrowRight className="size-4" aria-hidden />
-            </Link>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+            <AdvisorRiskSummaryCard className="shrink-0" />
+            <AdvisorAtRiskListCard onViewDetail={openRiskDetail} className="xl:min-h-[10rem] xl:flex-1" />
           </div>
         </div>
-
-        <div className="mt-6">
-          <RequestListTable search={search.trim()} />
-        </div>
-      </section>
-
-      <AssignedStudentsSection
-        totalStudents={totalStudents}
-        atRiskCount={atRisk.length}
-        topStudents={topStudents}
-        isLoading={studentsQuery.isLoading}
-        isError={studentsQuery.isError}
-        onRetry={() => studentsQuery.refetch()}
-        onOpenStudent={openRiskDetail}
-        requiredCreditsFor={requiredCreditsFor}
-        defaultRequiredCredits={defaultRequiredCredits}
-      />
+      </div>
 
       <Student360Modal detail={riskDetail} onClose={() => setRiskDetail(null)} />
-
-      <AppointmentActionModal
-        appointment={selectedAppointment}
-        onClose={() => setSelectedAppointment(null)}
-      />
-
+      <AppointmentActionModal appointment={selectedAppointment} onClose={() => setSelectedAppointment(null)} />
       <AdvisorScheduleModal
         open={schedule.context !== null}
         studentId={schedule.context?.studentId ?? null}
