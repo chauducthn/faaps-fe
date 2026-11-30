@@ -1,6 +1,7 @@
 // Student / Appointments: my appointments (upcoming and history) with cancel and reschedule dialogs.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { cn } from '@/shared/lib/utils';
 import { formatIsoDay, formatIsoTime } from '../../../shared/lib/appointmentDate';
 import { BookingStatusBadge } from '../../appointment/components/AppointmentBits';
@@ -34,6 +35,11 @@ export function StudentAppointments({
 }) {
   const [tab, setTab] = useState<'upcoming' | 'history'>('upcoming');
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const linkedId = searchParams.get('appointment');
+    if (linkedId) setDetailId(linkedId);
+  }, [searchParams]);
   const [cancelling, setCancelling] = useState<BookedAppointment | null>(null);
   const [rescheduling, setRescheduling] = useState<BookedAppointment | null>(null);
 
@@ -137,7 +143,10 @@ export function StudentAppointments({
       )}
       </div>
 
-      <StudentAppointmentDetailModal id={detailId} onClose={() => setDetailId(null)} />
+      <StudentAppointmentDetailModal id={detailId} onClose={() => {
+        setDetailId(null);
+        setSearchParams((current) => { current.delete('appointment'); return current; });
+      }} />
       <CancelAppointmentModal item={cancelling} onClose={() => setCancelling(null)} />
       <RescheduleAppointmentModal item={rescheduling} onClose={() => setRescheduling(null)} />
     </section>

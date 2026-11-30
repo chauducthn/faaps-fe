@@ -21,6 +21,7 @@ import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { AdvisorSemesterSection } from '../components/reports/AdvisorSemesterSection';
 import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import type { StatusSlice } from '../types/reports';
+import { AdvisingV2Analytics } from '../components/reports/AdvisingV2Analytics';
 
 const STATUS_ORDER = [
   'ACTIVE',
@@ -144,6 +145,8 @@ export default function AdvisorReports() {
       )}
 
       <AdvisorSemesterSection semesterId={semesterId} onSemesterChange={setSemesterId} />
+
+      <AdvisingV2Analytics semesterId={semesterId} />
 
       <AdvisorReportsCharts
         semesters={trendQuery.data?.semesters}
