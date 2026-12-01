@@ -17,10 +17,20 @@ interface Props<K extends string> {
   options: FilterOption<K>[];
   value: K;
   onChange: (next: K) => void;
+  align?: 'left' | 'right';
+  fullWidth?: boolean;
   className?: string;
 }
 
-export function FilterDropdown<K extends string>({ label, options, value, onChange, className }: Props<K>) {
+export function FilterDropdown<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  align = 'right',
+  fullWidth = false,
+  className,
+}: Props<K>) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const active = options.find((o) => o.key === value) ?? options[0];
@@ -54,17 +64,28 @@ export function FilterDropdown<K extends string>({ label, options, value, onChan
         className={cn(
           'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary transition-colors',
           'hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+          fullWidth && 'w-full min-w-0 justify-between',
           open && 'bg-surface-hover text-ink-primary',
         )}
       >
-        <FunnelSimple className="size-3.5 text-ink-subtle" aria-hidden />
-        <span className="whitespace-nowrap">{active.label}</span>
-        <span className="tabular-nums text-ink-subtle">{active.count}</span>
-        <CaretDown className={cn('size-3 text-ink-subtle transition-transform', open && 'rotate-180')} aria-hidden />
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <FunnelSimple className="size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+          <span className="truncate whitespace-nowrap">{active.label}</span>
+          <span className="shrink-0 tabular-nums text-ink-subtle">{active.count}</span>
+        </span>
+        <CaretDown className={cn('size-3 shrink-0 text-ink-subtle transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
 
       {open && (
-        <div role="menu" aria-label={label} className={cn(MENU_PANEL_CLASS, 'min-w-[11rem]')}>
+        <div
+          role="menu"
+          aria-label={label}
+          className={cn(
+            MENU_PANEL_CLASS,
+            'max-h-60 min-w-[11rem] overflow-y-auto',
+            align === 'left' && 'left-0 right-auto',
+          )}
+        >
           {options.map((o) => {
             const selected = o.key === value;
             return (

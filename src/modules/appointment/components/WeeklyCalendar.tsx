@@ -1,9 +1,10 @@
 // src/components/appointments/WeeklyCalendar.tsx
-import { useMemo } from 'react';
-import { addDays, formatIsoTime, isToday, toDateKey, weekDays } from '../../../shared/lib/appointmentDate';
-import { BookingStatusBadge } from './AppointmentBits';
+import { useMemo, useState } from 'react';
+import { addDays, toDateKey, weekDays } from '../../../shared/lib/appointmentDate';
 import type { AdvisorAppointment } from '../types/appointment';
 import { cn } from '@/shared/lib/utils';
+import { getPeriod, WeeklyCalendarDaySection, type DayPeriod } from './WeeklyCalendarDay';
+import { WeeklyCalendarStrip } from './WeeklyCalendarStrip';
 
 interface WeeklyCalendarProps {
   /** Any date inside the displayed week. */
@@ -11,46 +12,38 @@ interface WeeklyCalendarProps {
   appointments: AdvisorAppointment[];
   isLoading: boolean;
   onSelect: (appointment: AdvisorAppointment) => void;
-  /** Extra classes for the scroll container that wraps the grid. */
+  onPrevWeek?: () => void;
+  onNextWeek?: () => void;
+  /** Extra classes for the outer container. */
   className?: string;
 }
 
-/** Left accent of each status chip: warning / success / danger / neutral only. */
-const STATUS_BORDER: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'border-l-amber-400',
-  ACCEPTED: 'border-l-emerald-500',
-  EXPIRED: 'border-l-ink-subtle/50',
-  AWAITING_REPORT: 'border-l-amber-400',
-  REJECTED: 'border-l-red-500',
-  CANCELLED: 'border-l-ink-subtle/50',
-  COMPLETED: 'border-l-ink-subtle/50',
-  NO_SHOW: 'border-l-red-500',
-};
+const PERIOD_OPTIONS: { key: DayPeriod; label: string }[] = [
+  { key: 'ALL', label: 'All day' },
+  { key: 'MORNING', label: 'Morning' },
+  { key: 'AFTERNOON', label: 'Afternoon' },
+  { key: 'EVENING', label: 'Evening' },
+];
 
-const STATUS_BG: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'bg-amber-50',
-  ACCEPTED: 'bg-emerald-50',
-  EXPIRED: 'bg-surface-page',
-  AWAITING_REPORT: 'bg-amber-50',
-  REJECTED: 'bg-red-50',
-  CANCELLED: 'bg-surface-page',
-  COMPLETED: 'bg-surface-page',
-  NO_SHOW: 'bg-red-50',
-};
-
-/**
- * A lightweight 7-day grid (Mon -> Sun) built with plain Tailwind grid/flexbox.
- * Appointments are grouped per day and stacked vertically inside their column.
- */
-export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect, className }: WeeklyCalendarProps) {
+/** High-density 7-day calendar matching DateSelectorWeekStrip, built for up to 50+ shifts/day. */
+export function WeeklyCalendar({
+  weekAnchor,
+  appointments,
+  isLoading,
+  onSelect,
+  onPrevWeek,
+  onNextWeek,
+  className,
+}: WeeklyCalendarProps) {
   const days = useMemo(() => weekDays(weekAnchor), [weekAnchor]);
+  const [focusedDayKey, setFocusedDayKey] = useState<string | null>(null);
+  const [period, setPeriod] = useState<DayPeriod>('ALL');
+  const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
 
   const byDay = useMemo(() => {
-    const map = new Map<string, AdvisorAppointment[]>();
-    for (const day of days) map.set(toDateKey(day), []);
+    const map = new Map<string, AdvisorAppointment[]>(days.map((day) => [toDateKey(day), []]));
     for (const appointment of appointments) {
-      const key = toDateKey(new Date(appointment.startTime));
-      const bucket = map.get(key);
+      const bucket = map.get(toDateKey(new Date(appointment.startTime)));
       if (bucket) {
         bucket.push(appointment);
         bucket.sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -59,81 +52,80 @@ export function WeeklyCalendar({ weekAnchor, appointments, isLoading, onSelect, 
     return map;
   }, [appointments, days]);
 
+  const activeFocusKey = focusedDayKey && byDay.has(focusedDayKey) ? focusedDayKey : null;
+
+  const visibleDays = useMemo(() => {
+    const list = activeFocusKey ? days.filter((d) => toDateKey(d) === activeFocusKey) : days;
+    return list
+      .map((day) => {
+        const key = toDateKey(day);
+        const all = byDay.get(key) ?? [];
+        const items = period === 'ALL' ? all : all.filter((item) => getPeriod(item.startTime) === period);
+        return { day, key, items };
+      })
+      .filter((entry) => activeFocusKey !== null || entry.items.length > 0);
+  }, [activeFocusKey, byDay, days, period]);
+
+  const toggleExpand = (key: string) => setExpandedDays((prev) => ({ ...prev, [key]: !prev[key] }));
+
   return (
-    <div className={cn('overflow-x-auto rounded-lg border border-line bg-white', className)}>
-      <div className="min-w-[820px]">
-        {/* Day headers */}
-        <div className="grid grid-cols-7 border-b border-line">
-          {days.map((day) => (
-            <div
-              key={toDateKey(day)}
-              className={cn(
-                'border-r border-line px-2 py-2.5 text-center last:border-r-0',
-                isToday(day) && 'bg-brand-soft/50',
-              )}
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-                {day.toLocaleDateString('en-US', { weekday: 'short' })}
-              </p>
-              <p className={cn('mt-0.5 text-[13px] font-semibold', isToday(day) ? 'text-brand' : 'text-ink-primary')}>
-                {day.getDate()}
-              </p>
-            </div>
+    <div className={cn('space-y-3', className)}>
+      <WeeklyCalendarStrip
+        days={days}
+        byDay={byDay}
+        activeFocusKey={activeFocusKey}
+        totalCount={appointments.length}
+        isLoading={isLoading}
+        onSelectDay={setFocusedDayKey}
+        onPrevWeek={onPrevWeek}
+        onNextWeek={onNextWeek}
+      />
+
+      <div className="flex flex-wrap items-center gap-1">
+        {PERIOD_OPTIONS.map((opt) => (
+          <button
+            key={opt.key}
+            type="button"
+            aria-pressed={period === opt.key}
+            onClick={() => setPeriod(opt.key)}
+            className={cn(
+              'h-7 rounded-sm px-2.5 text-[11px] font-semibold transition-colors',
+              period === opt.key
+                ? 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/25'
+                : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line hover:bg-surface-hover hover:text-ink-primary',
+            )}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-surface-page" />)}
+        </div>
+      ) : visibleDays.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-line bg-surface-page/40 px-4 py-10 text-center">
+          <p className="text-sm font-medium text-ink-secondary">
+            {activeFocusKey ? 'No shifts scheduled on this day.' : 'No shifts scheduled for this period.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visibleDays.map(({ day, key, items }) => (
+            <WeeklyCalendarDaySection
+              key={key}
+              day={day}
+              items={items}
+              focused={activeFocusKey === key}
+              expanded={Boolean(expandedDays[key])}
+              onToggleExpand={() => toggleExpand(key)}
+              onFocusDay={() => setFocusedDayKey(key)}
+              onSelect={onSelect}
+            />
           ))}
         </div>
-
-        {/* Day bodies */}
-        <div className="grid grid-cols-7">
-          {days.map((day) => {
-            const key = toDateKey(day);
-            const items = byDay.get(key) ?? [];
-            return (
-              <div
-                key={key}
-                className={cn(
-                  'min-h-[320px] border-r border-line p-2 last:border-r-0',
-                  isToday(day) && 'bg-brand-soft/30',
-                )}
-              >
-                {isLoading ? (
-                  <div className="space-y-2">
-                    <div className="h-12 animate-pulse rounded-md bg-surface-page" />
-                    <div className="h-12 animate-pulse rounded-md bg-surface-page" />
-                  </div>
-                ) : items.length === 0 ? (
-                  <p className="pt-6 text-center text-[11px] font-medium text-ink-subtle">Free</p>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {items.map((appointment) => (
-                      <button
-                        key={appointment.id}
-                        type="button"
-                        onClick={() => onSelect(appointment)}
-                        className={cn(
-                          'rounded-md border border-line border-l-[3px] p-2 text-left transition-colors hover:border-ink-subtle/50',
-                          STATUS_BG[appointment.status],
-                          STATUS_BORDER[appointment.status],
-                        )}
-                      >
-                        <p className="text-[12px] font-semibold text-ink-primary">
-                          {formatIsoTime(appointment.startTime)}
-                        </p>
-                        <p className="mt-0.5 truncate text-[12px] font-medium text-ink-primary">
-                          {appointment.studentName ?? '—'}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-[11px] text-ink-muted">{appointment.reason}</p>
-                        <div className="mt-1.5">
-                          <BookingStatusBadge status={appointment.status} />
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

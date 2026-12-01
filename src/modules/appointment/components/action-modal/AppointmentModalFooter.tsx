@@ -1,7 +1,7 @@
-// Footer action buttons for the advisor appointment action modal.
+// Footer action buttons for the advisor appointment action modal, built on ModalFooter.
 
-import { CheckCircle as CheckCircle2, UserMinus as UserX, XCircle } from '@phosphor-icons/react';
-import { modalButtonClass } from '@/shared/components/ui/ModalParts';
+import { CheckCircle as CheckCircle2, SpinnerGap, UserMinus as UserX, XCircle } from '@phosphor-icons/react';
+import { ModalFooter, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import {
   APPOINTMENT_RESULT_UPDATE_ENABLED,
   FEATURE_PENDING_TOOLTIP,
@@ -48,8 +48,17 @@ export function AppointmentModalFooter({
   const hasEnded = new Date(endTime).getTime() <= Date.now();
   const busy = isUpdating || isCancelling;
 
+  const hint =
+    mode !== 'idle'
+      ? null
+      : isPending
+        ? 'Accept to hold the slot, or reject with a reason.'
+        : isAccepted
+          ? 'Accepted — cancel with notice or record the outcome after the session.'
+          : null;
+
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface-page px-5 py-3.5">
+    <ModalFooter start={hint ? <span className="text-xs text-ink-muted">{hint}</span> : undefined}>
       <button
         type="button"
         onClick={mode === 'idle' ? onClose : onBack}
@@ -73,81 +82,89 @@ export function AppointmentModalFooter({
             <XCircle className="size-4" aria-hidden />
             Reject
           </button>
-          <button
-            type="button"
-            onClick={onAccept}
-            disabled={isUpdating}
-            className={modalButtonClass('primary')}
-          >
-            <CheckCircle2 className="size-4" aria-hidden />
-            {isUpdating ? 'Updating...' : 'Accept'}
+          <button type="button" onClick={onAccept} disabled={isUpdating} className={modalButtonClass('primary')}>
+            {isUpdating ? (
+              <SpinnerGap className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <CheckCircle2 className="size-4" aria-hidden />
+            )}
+            Accept
           </button>
         </>
       )}
 
       {isPending && mode === 'reject' && (
         <button type="button" onClick={onReject} disabled={isUpdating} className={modalButtonClass('danger')}>
-          {isUpdating ? 'Rejecting...' : 'Confirm rejection'}
+          {isUpdating && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
+          Confirm rejection
         </button>
       )}
 
       {isAccepted && mode === 'idle' && (
         <>
-          <button
-            type="button"
-            onClick={() => onEnterMode('cancel')}
-            disabled={busy}
-            className={modalButtonClass('secondary')}
-          >
+          <button type="button" onClick={() => onEnterMode('cancel')} disabled={busy} className={modalButtonClass('secondary')}>
             <XCircle className="size-4" aria-hidden />
             Cancel appointment
           </button>
-          {hasEnded && <button
-            type="button"
-            onClick={() => onEnterMode('noShow')}
-            disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
-            title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
-            aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-            className={modalButtonClass('secondary')}
-          >
-            <UserX className="size-4" aria-hidden />
-            No-show
-          </button>}
-          {hasEnded && <button
-            type="button"
-            onClick={() => onEnterMode('complete')}
-            disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
-            title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
-            aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-            className={modalButtonClass('primary')}
-          >
-            <CheckCircle2 className="size-4" aria-hidden />
-            Complete
-          </button>}
+          {hasEnded && (
+            <button
+              type="button"
+              onClick={() => onEnterMode('noShow')}
+              disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
+              title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
+              aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
+              className={modalButtonClass('secondary')}
+            >
+              <UserX className="size-4" aria-hidden />
+              No-show
+            </button>
+          )}
+          {hasEnded && (
+            <button
+              type="button"
+              onClick={() => onEnterMode('complete')}
+              disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
+              title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
+              aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
+              className={modalButtonClass('primary')}
+            >
+              <CheckCircle2 className="size-4" aria-hidden />
+              Complete
+            </button>
+          )}
         </>
       )}
 
       {isAccepted && mode === 'cancel' && (
         <button type="button" onClick={onCancel} disabled={isCancelling} className={modalButtonClass('danger')}>
-          {isCancelling ? 'Cancelling...' : 'Confirm cancellation'}
+          {isCancelling && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
+          Confirm cancellation
         </button>
       )}
 
       {(isAccepted || isAwaitingReport) && mode === 'noShow' && (
         <button type="button" onClick={onNoShow} disabled={isUpdating} className={modalButtonClass('danger')}>
-          {isUpdating ? 'Saving...' : 'Confirm no-show'}
+          {isUpdating && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
+          Confirm no-show
         </button>
       )}
 
       {(isAccepted || isAwaitingReport) && mode === 'complete' && (
         <button type="button" onClick={onComplete} disabled={isUpdating} className={modalButtonClass('primary')}>
-          <CheckCircle2 className="size-4" aria-hidden />
-          {isUpdating ? 'Saving...' : 'Confirm completion'}
+          {isUpdating ? (
+            <SpinnerGap className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <CheckCircle2 className="size-4" aria-hidden />
+          )}
+          Confirm completion
         </button>
       )}
 
-      {isAwaitingReport && mode === 'idle' && <button type="button" onClick={() => onEnterMode('noShow')}
-        className={modalButtonClass('secondary')}>Mark no-show</button>}
+      {isAwaitingReport && mode === 'idle' && (
+        <button type="button" onClick={() => onEnterMode('noShow')} className={modalButtonClass('secondary')}>
+          Mark no-show
+        </button>
+      )}
 
       {isCompleted && mode === 'idle' && (
         <button
@@ -164,9 +181,10 @@ export function AppointmentModalFooter({
 
       {isCompleted && mode === 'editSummary' && (
         <button type="button" onClick={onSaveSummary} disabled={isUpdating} className={modalButtonClass('primary')}>
-          {isUpdating ? 'Saving...' : 'Save summary'}
+          {isUpdating && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
+          Save summary
         </button>
       )}
-    </div>
+    </ModalFooter>
   );
 }

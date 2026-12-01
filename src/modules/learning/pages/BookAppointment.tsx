@@ -1,23 +1,32 @@
 // Student booking page. Advisors in the student's major group come first; opened from a ticket
 // (?advisingRequestId=<id>) the new appointment is linked to that ticket.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarDot as CalendarClock, LinkSimple, PaperPlaneTilt as Send } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CalendarDot as CalendarClock, CalendarPlus, Eye, LinkSimple, PaperPlaneTilt as Send } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AdvisorPicker } from '../../appointment/components/AdvisorPicker';
 import { DateSelector } from '../../appointment/components/DateSelector';
 import { TimeSlotPicker } from '../../appointment/components/TimeSlotPicker';
-import { ConsultationModePicker, type ConsultationMode } from '../../appointment/components/ConsultationModePicker';
+import {
+  ConsultationModePicker,
+  type ConsultationMode,
+} from '../../appointment/components/ConsultationModePicker';
 import { EMPTY_TIME_WINDOW, MAX_CONTIGUOUS_SLOTS, filterSlotsByWindow, toggleContiguousSlot, type TimeWindow } from '../../appointment/utils/slotFilter';
 import { useAvailableSlots } from '../../appointment/hooks/queries/useAppointmentQueries';
 import { useBookAppointmentMutation } from '../../appointment/hooks/mutations/useAppointmentMutations';
 import { formatColumnDay, formatIsoTime, slotDurationMinutes, toDateKey } from '../../../shared/lib/appointmentDate';
 import { appointmentService } from '../../appointment/services/appointmentService';
 import { StudentAppointments } from '../components/StudentAppointments';
-import { BookingAgendaField, draftAgenda } from '../components/BookingAgendaField';
+import {
+  ActiveSessionPane,
+  AppointmentDetailsSidebar,
+  findDueAppointment,
+  findNextUpcomingAppointment,
+  isAppointmentLive,
+} from '../components/ActiveSessionPane';
+import { BookingAgendaField } from '../components/BookingAgendaField';
 import { BookingSummaryHeader } from '../components/BookingSummaryHeader';
-import { useMyProgress } from '../hooks/queries/useStudentQueries';
 import { useBookingAdvisor } from '../hooks/useBookingAdvisor';
 import { advisingRequestIdFromParams } from '../../advising/utils/appointmentLink';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
@@ -31,7 +40,7 @@ import { cn } from '@/shared/lib/utils';
 const MAX_REASON = 500;
 
 export default function BookAppointment() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const advisingRequestId = advisingRequestIdFromParams(searchParams);
   const [date, setDate] = useState(toDateKey(new Date()));
   const [timeWindow, setTimeWindow] = useState<TimeWindow>(EMPTY_TIME_WINDOW);
@@ -42,10 +51,38 @@ export default function BookAppointment() {
   const [consultationMode, setConsultationMode] = useState<ConsultationMode>('CHAT');
   const [preferredLocation, setPreferredLocation] = useState('');
   const [touched, setTouched] = useState(false);
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(() => searchParams.get('appointment'));
+  const [centerTab, setCenterTab] = useState<'book' | 'session'>(() => (searchParams.get('appointment') ? 'session' : 'book'));
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const linkedId = searchParams.get('appointment');
+    if (linkedId) {
+      setSelectedAppointmentId(linkedId);
+      setCenterTab('session');
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const booking = useBookingAdvisor(date, timeWindow);
   const { advisorId } = booking;
-  const progressQuery = useMyProgress();
+  const selectedAdvisor = useMemo(
+    () => (advisorId ? booking.advisors.find((a) => a.id === advisorId) ?? null : null),
+    [advisorId, booking.advisors],
+  );
+  const selectedAdvisorMeta = useMemo(() => {
+    if (!selectedAdvisor) return null;
+    const majors = selectedAdvisor.majors?.length
+      ? selectedAdvisor.majors.join(', ')
+      : selectedAdvisor.majorGroupCode ?? null;
+    const cohorts = selectedAdvisor.cohorts?.length ? selectedAdvisor.cohorts.join(', ') : null;
+    const text = [majors, cohorts].filter(Boolean).join(' · ');
+    return text || null;
+  }, [selectedAdvisor]);
   const slotsQuery = useAvailableSlots(date, advisorId ?? undefined);
   const filteredSlots = useMemo(
     () => filterSlotsByWindow(slotsQuery.data ?? [], timeWindow),
@@ -56,6 +93,23 @@ export default function BookAppointment() {
     queryKey: ['appointments', 'student'],
     queryFn: appointmentService.getStudentAppointments,
   });
+
+  const dueAppointment = useMemo(
+    () => findDueAppointment(appointments.data, nowMs),
+    [appointments.data, nowMs],
+  );
+  const nextUpcoming = useMemo(
+    () => findNextUpcomingAppointment(appointments.data, nowMs),
+    [appointments.data, nowMs],
+  );
+  const selectedAppointment = useMemo(
+    () => (selectedAppointmentId ? (appointments.data ?? []).find((item) => item.id === selectedAppointmentId) ?? null : null),
+    [appointments.data, selectedAppointmentId],
+  );
+  const sessionAppointment = selectedAppointment ?? dueAppointment ?? nextUpcoming;
+  const activeAppointmentId = selectedAppointmentId ?? sessionAppointment?.id ?? null;
+  const isSessionLive = isAppointmentLive(sessionAppointment, nowMs);
+  const effectiveTab = centerTab === 'session' && activeAppointmentId ? 'session' : 'book';
 
   const chosenSlotObjects = useMemo(() => {
     const timeSet = new Set(selectedTimes);
@@ -90,11 +144,6 @@ export default function BookAppointment() {
     stepOneReady &&
     !bookMutation.isPending &&
     (!!advisorId || booking.listUnavailable);
-
-  const suggestAgendaWithAi = () => {
-    setReason(draftAgenda(progressQuery.data).slice(0, MAX_REASON));
-    setTouched(false);
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,7 +193,13 @@ export default function BookAppointment() {
           )}
         >
           <div className="flex h-full min-h-0 flex-col lg:col-start-1 lg:row-start-1">
-            {booking.listUnavailable ? (
+            {effectiveTab === 'session' && activeAppointmentId ? (
+              <AppointmentDetailsSidebar
+                className="max-h-80 lg:max-h-none lg:flex-1"
+                appointmentId={activeAppointmentId}
+                appointment={sessionAppointment}
+              />
+            ) : booking.listUnavailable ? (
               <div className="rounded-lg border border-line bg-white p-4 text-[13px] font-medium text-ink-muted shadow-2xs">
                 Choosing a specific advisor is unavailable right now — your request goes to your assigned advisor.
               </div>
@@ -163,88 +218,200 @@ export default function BookAppointment() {
           </div>
 
           <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
-            <div className="shrink-0">
-              <DateSelector
-                value={date}
-                onChange={setDate}
-                timeWindow={timeWindow}
-                advisorId={advisorId}
-              />
-            </div>
-            <TimeSlotPicker
-              className="shrink-0"
-              slots={filteredSlots}
-              unfilteredCount={slotsQuery.data?.length ?? 0}
-              date={date}
-              onDateChange={setDate}
-              timeWindow={timeWindow}
-              selectedTimeRange={selectedTimeRange}
-              onTimeWindowChange={(next) => { setTimeWindow(next); clearSelection(); }}
-              onClearTimeWindow={() => { setTimeWindow(EMPTY_TIME_WINDOW); clearSelection(); }}
-              selectedSlots={selectedSlots}
-              onToggleSlot={(startTime) => {
-                const allSlots = slotsQuery.data ?? [];
-                const nextIso = toggleContiguousSlot(selectedSlots, startTime, allSlots, MAX_CONTIGUOUS_SLOTS);
-                if (nextIso.length === selectedSlots.length && !selectedSlots.includes(startTime)) {
-                  toast.info(`You can select at most ${MAX_CONTIGUOUS_SLOTS} contiguous slots per appointment.`);
-                  return;
-                }
-                const byStart = new Map(allSlots.map((s) => [s.startTime, s]));
-                const nextObjs = nextIso.map((t) => byStart.get(t)).filter((s): s is NonNullable<typeof s> => Boolean(s));
-                setSelectedTimes(nextObjs.map((s) => formatIsoTime(s.startTime)));
-                setPersistedRange(
-                  nextObjs.length > 0
-                    ? { from: formatIsoTime(nextObjs[0].startTime), to: formatIsoTime(nextObjs[nextObjs.length - 1].endTime) }
-                    : EMPTY_TIME_WINDOW,
-                );
-              }}
-              isLoading={slotsQuery.isLoading}
-              isError={slotsQuery.isError}
-              onRetry={() => slotsQuery.refetch()}
-            />
-
-            <form onSubmit={handleSubmit} className={cn(studentPaneClass, 'min-h-0 flex-1')}>
-              <div className={cn(studentPaneScrollClass, 'flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 pb-3')}>
-                <BookingSummaryHeader
-                  advisorName={booking.advisorName}
-                  dateLabel={formatColumnDay(new Date(`${date}T00:00:00`))}
-                  timeLabel={
-                    bookingStart
-                      ? `${formatIsoTime(bookingStart)}${slotEnd ? ` – ${slotEnd}` : ''}${totalMinutes ? ` (${totalMinutes}m)` : ''}`
-                      : 'Not selected'
+            <div
+              role="tablist"
+              aria-label="Booking workspace view"
+              className="grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-line bg-white p-1 shadow-2xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === 'book'}
+                onClick={() => {
+                  setCenterTab('book');
+                  if (searchParams.has('appointment')) {
+                    setSearchParams((current) => {
+                      current.delete('appointment');
+                      return current;
+                    });
                   }
+                }}
+                className={cn(
+                  'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
+                  effectiveTab === 'book'
+                    ? 'bg-brand text-white'
+                    : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+                )}
+              >
+                <CalendarPlus className="size-3.5" aria-hidden />
+                Book appointment
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === 'session'}
+                disabled={!activeAppointmentId}
+                onClick={() => { if (activeAppointmentId) setCenterTab('session'); }}
+                title={
+                  isSessionLive && sessionAppointment
+                    ? `Active with ${sessionAppointment.advisorName} (${formatIsoTime(sessionAppointment.startTime)} – ${formatIsoTime(sessionAppointment.endTime)})`
+                    : sessionAppointment
+                      ? `View details for ${sessionAppointment.advisorName} (${formatIsoTime(sessionAppointment.startTime)})`
+                      : 'No appointments selected yet'
+                }
+                className={cn(
+                  'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
+                  effectiveTab === 'session'
+                    ? 'bg-brand text-white'
+                    : activeAppointmentId
+                      ? 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
+                      : 'cursor-not-allowed text-ink-subtle opacity-50',
+                )}
+              >
+                {isSessionLive ? (
+                  <span
+                    className={cn(
+                      'size-2 shrink-0 rounded-full',
+                      effectiveTab === 'session' ? 'bg-white' : 'bg-emerald-500 motion-safe:animate-pulse',
+                    )}
+                    aria-hidden
+                  />
+                ) : (
+                  <Eye className="size-3.5" aria-hidden />
+                )}
+                <span>{isSessionLive ? 'Active session' : 'View details'}</span>
+                {sessionAppointment && (
+                  <span
+                    className={cn(
+                      'hidden rounded-sm px-1.5 py-0.5 text-[10px] font-semibold tabular-nums sm:inline',
+                      effectiveTab === 'session'
+                        ? 'bg-white/20 text-white'
+                        : isSessionLive
+                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
+                          : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
+                    )}
+                  >
+                    {formatIsoTime(sessionAppointment.startTime)}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {effectiveTab === 'session' && activeAppointmentId ? (
+              <ActiveSessionPane
+                appointmentId={activeAppointmentId}
+                appointment={sessionAppointment}
+                isLive={isSessionLive}
+                nowMs={nowMs}
+              />
+            ) : (
+              <>
+                <div className="shrink-0">
+                  <DateSelector
+                    value={date}
+                    onChange={setDate}
+                    timeWindow={timeWindow}
+                    advisorId={advisorId}
+                  />
+                </div>
+                <TimeSlotPicker
+                  className="shrink-0"
+                  slots={filteredSlots}
+                  unfilteredCount={slotsQuery.data?.length ?? 0}
+                  date={date}
+                  onDateChange={setDate}
+                  timeWindow={timeWindow}
+                  selectedTimeRange={selectedTimeRange}
+                  onTimeWindowChange={(next) => { setTimeWindow(next); clearSelection(); }}
+                  onClearTimeWindow={() => { setTimeWindow(EMPTY_TIME_WINDOW); clearSelection(); }}
+                  selectedSlots={selectedSlots}
+                  onToggleSlot={(startTime) => {
+                    const allSlots = slotsQuery.data ?? [];
+                    const nextIso = toggleContiguousSlot(selectedSlots, startTime, allSlots, MAX_CONTIGUOUS_SLOTS);
+                    if (nextIso.length === selectedSlots.length && !selectedSlots.includes(startTime)) {
+                      toast.info(`You can select at most ${MAX_CONTIGUOUS_SLOTS} contiguous slots per appointment.`);
+                      return;
+                    }
+                    const byStart = new Map(allSlots.map((s) => [s.startTime, s]));
+                    const nextObjs = nextIso.map((t) => byStart.get(t)).filter((s): s is NonNullable<typeof s> => Boolean(s));
+                    setSelectedTimes(nextObjs.map((s) => formatIsoTime(s.startTime)));
+                    setPersistedRange(
+                      nextObjs.length > 0
+                        ? { from: formatIsoTime(nextObjs[0].startTime), to: formatIsoTime(nextObjs[nextObjs.length - 1].endTime) }
+                        : EMPTY_TIME_WINDOW,
+                    );
+                  }}
+                  isLoading={slotsQuery.isLoading}
+                  isError={slotsQuery.isError}
+                  onRetry={() => slotsQuery.refetch()}
                 />
 
-                <ConsultationModePicker
-                  value={consultationMode}
-                  onChange={setConsultationMode}
-                  location={preferredLocation}
-                  onLocationChange={setPreferredLocation}
-                />
+                <form onSubmit={handleSubmit} className={cn(studentPaneClass, 'min-h-0 flex-1')}>
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5">
+                    <h2 className="text-sm font-semibold tracking-tight text-ink-primary">Booking details</h2>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearSelection();
+                          setReason('');
+                          setPreferredLocation('');
+                          setTouched(false);
+                        }}
+                        disabled={bookMutation.isPending}
+                        aria-label="Reset booking form"
+                        title="Reset form"
+                        className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface-page text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary disabled:opacity-50"
+                      >
+                        <ArrowCounterClockwise className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!canSubmit}
+                        className={cn(studentPrimaryButtonClass, 'h-8 rounded-md px-3.5 text-xs')}
+                      >
+                        {bookMutation.isPending ? (
+                          <CalendarClock className="size-3.5 motion-safe:animate-pulse" aria-hidden />
+                        ) : (
+                          <Send className="size-3.5" aria-hidden />
+                        )}
+                        {bookMutation.isPending ? 'Sending...' : 'Request appointment'}
+                      </button>
+                    </div>
+                  </div>
 
-                <BookingAgendaField
-                  value={reason}
-                  maxLength={MAX_REASON}
-                  missing={reasonMissing}
-                  onChange={setReason}
-                  onBlur={() => setTouched(true)}
-                  onSuggest={suggestAgendaWithAi}
-                  rows={2}
-                  className="min-h-0 flex-1"
-                />
-              </div>
+                  <div className={cn(studentPaneScrollClass, 'flex min-h-0 flex-1 flex-col gap-3 px-4 py-3')}>
+                    <BookingSummaryHeader
+                      advisorName={booking.advisorName}
+                      advisorMeta={selectedAdvisorMeta}
+                      dateLabel={`${formatColumnDay(new Date(`${date}T00:00:00`))}, ${new Date(`${date}T00:00:00`).getFullYear()}`}
+                      timeLabel={
+                        bookingStart
+                          ? `${formatIsoTime(bookingStart)}${slotEnd ? ` – ${slotEnd}` : ''}${totalMinutes ? ` (${totalMinutes}m)` : ''}`
+                          : 'Not selected'
+                      }
+                    />
 
-              <div className="flex shrink-0 items-center border-t border-line-soft bg-white px-4 py-2.5">
-                <button type="submit" disabled={!canSubmit} className={cn(studentPrimaryButtonClass, 'w-full')}>
-                  {bookMutation.isPending ? (
-                    <CalendarClock className="size-4 motion-safe:animate-pulse" aria-hidden />
-                  ) : (
-                    <Send className="size-4" aria-hidden />
-                  )}
-                  {bookMutation.isPending ? 'Sending...' : 'Request appointment'}
-                </button>
-              </div>
-            </form>
+                    <ConsultationModePicker
+                      value={consultationMode}
+                      onChange={setConsultationMode}
+                      location={preferredLocation}
+                      onLocationChange={setPreferredLocation}
+                    />
+
+                    <BookingAgendaField
+                      value={reason}
+                      maxLength={MAX_REASON}
+                      missing={reasonMissing}
+                      onChange={setReason}
+                      onBlur={() => setTouched(true)}
+                      rows={2}
+                      className="min-h-0 flex-1"
+                    />
+                  </div>
+                </form>
+              </>
+            )}
           </div>
 
           <div className="flex h-full min-h-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
@@ -254,6 +421,11 @@ export default function BookAppointment() {
               isLoading={appointments.isLoading}
               isError={appointments.isError}
               onRetry={() => appointments.refetch()}
+              selectedAppointmentId={effectiveTab === 'session' ? activeAppointmentId : null}
+              onViewDetails={(item) => {
+                setSelectedAppointmentId(item.id);
+                setCenterTab('session');
+              }}
             />
           </div>
         </div>

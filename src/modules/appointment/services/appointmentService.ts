@@ -26,6 +26,13 @@ export const appointmentService = {
   },
   sendChatMessage: async (id: string, role: 'student' | 'advisor', content: string) =>
     post<AppointmentChatMessage>(`/${role}/appointments/${id}/messages`, { content }),
+  sendTypingStatus: async (id: string, role: 'student' | 'advisor', typing: boolean) => {
+    try {
+      await post<void>(`/${role}/appointments/${id}/messages/typing`, { typing });
+    } catch {
+      // Typing indicator is best-effort; never interrupt messaging on transient failures.
+    }
+  },
   getReport: async (id: string, role: 'student' | 'advisor') =>
     (await apiClient.get<AppointmentReport>(`/${role}/appointments/${id}/report`)).data,
   getReportRevisions: async (id: string) =>
@@ -133,8 +140,14 @@ export const appointmentService = {
     return data ?? [];
   },
 
-  rescheduleAppointment: async (id: string, startTime: string): Promise<BookedAppointment> => {
-    return (await apiClient.put<BookedAppointment>(`/appointments/${id}/reschedule`, { startTime }, { headers: await getCsrfHeaders() })).data;
+  rescheduleAppointment: async (id: string, startTime: string, endTime?: string): Promise<BookedAppointment> => {
+    return (
+      await apiClient.put<BookedAppointment>(
+        `/appointments/${id}/reschedule`,
+        { startTime, ...(endTime ? { endTime } : {}) },
+        { headers: await getCsrfHeaders() },
+      )
+    ).data;
   },
 };
 
@@ -144,6 +157,7 @@ export interface AppointmentChatMessage {
   senderUserId: string | null;
   senderRole: 'STUDENT' | 'ADVISOR' | 'AI';
   senderName: string | null;
+  senderAvatarUrl?: string | null;
   invokedByUserId: string | null;
   content: string;
   createdAt: string;

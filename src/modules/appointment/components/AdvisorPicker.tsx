@@ -7,10 +7,22 @@
 //
 // Mỗi cố vấn hiện số slot trống trong ngày đang chọn (nếu BE gộp sẵn `slots`),
 // nếu không thì FE tự hỏi `/appointments/available-slots?advisorId=`.
-import { useMemo, useState } from 'react';
-import { Check, MagnifyingGlass, Sparkle as Sparkles, User as UserRound, X } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CaretDown,
+  CaretLeft,
+  CaretRight,
+  Check,
+  FunnelSimple,
+  MagnifyingGlass,
+  Sparkle as Sparkles,
+  User as UserRound,
+  X,
+} from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { isSameMajorGroup, type AdvisorOption } from '../types/advisorOption';
+import { type FilterOption } from '@/modules/learning/components/curriculum/FilterDropdown';
+import { MENU_PANEL_CLASS } from '@/shared/components/ui/MenuParts';
 import { StatusPill } from '@/shared/components/ui/StatusPill';
 import {
   studentEyebrowClass,
@@ -58,6 +70,36 @@ export function AdvisorPicker({
   const [query, setQuery] = useState('');
   const [majorFilter, setMajorFilter] = useState('');
   const [cohortFilter, setCohortFilter] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterView, setFilterView] = useState<'root' | 'major' | 'cohort'>('root');
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeFilterMenu = () => {
+    setFilterOpen(false);
+    setFilterView('root');
+  };
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!filterMenuRef.current?.contains(e.target as Node)) closeFilterMenu();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (filterView !== 'root') {
+        setFilterView('root');
+      } else {
+        closeFilterMenu();
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [filterOpen, filterView]);
 
   /** Cố vấn có slot trống trong ngày đang chọn (được xếp trước). */
   const advisorsWithSlots = useMemo(() => {
@@ -87,6 +129,36 @@ export function AdvisorPicker({
     }
     return [...set].sort();
   }, [advisorsWithSlots]);
+
+  const majorFilterOptions = useMemo<FilterOption<string>[]>(() => {
+    const base = cohortFilter
+      ? advisorsWithSlots.filter((a) => (a.cohorts ?? []).includes(cohortFilter))
+      : advisorsWithSlots;
+    return [
+      { key: '', label: 'All majors', count: base.length },
+      ...majorOptions.map((m) => {
+        const count = base.filter((a) =>
+          [...(a.majors ?? []), ...(a.majorGroupCode ? [a.majorGroupCode] : [])].includes(m),
+        ).length;
+        return { key: m, label: m, count, disabled: count === 0 };
+      }),
+    ];
+  }, [advisorsWithSlots, majorOptions, cohortFilter]);
+
+  const cohortFilterOptions = useMemo<FilterOption<string>[]>(() => {
+    const base = majorFilter
+      ? advisorsWithSlots.filter((a) =>
+          [...(a.majors ?? []), ...(a.majorGroupCode ? [a.majorGroupCode] : [])].includes(majorFilter),
+        )
+      : advisorsWithSlots;
+    return [
+      { key: '', label: 'All cohorts', count: base.length },
+      ...cohortOptions.map((c) => {
+        const count = base.filter((a) => (a.cohorts ?? []).includes(c)).length;
+        return { key: c, label: c, count, disabled: count === 0 };
+      }),
+    ];
+  }, [advisorsWithSlots, cohortOptions, majorFilter]);
 
   const trimmedQuery = query.trim().toLowerCase();
   const hasFilter = Boolean(trimmedQuery || majorFilter || cohortFilter);
@@ -137,8 +209,8 @@ export function AdvisorPicker({
       </div>
 
       {!isLoading && advisorsWithSlots.length > 0 && (
-        <div className="shrink-0 space-y-2 border-b border-line-soft px-2.5 py-2">
-          <div className="relative">
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-line-soft px-2.5 py-2">
+          <div className="relative min-w-0 flex-1">
             <MagnifyingGlass
               aria-hidden
               className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle"
@@ -147,7 +219,7 @@ export function AdvisorPicker({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, email, major, cohort..."
+              placeholder="Search advisor..."
               aria-label="Search advisors"
               className="h-8 w-full rounded-md border border-line bg-white pl-8 pr-7 text-xs text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
@@ -163,29 +235,140 @@ export function AdvisorPicker({
             )}
           </div>
           {(majorOptions.length > 0 || cohortOptions.length > 0) && (
-            <div className="grid grid-cols-2 gap-1.5">
-              <select
-                aria-label="Filter advisors by major"
-                value={majorFilter}
-                onChange={(e) => setMajorFilter(e.target.value)}
-                className="h-7 rounded-md border border-line bg-white px-2 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            <div ref={filterMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  if (filterOpen) {
+                    closeFilterMenu();
+                  } else {
+                    setFilterView('root');
+                    setFilterOpen(true);
+                  }
+                }}
+                aria-haspopup="menu"
+                aria-expanded={filterOpen}
+                aria-label="Filter advisors"
+                className={cn(
+                  'inline-flex h-8 max-w-[120px] items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary transition-colors',
+                  'hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+                  (filterOpen || majorFilter || cohortFilter) && 'border-brand/40 bg-surface-hover text-ink-primary',
+                )}
               >
-                <option value="">All majors</option>
-                {majorOptions.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter advisors by cohort"
-                value={cohortFilter}
-                onChange={(e) => setCohortFilter(e.target.value)}
-                className="h-7 rounded-md border border-line bg-white px-2 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              >
-                <option value="">All cohorts</option>
-                {cohortOptions.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+                <FunnelSimple
+                  className={cn('size-3.5 shrink-0', majorFilter || cohortFilter ? 'text-brand' : 'text-ink-subtle')}
+                  aria-hidden
+                />
+                <span className="truncate whitespace-nowrap">
+                  {[majorFilter, cohortFilter].filter(Boolean).join(' · ') || 'All'}
+                </span>
+                <span className="shrink-0 tabular-nums text-ink-subtle">{filteredAdvisors.length}</span>
+                <CaretDown
+                  className={cn('size-3 shrink-0 text-ink-subtle transition-transform', filterOpen && 'rotate-180')}
+                  aria-hidden
+                />
+              </button>
+
+              {filterOpen && (
+                <div
+                  role="menu"
+                  aria-label="Filter advisors"
+                  className={cn(MENU_PANEL_CLASS, 'max-h-72 min-w-[12rem] overflow-y-auto')}
+                >
+                  {filterView === 'root' ? (
+                    <div className="space-y-0.5">
+                      {majorOptions.length > 0 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setFilterView('major')}
+                          className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                        >
+                          <span>Major</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
+                            <span className={cn(majorFilter && 'font-semibold text-brand-ink')}>
+                              {majorFilter || 'All'}
+                            </span>
+                            <CaretRight className="size-3.5" aria-hidden />
+                          </span>
+                        </button>
+                      )}
+                      {cohortOptions.length > 0 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setFilterView('cohort')}
+                          className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                        >
+                          <span>Cohort</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
+                            <span className={cn(cohortFilter && 'font-semibold text-brand-ink')}>
+                              {cohortFilter || 'All'}
+                            </span>
+                            <CaretRight className="size-3.5" aria-hidden />
+                          </span>
+                        </button>
+                      )}
+                      {(majorFilter || cohortFilter) && (
+                        <div className="mt-1 border-t border-line-soft pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMajorFilter('');
+                              setCohortFilter('');
+                              closeFilterMenu();
+                            }}
+                            className="w-full rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-brand-ink transition-colors hover:bg-surface-hover"
+                          >
+                            Clear filters
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setFilterView('root')}
+                        className="mb-1 flex w-full items-center gap-1.5 border-b border-line-soft px-2 py-1.5 text-left text-xs font-semibold text-ink-primary transition-colors hover:bg-surface-hover"
+                      >
+                        <CaretLeft className="size-3.5 text-ink-subtle" aria-hidden />
+                        <span>{filterView === 'major' ? 'Major' : 'Cohort'}</span>
+                      </button>
+                      {(filterView === 'major' ? majorFilterOptions : cohortFilterOptions).map((o) => {
+                        const selected = filterView === 'major' ? o.key === majorFilter : o.key === cohortFilter;
+                        return (
+                          <button
+                            key={`${filterView}-${o.key || 'all'}`}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={selected}
+                            disabled={o.disabled}
+                            onClick={() => {
+                              if (filterView === 'major') {
+                                setMajorFilter(o.key);
+                              } else {
+                                setCohortFilter(o.key);
+                              }
+                              setFilterView('root');
+                            }}
+                            className={cn(
+                              'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+                              'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
+                              selected ? 'text-ink-primary' : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+                            )}
+                          >
+                            <Check className={cn('size-3.5 shrink-0 text-brand', !selected && 'invisible')} aria-hidden />
+                            <span className="flex-1 whitespace-nowrap">{o.label}</span>
+                            <span className="tabular-nums text-xs text-ink-subtle">{o.count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -220,7 +403,7 @@ export function AdvisorPicker({
                   onClick={() => onChange(advisor.id)}
                   aria-pressed={active}
                   className={cn(
-                    'flex w-full items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors',
+                    'flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors',
                     active
                       ? 'border-brand bg-brand-soft'
                       : 'border-line bg-white hover:border-brand/40 hover:bg-surface-hover',
@@ -229,61 +412,46 @@ export function AdvisorPicker({
                   <span
                     aria-hidden
                     className={cn(
-                      'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                      active ? 'bg-brand text-white' : 'bg-ink-primary text-surface-page',
+                      'flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                      active
+                        ? 'bg-brand text-white'
+                        : 'bg-surface-page text-ink-secondary ring-1 ring-inset ring-line',
                     )}
                   >
                     {initialsOf(advisor.fullName)}
                   </span>
 
-                  <span className="min-w-0 flex-1 space-y-1">
+                  <span className="min-w-0 flex-1 space-y-0.5">
                     <span className="flex items-center justify-between gap-2">
                       <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-ink-primary">
                         {advisor.fullName ?? '—'}
                       </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {free != null && (
-                          <span
-                            className={cn(
-                              studentTagClass,
-                              'whitespace-nowrap tabular-nums',
-                              free > 0
-                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15'
-                                : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
-                            )}
-                          >
-                            {free > 0 ? `${free} free` : 'Full'}
-                          </span>
-                        )}
-                        {active && <Check className="size-4 shrink-0 text-brand" aria-hidden />}
-                      </span>
+                      {free != null && (
+                        <span
+                          className={cn(
+                            studentTagClass,
+                            'shrink-0 whitespace-nowrap tabular-nums',
+                            free > 0
+                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15'
+                              : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
+                          )}
+                        >
+                          {free > 0 ? `${free} free` : 'Full'}
+                        </span>
+                      )}
                     </span>
 
                     {advisor.email && (
-                      <span className="block truncate text-xs text-ink-subtle">{advisor.email}</span>
-                    )}
-
-                    {((advisor.majors?.length ?? 0) > 0 || (advisor.cohorts?.length ?? 0) > 0) && (
-                      <span className="block truncate font-mono text-[11px] text-ink-muted">
-                        {[
-                          advisor.majors?.length ? advisor.majors.join(', ') : null,
-                          advisor.cohorts?.length ? advisor.cohorts.join(', ') : null,
-                        ].filter(Boolean).join(' · ')}
+                      <span className="block truncate text-[11.5px] text-ink-subtle">
+                        {advisor.email}
                       </span>
                     )}
 
-                    {(sameGroup || advisor.assigned) && (
-                      <span className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {advisor.assigned && (
-                          <span className={cn(studentTagClass, 'whitespace-nowrap bg-surface-page text-ink-muted ring-1 ring-inset ring-line')}>
-                            Assigned advisor
-                          </span>
-                        )}
-                        {sameGroup && (
-                          <StatusPill tone="success" icon={<Sparkles className="size-3" aria-hidden />}>
-                            Recommended · Same Major Group
-                          </StatusPill>
-                        )}
+                    {sameGroup && (
+                      <span className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <StatusPill tone="success" icon={<Sparkles className="size-3" aria-hidden />}>
+                          Recommended · Same Major Group
+                        </StatusPill>
                       </span>
                     )}
                   </span>

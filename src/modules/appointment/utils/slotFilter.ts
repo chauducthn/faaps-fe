@@ -68,9 +68,9 @@ export function matchesTimeWindow(slot: AvailableSlot, window?: TimeWindow): boo
   const toMin = parseTimeMinutes(window!.to);
   const start = slotStartMinutes(slot.startTime);
   const end = slotEndMinutes(slot.endTime);
-  if (fromMin != null && start < fromMin) return false;
-  if (toMin != null && end > toMin && start >= toMin) return false;
-  if (toMin != null && fromMin != null && toMin > fromMin && end > toMin) return false;
+  // Match any slot overlapping [from, to) so odd times (e.g. 07:13) snap to the shift containing them (07:00–07:30).
+  if (fromMin != null && end <= fromMin) return false;
+  if (toMin != null && start >= toMin) return false;
   return true;
 }
 

@@ -16,10 +16,24 @@ describe('slotFilter', () => {
     expect(classifySlotPeriod('2026-12-01T23:00:00')).toBe('evening');
   });
 
-  it('filters slots by a custom time window', () => {
-    const slots = [slot('01:00', '01:30'), slot('09:00', '09:30'), slot('10:30', '11:00'), slot('14:00', '14:30')];
-    const filtered = filterSlotsByWindow(slots, { from: '08:30', to: '11:00' });
-    expect(filtered.map((s) => s.startTime)).toEqual(['2026-12-01T09:00:00', '2026-12-01T10:30:00']);
+  it('filters slots by a custom time window and includes odd-minute overlaps', () => {
+    const slots = [
+      slot('01:00', '01:30'),
+      slot('07:00', '07:30'),
+      slot('07:30', '08:00'),
+      slot('09:00', '09:30'),
+      slot('10:30', '11:00'),
+      slot('14:00', '14:30'),
+    ];
+    expect(filterSlotsByWindow(slots, { from: '08:30', to: '11:00' }).map((s) => s.startTime)).toEqual([
+      '2026-12-01T09:00:00',
+      '2026-12-01T10:30:00',
+    ]);
+    // Odd time 07:13 falls inside 07:00–07:30 so the 07:00 shift is still included.
+    expect(filterSlotsByWindow(slots, { from: '07:13', to: '07:45' }).map((s) => s.startTime)).toEqual([
+      '2026-12-01T07:00:00',
+      '2026-12-01T07:30:00',
+    ]);
   });
 
   it('allows selecting multiple contiguous shifts only', () => {

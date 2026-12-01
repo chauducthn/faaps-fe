@@ -11,6 +11,7 @@ import { useProfileSave } from '@/shared/hooks/useProfileSave';
 import { useAuth } from '../../auth/stores/useAuth';
 import { advisorService } from '../services/advisorService';
 import { AdvisorRoleCard } from './AdvisorRoleCard';
+import { GoogleCalendarConnection } from './appointments/GoogleCalendarConnection';
 
 const ADVISOR_PROFILE_KEY = ['advisor', 'profile'] as const;
 
@@ -69,6 +70,7 @@ export function AdvisorProfilePanel() {
       ) : (
         <>
           <AdvisorRoleCard profile={role} />
+          <GoogleCalendarConnection />
           <PersonalInfoForm
             email={identity.email}
             dateOfBirth={identity.dateOfBirth}

@@ -139,7 +139,8 @@ export const useRescheduleAppointmentMutation = () => {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, startTime }: { id: string; startTime: string }) => appointmentService.rescheduleAppointment(id, startTime),
+    mutationFn: ({ id, startTime, endTime }: { id: string; startTime: string; endTime?: string }) =>
+      appointmentService.rescheduleAppointment(id, startTime, endTime),
     onSuccess: () => {
       toast.success('Appointment rescheduled', { description: 'Your advisor has been notified of the new time.' });
       invalidateAppointments(qc);

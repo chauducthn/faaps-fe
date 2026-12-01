@@ -1,6 +1,7 @@
-// Solid brand hero header for the advisor appointment action modal.
+// Dialog header for the advisor appointment action modal, built on the shared ModalHeader.
 
-import { CalendarBlank as CalendarDays, Clock } from '@phosphor-icons/react';
+import { CalendarBlank, Clock } from '@phosphor-icons/react';
+import { ModalHeader } from '@/shared/components/ui/ModalParts';
 import { formatIsoDay, formatIsoTime } from '../../../../shared/lib/appointmentDate';
 import type { AdvisorAppointment } from '../../types/appointment';
 import { BookingStatusBadge } from '../AppointmentBits';
@@ -8,33 +9,61 @@ import { initialsOf } from './types';
 
 interface AppointmentModalHeroProps {
   appointment: AdvisorAppointment;
+  onClose: () => void;
+  closeDisabled?: boolean;
 }
 
-export function AppointmentModalHero({ appointment }: AppointmentModalHeroProps) {
+export function AppointmentModalHero({ appointment, onClose, closeDisabled }: AppointmentModalHeroProps) {
+  const durationMin = Math.max(
+    1,
+    Math.round((new Date(appointment.endTime).getTime() - new Date(appointment.startTime).getTime()) / 60000),
+  );
+
   return (
-    <div className="relative overflow-hidden bg-brand px-6 pb-5 pt-6 text-white">
-      <div className="relative flex flex-wrap items-center gap-4">
-        <span className="flex size-14 items-center justify-center rounded-lg bg-white/95 text-lg font-semibold text-brand shadow-2xs">
+    <ModalHeader
+      media={
+        <span
+          className={
+            'flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-page ' +
+            'text-sm font-semibold text-ink-secondary ring-1 ring-inset ring-line'
+          }
+        >
           {initialsOf(appointment.studentName)}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
-            Appointment · {appointment.studentCode ?? '—'}
-          </p>
-          <h2 className="mt-0.5 truncate text-xl font-semibold tracking-tight">{appointment.studentName}</h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-white/90">
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="size-3.5" aria-hidden />
-              {formatIsoDay(appointment.startTime)}
+      }
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="truncate">{appointment.studentName}</span>
+          {appointment.studentCode ? (
+            <span className="font-mono text-xs font-medium text-ink-muted">{appointment.studentCode}</span>
+          ) : null}
+        </span>
+      }
+      description={
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
+          <span className="inline-flex items-center gap-1">
+            <CalendarBlank className="size-3.5 text-ink-subtle" aria-hidden />
+            {formatIsoDay(appointment.startTime)}
+          </span>
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <Clock className="size-3.5 text-ink-subtle" aria-hidden />
+            {formatIsoTime(appointment.startTime)} – {formatIsoTime(appointment.endTime)} ({durationMin} min)
+          </span>
+          {appointment.consultationMode ? (
+            <span
+              className={
+                'rounded-sm bg-surface-page px-1.5 py-0.5 text-[11px] font-medium ' +
+                'text-ink-secondary ring-1 ring-inset ring-line'
+              }
+            >
+              {appointment.consultationMode}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" aria-hidden />
-              {formatIsoTime(appointment.startTime)} – {formatIsoTime(appointment.endTime)}
-            </span>
-          </p>
-        </div>
-        <BookingStatusBadge status={appointment.status} />
-      </div>
-    </div>
+          ) : null}
+        </span>
+      }
+      actions={<BookingStatusBadge status={appointment.status} />}
+      onClose={onClose}
+      closeDisabled={closeDisabled}
+    />
   );
 }

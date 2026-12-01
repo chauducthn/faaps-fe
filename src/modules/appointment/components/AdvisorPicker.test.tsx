@@ -74,7 +74,7 @@ describe('AdvisorPicker', () => {
     expect(screen.getByText('Advisor Same Group')).toBeInTheDocument();
   });
 
-  it('filters advisors by major and cohort selects', async () => {
+  it('filters advisors by major and cohort dropdowns', async () => {
     const user = userEvent.setup();
     render(
       <AdvisorPicker
@@ -87,12 +87,16 @@ describe('AdvisorPicker', () => {
       />,
     );
 
-    await user.selectOptions(screen.getByLabelText('Filter advisors by major'), 'AI');
+    await user.click(screen.getByRole('button', { name: 'Filter advisors' }));
+    await user.click(screen.getByRole('menuitem', { name: /Major/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /AI/i }));
     expect(screen.getByText('Advisor AI')).toBeInTheDocument();
     expect(screen.queryByText('Advisor SE')).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filter advisors by major'), '');
-    await user.selectOptions(screen.getByLabelText('Filter advisors by cohort'), 'K18');
+    await user.click(screen.getByRole('menuitem', { name: /Major/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /All majors/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Cohort/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /K18/i }));
     expect(screen.getByText('Advisor SE')).toBeInTheDocument();
     expect(screen.queryByText('Advisor AI')).not.toBeInTheDocument();
   });

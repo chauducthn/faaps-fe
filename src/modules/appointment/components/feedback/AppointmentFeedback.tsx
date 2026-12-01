@@ -5,7 +5,15 @@ import { appointmentService, type AppointmentActionItem, type AppointmentRatingI
 import { advisorCopilotApi } from '@/modules/advising/services/advisorCopilotApi';
 import { toast } from 'sonner';
 
-export function ConsultationReportForm({ appointmentId, consultationMode }: { appointmentId: string; consultationMode?: string | null }) {
+export function ConsultationReportForm({
+  appointmentId,
+  consultationMode,
+  bare = false,
+}: {
+  appointmentId: string;
+  consultationMode?: string | null;
+  bare?: boolean;
+}) {
   const qc = useQueryClient();
   const report = useQuery({ queryKey: ['appointment-report', appointmentId, 'advisor'],
     queryFn: () => appointmentService.getReport(appointmentId, 'advisor') });
@@ -46,10 +54,13 @@ export function ConsultationReportForm({ appointmentId, consultationMode }: { ap
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-white p-4">
+    <section className={bare ? 'space-y-3.5' : 'space-y-3 rounded-lg border border-line bg-white p-4'}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink-primary">Consultation report</h3>
-        <button type="button" onClick={() => void draft()} className="h-8 rounded-md border border-line px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover">AI draft</button>
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">Session notes</p>
+          <h3 className="text-sm font-semibold text-ink-primary">Consultation report</h3>
+        </div>
+        <button type="button" onClick={() => void draft()} className="h-8 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover">AI draft</button>
       </div>
       {report.isLoading ? <p className="text-xs text-ink-muted">Loading report…</p> : null}
       <Field label="Summary" value={summary} onChange={setSummary} required />
@@ -107,7 +118,15 @@ export function StudentAppointmentReport({ appointmentId }: { appointmentId: str
   );
 }
 
-export function AppointmentRatingForm({ appointmentId, role }: { appointmentId: string; role: 'student' | 'advisor' }) {
+export function AppointmentRatingForm({
+  appointmentId,
+  role,
+  bare = false,
+}: {
+  appointmentId: string;
+  role: 'student' | 'advisor';
+  bare?: boolean;
+}) {
   const [values, setValues] = useState<AppointmentRatingInput>({ overall: 0, criterion1: 0, criterion2: 0, criterion3: 0, comment: '' });
   const [submitted, setSubmitted] = useState(false);
   const qc = useQueryClient();
@@ -126,21 +145,26 @@ export function AppointmentRatingForm({ appointmentId, role }: { appointmentId: 
   const criteria = role === 'student' ? ['Helpfulness', 'Punctuality', 'Attitude'] : ['Preparation', 'Cooperation', 'Punctuality'];
   const keys = ['criterion1', 'criterion2', 'criterion3'] as const;
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-white p-4">
-      <h3 className="text-sm font-semibold text-ink-primary">Rate this appointment</h3>
-      {[['overall', 'Overall'], ...criteria.map((label, i) => [keys[i], label])].map(([key, label]) => (
-        <div key={key} className="flex items-center justify-between gap-3">
-          <span className="text-xs text-ink-secondary">{label}</span>
-          <div className="flex" role="group" aria-label={`${label} rating`}>
-            {[1, 2, 3, 4, 5].map((score) => (
-              <button key={score} type="button" aria-label={`${label}: ${score} stars`} aria-pressed={values[key as keyof AppointmentRatingInput] === score}
-                onClick={() => setValues((current) => ({ ...current, [key]: score }))} className="rounded-sm p-1 text-brand focus-visible:ring-2 focus-visible:ring-brand/40">
-                <Star className="size-4" weight={Number(values[key as keyof AppointmentRatingInput]) >= score ? 'fill' : 'light'} aria-hidden />
-              </button>
-            ))}
+    <section className={bare ? 'space-y-3.5' : 'space-y-3 rounded-lg border border-line bg-white p-4'}>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">Feedback</p>
+        <h3 className="text-sm font-semibold text-ink-primary">Rate this appointment</h3>
+      </div>
+      <div className="divide-y divide-line-soft rounded-md border border-line-soft bg-white px-3">
+        {[['overall', 'Overall'], ...criteria.map((label, i) => [keys[i], label])].map(([key, label]) => (
+          <div key={key} className="flex items-center justify-between gap-3 py-2">
+            <span className="text-xs font-medium text-ink-secondary">{label}</span>
+            <div className="flex" role="group" aria-label={`${label} rating`}>
+              {[1, 2, 3, 4, 5].map((score) => (
+                <button key={score} type="button" aria-label={`${label}: ${score} stars`} aria-pressed={values[key as keyof AppointmentRatingInput] === score}
+                  onClick={() => setValues((current) => ({ ...current, [key]: score }))} className="rounded-sm p-1 text-brand focus-visible:ring-2 focus-visible:ring-brand/40">
+                  <Star className="size-4" weight={Number(values[key as keyof AppointmentRatingInput]) >= score ? 'fill' : 'light'} aria-hidden />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
       <textarea aria-label="Rating comment" value={values.comment} maxLength={1000} onChange={(event) => setValues((current) => ({ ...current, comment: event.target.value }))}
         rows={3} placeholder="Optional comment" className={`${inputClass} h-auto py-2`} />
       <button type="button" disabled={mutation.isPending || [values.overall, values.criterion1, values.criterion2, values.criterion3].some((value) => value < 1)}
