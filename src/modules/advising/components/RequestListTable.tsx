@@ -4,7 +4,7 @@
 // the search field and the stat tiles, and receives the row counts per status back so the
 // tiles and the tab badges always agree with what is on screen.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '../../management/components/Pagination';
 import { TableBody, TableHead, TableShell } from '../../../shared/components/common/table/TablePrimitives';
@@ -47,9 +47,18 @@ interface RequestListTableProps {
   search?: string;
   /** Reports the row counts per status back to the page. */
   onCountsChange?: (counts: RequestTabCounts) => void;
+  /** Fill a contained 100vh card: pin toolbar and pagination, scroll only the table body. */
+  contained?: boolean;
+  /** Optional control rendered at the trailing edge of the toolbar (e.g. search field). */
+  toolbarEnd?: ReactNode;
 }
 
-export function RequestListTable({ search = '', onCountsChange }: RequestListTableProps) {
+export function RequestListTable({
+  search = '',
+  onCountsChange,
+  contained = false,
+  toolbarEnd,
+}: RequestListTableProps) {
   const [tab, setTab] = useState<RequestTabKey>('PENDING');
   const [scope, setScope] = useState<AdvisingRequestScope>('ALL');
   const [page, setPage] = useState(0);
@@ -101,64 +110,82 @@ export function RequestListTable({ search = '', onCountsChange }: RequestListTab
     }
   };
 
+  const toolbar = (
+    <RequestListToolbar
+      tab={tab}
+      scope={scope}
+      onTab={(next) => { setTab(next); setPage(0); }}
+      onScope={(next) => { setScope(next); setPage(0); }}
+    />
+  );
+
+  const tableContent = (
+    <TableShell
+      stickyHeader={contained}
+      className={contained ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white' : undefined}
+    >
+      <thead>
+        <tr>
+          {COLUMNS.map((label) => (
+            <TableHead key={label} className={label === 'Title' ? undefined : 'whitespace-nowrap'}>
+              {label}
+            </TableHead>
+          ))}
+          <TableHead align="right" className="whitespace-nowrap">Actions</TableHead>
+        </tr>
+      </thead>
+      <TableBody>
+        {isLoading || (isError && !data) || rows.length === 0 ? (
+          <RequestTableState
+            cols={COLUMNS.length + 1}
+            loading={isLoading}
+            error={isError && !data}
+            empty={search ? 'No requests match your search.' : 'No requests found.'}
+            searching={search.trim().length > 0}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          rows.map((r) => (
+            <RequestTableRow
+              key={r.id}
+              request={r}
+              claiming={claimingId === r.id}
+              onClaim={() => void claim(r)}
+              onOpen={() => setActive(r)}
+            />
+          ))
+        )}
+      </TableBody>
+    </TableShell>
+  );
+
+  const pagination = (
+    <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun="requests" onChange={setPage} bare={!contained} />
+  );
+
   return (
     <>
-      <RequestListToolbar
-        tab={tab}
-        scope={scope}
-        onTab={(next) => {
-          setTab(next);
-          setPage(0);
-        }}
-        onScope={(next) => {
-          setScope(next);
-          setPage(0);
-        }}
-      />
-
-      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
-        <TableShell>
-          <thead>
-            <tr>
-              {COLUMNS.map((label) => (
-                <TableHead key={label} className={label === 'Title' ? undefined : 'whitespace-nowrap'}>
-                  {label}
-                </TableHead>
-              ))}
-              <TableHead align="right" className="whitespace-nowrap">
-                Actions
-              </TableHead>
-            </tr>
-          </thead>
-          <TableBody>
-            {isLoading || (isError && !data) || rows.length === 0 ? (
-              <RequestTableState
-                cols={COLUMNS.length + 1}
-                loading={isLoading}
-                error={isError && !data}
-                empty={search ? 'No requests match your search.' : 'No requests found.'}
-                searching={search.trim().length > 0}
-                onRetry={() => refetch()}
-              />
-            ) : (
-              rows.map((r) => (
-                <RequestTableRow
-                  key={r.id}
-                  request={r}
-                  claiming={claimingId === r.id}
-                  onClaim={() => void claim(r)}
-                  onOpen={() => setActive(r)}
-                />
-              ))
-            )}
-          </TableBody>
-        </TableShell>
-      </div>
-
-      <div className="mt-5">
-        <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} noun="requests" onChange={setPage} bare />
-      </div>
-
+      {contained ? (
+        <>
+          <div
+            className={
+              'flex shrink-0 flex-wrap items-center justify-between gap-2.5 ' +
+              'border-b border-line-soft bg-surface-page/50 px-4 py-3'
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">{toolbar}</div>
+            {toolbarEnd}
+          </div>
+          {tableContent}
+          {pagination}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">{toolbar}</div>
+          <div className="mt-4 overflow-x-auto rounded-lg border border-line">{tableContent}</div>
+          <div className="mt-5">{pagination}</div>
+        </>
+      )}
       <AdvisorRequestDetailModal request={active} onClose={() => setActive(null)} />
     </>
   );

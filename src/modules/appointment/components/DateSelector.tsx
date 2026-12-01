@@ -5,7 +5,6 @@ import { useQueries } from '@tanstack/react-query';
 import { addDays, toDateKey } from '../../../shared/lib/appointmentDate';
 import { APPOINTMENT_QUERY_KEYS } from '../hooks/queries/useAppointmentQueries';
 import { appointmentService } from '../services/appointmentService';
-import { DateSelectorHeader } from './date-selector/DateSelectorHeader';
 import { DateSelectorSummary } from './date-selector/DateSelectorSummary';
 import { DateSelectorWeekStrip } from './date-selector/DateSelectorWeekStrip';
 import { DAY_MS, startOfDay } from './date-selector/dateSelectorUtils';
@@ -84,8 +83,6 @@ export function DateSelector({
 
   return (
     <div className="rounded-lg border border-line bg-white p-4 shadow-2xs">
-      <DateSelectorHeader />
-
       <DateSelectorSummary
         selected={selected}
         today={today}

@@ -70,7 +70,8 @@ export function TimeSlotPicker({
       track.scrollTo({ left: maxScroll, behavior: 'smooth' });
       return;
     }
-    track.scrollBy({ left: direction * 260, behavior: 'smooth' });
+    const pageStep = Math.max(120, Math.round((track.clientWidth + 8) / 2));
+    track.scrollBy({ left: direction * pageStep, behavior: 'smooth' });
   };
 
   if (isError) {
@@ -87,61 +88,63 @@ export function TimeSlotPicker({
   return (
     <div className={cn(studentPaneClass, className)}>
       {(onDateChange || onTimeWindowChange) && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line-soft px-3 py-2">
-          {onDateChange ? (
-            <div className="flex items-center gap-1.5">
-              <CalendarBlank className="size-3.5 text-ink-subtle" aria-hidden />
-              <input
-                type="date"
-                aria-label="Preferred date"
-                value={date ?? ''}
-                onChange={(e) => {
-                  if (e.target.value) onDateChange(e.target.value);
-                }}
-                className="h-7 rounded-md border border-line bg-white px-2 text-xs tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-            </div>
-          ) : (
-            <span />
-          )}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line-soft px-4 py-2.5">
+          <h2 className="text-sm font-semibold tracking-tight text-ink-primary">Available time slots</h2>
 
-          {onTimeWindowChange && (
-            <div className="flex items-center gap-1.5">
-              <Clock className="size-3.5 text-ink-subtle" aria-hidden />
-              <input
-                type="time"
-                aria-label="Preferred start time"
-                value={hasActiveTimeWindow(selectedTimeRange) ? selectedTimeRange!.from : (timeWindow?.from ?? '')}
-                onChange={(e) => onTimeWindowChange({ from: e.target.value, to: timeWindow?.to ?? '' })}
-                className="h-7 rounded-md border border-line bg-white px-2 text-xs tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-              <span className="text-xs text-ink-subtle">–</span>
-              <input
-                type="time"
-                aria-label="Preferred end time"
-                value={hasActiveTimeWindow(selectedTimeRange) ? selectedTimeRange!.to : (timeWindow?.to ?? '')}
-                onChange={(e) => onTimeWindowChange({ from: timeWindow?.from ?? '', to: e.target.value })}
-                className="h-7 rounded-md border border-line bg-white px-2 text-xs tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-              <button
-                type="button"
-                aria-label="Clear time range"
-                disabled={!hasActiveTimeWindow(timeWindow) && !hasActiveTimeWindow(selectedTimeRange)}
-                onClick={() => (onClearTimeWindow ? onClearTimeWindow() : onTimeWindowChange(EMPTY_TIME_WINDOW))}
-                className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-white text-ink-muted hover:bg-surface-hover hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-ink-muted"
-              >
-                <X className="size-3.5" aria-hidden />
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {onDateChange && (
+              <div className="flex items-center gap-1.5">
+                <CalendarBlank className="size-4 text-ink-subtle" aria-hidden />
+                <input
+                  type="date"
+                  aria-label="Preferred date"
+                  value={date ?? ''}
+                  onChange={(e) => {
+                    if (e.target.value) onDateChange(e.target.value);
+                  }}
+                  className="h-8 rounded-md border border-line bg-white px-2.5 text-[13px] tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+            )}
+
+            {onTimeWindowChange && (
+              <div className="flex items-center gap-1.5">
+                <Clock className="size-4 text-ink-subtle" aria-hidden />
+                <input
+                  type="time"
+                  aria-label="Preferred start time"
+                  value={hasActiveTimeWindow(selectedTimeRange) ? selectedTimeRange!.from : (timeWindow?.from ?? '')}
+                  onChange={(e) => onTimeWindowChange({ from: e.target.value, to: timeWindow?.to ?? '' })}
+                  className="h-8 rounded-md border border-line bg-white px-2.5 text-[13px] tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+                <span className="text-xs text-ink-subtle">–</span>
+                <input
+                  type="time"
+                  aria-label="Preferred end time"
+                  value={hasActiveTimeWindow(selectedTimeRange) ? selectedTimeRange!.to : (timeWindow?.to ?? '')}
+                  onChange={(e) => onTimeWindowChange({ from: timeWindow?.from ?? '', to: e.target.value })}
+                  className="h-8 rounded-md border border-line bg-white px-2.5 text-[13px] tabular-nums text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+                <button
+                  type="button"
+                  aria-label="Clear time range"
+                  disabled={!hasActiveTimeWindow(timeWindow) && !hasActiveTimeWindow(selectedTimeRange)}
+                  onClick={() => (onClearTimeWindow ? onClearTimeWindow() : onTimeWindowChange(EMPTY_TIME_WINDOW))}
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-white text-ink-muted hover:bg-surface-hover hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-ink-muted"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      <div className="flex h-[80px] shrink-0 items-center px-3">
+      <div className="flex h-[80px] shrink-0 items-center px-4">
         {isLoading ? (
           <div className="flex w-full gap-2 overflow-hidden">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-[52px] w-[108px] shrink-0 animate-pulse rounded-md bg-line-soft" />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-[52px] w-[calc((100%-40px)/6)] shrink-0 animate-pulse rounded-md bg-line-soft" />
             ))}
           </div>
         ) : sorted.length === 0 ? (
@@ -187,7 +190,7 @@ export function TimeSlotPicker({
                     aria-pressed={active}
                     title={`${formatSlotRange(slot.startTime, slot.endTime)}${minutes != null ? ` (${minutes} minutes)` : ''}`}
                     className={cn(
-                      'flex w-[108px] shrink-0 snap-start flex-col items-center rounded-md border px-2 py-2 transition-colors',
+                      'flex w-[calc((100%-24px)/4)] shrink-0 snap-start flex-col items-center rounded-md border px-2 py-2 transition-colors sm:w-[calc((100%-40px)/6)]',
                       active
                         ? 'border-brand bg-brand text-white'
                         : 'border-line bg-white text-ink-primary hover:border-brand/40 hover:bg-brand-soft/40',
