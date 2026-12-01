@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarBlank,
   ClipboardText,
   ClockCounterClockwise as History,
   GridFour as LayoutGrid,
@@ -11,7 +10,6 @@ import {
   User,
 } from '@phosphor-icons/react';
 import { Modal } from '../../../shared/components/ui/Modal';
-import { ModalBody } from '../../../shared/components/ui/ModalParts';
 import { ADMIN_TAB_LIST_CLASS, adminTabClass } from '../../management/components/AdminTabBar';
 import {
   useCancelAppointmentMutation,
@@ -27,7 +25,7 @@ import {
   AppointmentStudentProfilePane,
   type StudentProfileSubTab,
 } from './action-modal/AppointmentStudentProfilePane';
-import { AppointmentRatingForm, ConsultationReportForm } from './feedback/AppointmentFeedback';
+import { AdvisorReportRatingForm } from './feedback/AdvisorReportRatingForm';
 import {
   APPOINTMENT_RESULT_UPDATE_ENABLED,
   type ActionMode,
@@ -35,7 +33,7 @@ import {
 } from './action-modal/types';
 
 export function AppointmentActionModal({ appointment, onClose }: AppointmentActionModalProps) {
-  const [activeTab, setActiveTab] = useState<'appointment' | 'report' | 'profile'>('appointment');
+  const [activeTab, setActiveTab] = useState<'profile' | 'report'>('profile');
   const [profileTab, setProfileTab] = useState<StudentProfileSubTab>('overview');
   const [mode, setMode] = useState<ActionMode>('idle');
   const [reason, setReason] = useState('');
@@ -49,7 +47,7 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   useEffect(() => {
     if (!appointment) return;
-    setActiveTab('appointment');
+    setActiveTab('profile');
     setProfileTab('overview');
     setMode('idle');
     setReason('');
@@ -78,7 +76,12 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
   const summaryMissing = (mode === 'complete' || mode === 'editSummary') && touched && summary.trim().length === 0;
 
   const resetForm = () => { setMode('idle'); setReason(''); setTouched(false); };
-  const enterMode = (nextMode: ActionMode) => { setActiveTab('appointment'); setMode(nextMode); setTouched(false); };
+  const enterMode = (nextMode: ActionMode) => {
+    setActiveTab('profile');
+    setProfileTab('overview');
+    setMode(nextMode);
+    setTouched(false);
+  };
 
   const runMutation = (body: Parameters<typeof mutation.mutate>[0]['body'], keepOpen = false) => {
     mutation.mutate(
@@ -129,17 +132,19 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
     runMutation({ status: 'COMPLETED', consultationSummary: summary.trim() }, true);
   };
 
-  const reportEnabled = shown.status === 'AWAITING_REPORT' || shown.status === 'COMPLETED';
+  const reportEnabled =
+    shown.status === 'AWAITING_REPORT' ||
+    shown.status === 'COMPLETED' ||
+    (shown.status as string) === 'RESOLVED';
   const tabs = [
-    { key: 'appointment' as const, label: 'Appointment', icon: CalendarBlank, disabled: false, title: undefined },
+    { key: 'profile' as const, label: 'Student Profile', icon: User, disabled: false, title: undefined },
     {
       key: 'report' as const,
       label: 'Report & Rating',
       icon: ClipboardText,
       disabled: !reportEnabled,
-      title: reportEnabled ? undefined : 'Available when awaiting report or completed',
+      title: reportEnabled ? undefined : 'Available only when completed or resolved',
     },
-    { key: 'profile' as const, label: 'Student Profile', icon: User, disabled: false, title: undefined },
   ];
 
   return (
@@ -195,39 +200,33 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
           )}
         </div>
 
-        {activeTab === 'appointment' ? (
-          <AppointmentModalBody
-            appointment={shown}
-            mode={mode}
-            reason={reason}
-            onReasonChange={setReason}
-            summary={summary}
-            onSummaryChange={setSummary}
-            meetingLink={meetingLink}
-            onMeetingLinkChange={setMeetingLink}
-            location={location}
-            onLocationChange={setLocation}
-            onTouch={() => setTouched(true)}
-            reasonMissing={reasonMissing}
-            summaryMissing={summaryMissing}
-          />
-        ) : activeTab === 'report' ? (
-          <ModalBody className="bg-surface-page">
-            <div className="grid overflow-hidden rounded-lg border border-line bg-white divide-y divide-line-soft lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-              <div className="p-5">
-                <ConsultationReportForm
-                  appointmentId={shown.id}
-                  consultationMode={shown.consultationMode}
-                  bare
-                />
-              </div>
-              <div className="bg-surface-page/50 p-5">
-                <AppointmentRatingForm appointmentId={shown.id} role="advisor" bare />
-              </div>
-            </div>
-          </ModalBody>
+        {activeTab === 'report' ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-page p-4">
+            <AdvisorReportRatingForm appointmentId={shown.id} />
+          </div>
         ) : (
-          <AppointmentStudentProfilePane studentId={shown.studentId} subTab={profileTab} />
+          <AppointmentStudentProfilePane
+            studentId={shown.studentId}
+            subTab={profileTab}
+            appointmentContent={
+              <AppointmentModalBody
+                bare
+                appointment={shown}
+                mode={mode}
+                reason={reason}
+                onReasonChange={setReason}
+                summary={summary}
+                onSummaryChange={setSummary}
+                meetingLink={meetingLink}
+                onMeetingLinkChange={setMeetingLink}
+                location={location}
+                onLocationChange={setLocation}
+                onTouch={() => setTouched(true)}
+                reasonMissing={reasonMissing}
+                summaryMissing={summaryMissing}
+              />
+            }
+          />
         )}
         <AppointmentModalFooter
           status={shown.status}

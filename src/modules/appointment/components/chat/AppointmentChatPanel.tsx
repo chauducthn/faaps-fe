@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChatCircleDots, Checks, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserAvatar } from '@/shared/components/common/UserAvatar';
+import { ChatMarkdown } from '@/modules/ai/components/ChatMarkdown';
 import { cn } from '@/shared/lib/utils';
 import { appointmentService, type AppointmentChatMessage } from '../../services/appointmentService';
 import { appointmentChatKey, useAppointmentChannel } from '../../hooks/useAppointmentChannel';
@@ -62,18 +63,22 @@ function AiAvatar({ className }: { className?: string }) {
   );
 }
 
-function TypingDots() {
+function TypingDots({ tone = 'muted' }: { tone?: 'muted' | 'brand' }) {
+  const dotClass = cn(
+    'size-1.5 rounded-full motion-safe:animate-bounce',
+    tone === 'brand' ? 'bg-brand' : 'bg-ink-muted',
+  );
   return (
     <span className="inline-flex items-center gap-1 py-1" aria-hidden>
-      <span className="size-1.5 rounded-full bg-ink-muted motion-safe:animate-bounce [animation-delay:0ms]" />
-      <span className="size-1.5 rounded-full bg-ink-muted motion-safe:animate-bounce [animation-delay:150ms]" />
-      <span className="size-1.5 rounded-full bg-ink-muted motion-safe:animate-bounce [animation-delay:300ms]" />
+      <span className={cn(dotClass, '[animation-delay:0ms]')} />
+      <span className={cn(dotClass, '[animation-delay:150ms]')} />
+      <span className={cn(dotClass, '[animation-delay:300ms]')} />
     </span>
   );
 }
 
-/** Progressively reveals a newly arrived AI message for a smooth typing effect. */
-function AnimatedAiText({ text, animate }: { text: string; animate: boolean }) {
+/** Progressively reveals a newly arrived AI markdown reply for a smooth typing effect. */
+function AnimatedAiMarkdown({ text, animate }: { text: string; animate: boolean }) {
   const [visibleLength, setVisibleLength] = useState(() => (animate ? 0 : text.length));
 
   useEffect(() => {
@@ -90,7 +95,7 @@ function AnimatedAiText({ text, animate }: { text: string; animate: boolean }) {
       return;
     }
     setVisibleLength(0);
-    const step = Math.max(2, Math.ceil(text.length / 45));
+    const step = Math.max(3, Math.ceil(text.length / 45));
     const timer = window.setInterval(() => {
       setVisibleLength((prev) => {
         const next = prev + step;
@@ -104,7 +109,17 @@ function AnimatedAiText({ text, animate }: { text: string; animate: boolean }) {
     return () => window.clearInterval(timer);
   }, [text, animate]);
 
-  return <>{text.slice(0, visibleLength)}</>;
+  const displayed = text.slice(0, visibleLength);
+  const stillTyping = animate && visibleLength < text.length;
+
+  return (
+    <div className="min-w-0 flex-1 text-[13.5px] leading-relaxed">
+      <ChatMarkdown content={displayed} />
+      {stillTyping ? (
+        <span className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-brand motion-safe:animate-pulse" aria-hidden />
+      ) : null}
+    </div>
+  );
 }
 
 function renderMessageContent(text: string) {
@@ -191,22 +206,35 @@ function MessageRow({
           </p>
         )}
 
-        <div className="flex flex-wrap items-end gap-x-2">
-          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-snug">
-            {isAi ? <AnimatedAiText text={message.content} animate={animateAi} /> : renderMessageContent(message.content)}
-          </p>
-          {timeLabel && (
-            <span
-              className={cn(
-                'ml-auto inline-flex shrink-0 items-center gap-0.5 self-end pt-0.5 text-[10px] leading-none tabular-nums',
-                isSelf ? 'text-brand-ink/75' : 'text-ink-subtle',
-              )}
-            >
-              <time>{timeLabel}</time>
-              {isSelf && <Checks className="size-3 text-brand" aria-hidden />}
-            </span>
-          )}
-        </div>
+        {isAi ? (
+          <div className="space-y-1.5">
+            <AnimatedAiMarkdown text={message.content} animate={animateAi} />
+            {timeLabel && (
+              <div className="flex justify-end">
+                <span className="inline-flex items-center gap-0.5 text-[10px] leading-none tabular-nums text-ink-subtle">
+                  <time>{timeLabel}</time>
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-x-2">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-snug">
+              {renderMessageContent(message.content)}
+            </p>
+            {timeLabel && (
+              <span
+                className={cn(
+                  'ml-auto inline-flex shrink-0 items-center gap-0.5 self-end pt-0.5 text-[10px] leading-none tabular-nums',
+                  isSelf ? 'text-brand-ink/75' : 'text-ink-subtle',
+                )}
+              >
+                <time>{timeLabel}</time>
+                {isSelf && <Checks className="size-3 text-brand" aria-hidden />}
+              </span>
+            )}
+          </div>
+        )}
       </article>
     </div>
   );
@@ -262,14 +290,23 @@ export function AppointmentChatPanel({
   const {
     connected,
     aiTyping: socketAiTyping,
-    streamingAiMessage,
-    typingUser,
+    streamingAiMessage: socketStreamingAi,
+    typingUser: socketTypingUser,
     latestAiMessageId,
-  } = useAppointmentChannel(appointmentId);
+  } = useAppointmentChannel(readOnly ? null : appointmentId);
+  const statusQuery = useQuery({
+    queryKey: ['appointment-chat-status', appointmentId, role],
+    queryFn: () => appointmentService.getChatStatus(appointmentId, role),
+    enabled: !readOnly && !connected,
+    refetchInterval: 1000,
+    retry: false,
+  });
+  const typingUser = socketTypingUser ?? (!connected ? statusQuery.data?.typingUser ?? null : null);
+  const streamingAiMessage = socketStreamingAi ?? (!connected ? statusQuery.data?.streamingAiMessage ?? null : null);
   const query = useQuery({
     queryKey: appointmentChatKey(appointmentId),
     queryFn: () => appointmentService.getChatMessages(appointmentId, role),
-    refetchInterval: connected ? false : pendingAiReply ? 1500 : 3000,
+    refetchInterval: connected ? false : pendingAiReply || statusQuery.data?.aiTyping || Boolean(streamingAiMessage) ? 1000 : 2500,
   });
   const messages = query.data ?? [];
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
@@ -281,7 +318,8 @@ export function AppointmentChatPanel({
     lastMessageTime !== null &&
     Date.now() - lastMessageTime <= 60_000;
   const isStreamingAi = Boolean(streamingAiMessage);
-  const aiTyping = !isStreamingAi && (socketAiTyping || pendingAiReply || awaitingAiFromLatest);
+  const polledAiTyping = !connected && Boolean(statusQuery.data?.aiTyping);
+  const aiTyping = !isStreamingAi && (socketAiTyping || polledAiTyping || pendingAiReply || awaitingAiFromLatest);
 
   const stopTyping = () => {
     if (idleStopTimer.current !== null) {
@@ -439,14 +477,14 @@ export function AppointmentChatPanel({
             <p
               className={cn(
                 'mt-0.5 flex items-center gap-1.5 truncate text-xs leading-tight',
-                typingUser || aiTyping
+                typingUser || aiTyping || isStreamingAi
                   ? 'font-medium text-brand'
                   : connected && !readOnly
                     ? 'text-emerald-700'
                     : 'text-ink-muted',
               )}
             >
-              {!readOnly && !typingUser && !aiTyping && (
+              {!readOnly && !typingUser && !aiTyping && !isStreamingAi && (
                 <span
                   className={cn(
                     'size-1.5 shrink-0 rounded-full',
@@ -528,37 +566,18 @@ export function AppointmentChatPanel({
         {streamingAiMessage && (
           <div role="status" className="mt-2.5 flex items-end gap-2">
             <AiAvatar />
-            <article className="max-w-[78%] rounded-lg rounded-bl-xs border border-brand/30 border-l-2 border-l-brand bg-white px-3 py-1.5 text-ink-primary shadow-2xs">
-              <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-brand">
+            <article className="max-w-[78%] rounded-lg rounded-bl-xs border border-brand/30 border-l-2 border-l-brand bg-white px-3 py-2 text-ink-primary shadow-2xs">
+              <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-brand">
                 <Sparkle className="size-3 shrink-0" aria-hidden />
                 <span>AI · shared reply</span>
               </p>
-              <p className="whitespace-pre-wrap break-words text-[13.5px] leading-snug">
-                {streamingAiMessage.content}
+              <div className="text-[13.5px] leading-relaxed">
+                <ChatMarkdown content={streamingAiMessage.content} />
                 <span
                   className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-brand motion-safe:animate-pulse"
                   aria-hidden
                 />
-              </p>
-            </article>
-          </div>
-        )}
-
-        {streamingAiMessage && (
-          <div role="status" className="mt-2.5 flex items-end gap-2">
-            <AiAvatar />
-            <article className="max-w-[78%] rounded-lg rounded-bl-xs border border-brand/30 border-l-2 border-l-brand bg-white px-3 py-1.5 text-ink-primary shadow-2xs">
-              <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-brand">
-                <Sparkle className="size-3 shrink-0" aria-hidden />
-                <span>AI · shared reply</span>
-              </p>
-              <p className="whitespace-pre-wrap break-words text-[13.5px] leading-snug">
-                {streamingAiMessage.content}
-                <span
-                  className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-brand motion-safe:animate-pulse"
-                  aria-hidden
-                />
-              </p>
+              </div>
             </article>
           </div>
         )}
@@ -571,7 +590,7 @@ export function AppointmentChatPanel({
                 <Sparkle className="size-3" aria-hidden />
                 AI is answering…
               </p>
-              <TypingDots />
+              <TypingDots tone="brand" />
             </div>
           </div>
         )}

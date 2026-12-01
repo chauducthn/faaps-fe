@@ -12,6 +12,29 @@ import type {
   UpdateAppointmentStatusDto,
 } from '../types/appointment';
 import type { AdvisorOption } from '../types/advisorOption';
+import type {
+  AppointmentActionItem,
+  AppointmentChatLiveStatus,
+  AppointmentChatMessage,
+  AppointmentRating,
+  AppointmentRatingInput,
+  AppointmentRatings,
+  AppointmentReport,
+  AppointmentReportInput,
+  GoogleCalendarStatus,
+} from './appointmentServiceTypes';
+
+export type {
+  AppointmentActionItem,
+  AppointmentChatLiveStatus,
+  AppointmentChatMessage,
+  AppointmentRating,
+  AppointmentRatingInput,
+  AppointmentRatings,
+  AppointmentReport,
+  AppointmentReportInput,
+  GoogleCalendarStatus,
+};
 
 const post = async <T>(url: string, body: unknown): Promise<T> =>
   (await apiClient.post<T>(url, body, { headers: await getCsrfHeaders() })).data;
@@ -32,6 +55,10 @@ export const appointmentService = {
     } catch {
       // Typing indicator is best-effort; never interrupt messaging on transient failures.
     }
+  },
+  getChatStatus: async (id: string, role: 'student' | 'advisor'): Promise<AppointmentChatLiveStatus> => {
+    const { data } = await apiClient.get<AppointmentChatLiveStatus>(`/${role}/appointments/${id}/messages/status`);
+    return data ?? { typingUser: null, aiTyping: false, streamingAiMessage: null };
   },
   getReport: async (id: string, role: 'student' | 'advisor') =>
     (await apiClient.get<AppointmentReport>(`/${role}/appointments/${id}/report`)).data,
@@ -149,48 +176,10 @@ export const appointmentService = {
       )
     ).data;
   },
+
+  deleteHistoryAppointments: async (ids: string[]): Promise<{ deletedCount: number }> =>
+    post<{ deletedCount: number }>('/student/appointments/history/delete', { ids }),
+
+  bulkDeleteAdvisorAppointments: async (ids: string[]): Promise<{ deletedCount: number }> =>
+    post<{ deletedCount: number }>('/advisor/appointments/bulk-delete', { ids }),
 };
-
-export interface AppointmentChatMessage {
-  id: string;
-  appointmentId: string;
-  senderUserId: string | null;
-  senderRole: 'STUDENT' | 'ADVISOR' | 'AI';
-  senderName: string | null;
-  senderAvatarUrl?: string | null;
-  invokedByUserId: string | null;
-  content: string;
-  createdAt: string;
-}
-
-export interface AppointmentActionItem { content: string; dueDate: string; id?: string; }
-export interface AppointmentReportInput {
-  summary: string;
-  outcome: string;
-  internalNote: string;
-  actionItems: AppointmentActionItem[];
-}
-export interface AppointmentReport extends Omit<AppointmentReportInput, 'outcome' | 'internalNote'> {
-  id?: string;
-  sessionId: string;
-  outcome?: string | null;
-  internalNote?: string | null;
-}
-export interface AppointmentRatingInput {
-  overall: number;
-  criterion1: number;
-  criterion2: number;
-  criterion3: number;
-  comment: string;
-}
-export interface AppointmentRating extends AppointmentRatingInput {
-  id: string;
-  raterUserId: string;
-  raterRole: 'STUDENT' | 'ADVISOR';
-  createdAt: string;
-}
-export interface AppointmentRatings {
-  myRating: AppointmentRating | null;
-  counterpartRating: AppointmentRating | null;
-}
-export interface GoogleCalendarStatus { configured: boolean; connected: boolean; googleEmail: string; }

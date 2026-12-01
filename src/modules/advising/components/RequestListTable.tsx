@@ -17,6 +17,7 @@ import { useAdvisorAdvisingRequests } from '../hooks/queries/useAdvisorQueries';
 import { useRequestDeepLink } from '../hooks/useRequestDeepLink';
 import { advisorService } from '../services/advisorService';
 import type { AdvisingRequest, AdvisingRequestScope } from '../types/advising';
+import { sortAdvisingRequests } from '../utils/requestSorting';
 
 const PAGE_SIZE = 10;
 const CLOSED = new Set(['RESOLVED', 'REJECTED', 'CANCELLED']);
@@ -75,9 +76,10 @@ export function RequestListTable({
   // The backend filters too; filtering again keeps the view right if it ignores a parameter.
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase();
-    return (data ?? []).filter(
+    const matched = (data ?? []).filter(
       (r) => matchesTab(r, tab) && (scope !== 'MINE' || r.participatedByMe) && matchesKeyword(r, keyword),
     );
+    return sortAdvisingRequests(matched, tab);
   }, [data, tab, search, scope]);
 
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);

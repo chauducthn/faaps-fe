@@ -161,9 +161,22 @@ export function AppointmentModalFooter({
       )}
 
       {isAwaitingReport && mode === 'idle' && (
-        <button type="button" onClick={() => onEnterMode('noShow')} className={modalButtonClass('secondary')}>
-          Mark no-show
-        </button>
+        <>
+          <button type="button" onClick={() => onEnterMode('noShow')} className={modalButtonClass('secondary')}>
+            Mark no-show
+          </button>
+          <button
+            type="button"
+            onClick={() => onEnterMode('complete')}
+            disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
+            title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
+            aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
+            className={modalButtonClass('primary')}
+          >
+            <CheckCircle2 className="size-4" aria-hidden />
+            Complete
+          </button>
+        </>
       )}
 
       {isCompleted && mode === 'idle' && (

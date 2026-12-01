@@ -1,7 +1,7 @@
 // Integrated Student 360 Profile pane rendered inside AppointmentActionModal.
 // Sub-tabs (Overview / Transcript / History) live in the modal's single top tab bar.
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { advisorService } from '../../../advising/services/advisorService';
@@ -15,9 +15,11 @@ export type StudentProfileSubTab = 'overview' | 'transcript' | 'history';
 export function AppointmentStudentProfilePane({
   studentId,
   subTab,
+  appointmentContent,
 }: {
   studentId: string | null | undefined;
   subTab: StudentProfileSubTab;
+  appointmentContent?: ReactNode;
 }) {
   const sid = studentId ?? '';
 
@@ -54,6 +56,37 @@ export function AppointmentStudentProfilePane({
     [appointmentsQuery.data, sid],
   );
 
+  if (subTab === 'overview') {
+    const overviewBody = !sid ? (
+      <div className="rounded-lg border border-line bg-white px-4 py-8 text-center">
+        <p className="text-sm text-ink-muted">No student profile is linked to this appointment.</p>
+      </div>
+    ) : detailQuery.isLoading ? (
+      <div className="space-y-3">
+        <div className="h-16 animate-pulse rounded-lg border border-line bg-white" />
+        <div className="h-52 animate-pulse rounded-lg border border-line bg-white" />
+      </div>
+    ) : detailQuery.isError || !detailQuery.data ? (
+      <InlineAlert tone="error" role="alert">
+        Could not load student profile.{' '}
+        <button type="button" onClick={() => void detailQuery.refetch()} className="font-semibold underline">
+          Retry
+        </button>
+      </InlineAlert>
+    ) : (
+      <CompactStudentOverview detail={detailQuery.data} studentId={sid} requestCount={history.length} />
+    );
+
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden bg-surface-page p-4">
+        {appointmentContent ? (
+          <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain">{appointmentContent}</div>
+        ) : null}
+        {overviewBody}
+      </div>
+    );
+  }
+
   if (!sid) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center bg-surface-page p-6">
@@ -83,14 +116,6 @@ export function AppointmentStudentProfilePane({
   }
 
   const detail = detailQuery.data;
-
-  if (subTab === 'overview') {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-page">
-        <CompactStudentOverview detail={detail} studentId={sid} requestCount={history.length} />
-      </div>
-    );
-  }
 
   if (subTab === 'transcript') {
     return (
