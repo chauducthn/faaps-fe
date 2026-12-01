@@ -1,31 +1,19 @@
 // Unified chronological history table combining a student's appointments and advising requests.
 
 import { useMemo, useState } from 'react';
-import { CalendarBlank as CalendarDays, Tray as Inbox } from '@phosphor-icons/react';
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  TableShell,
-} from '@/shared/components/common/table/TablePrimitives';
+import { TableBody, TableHead, TableShell } from '@/shared/components/common/table/TablePrimitives';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { FilterDropdown, type FilterOption } from '@/modules/learning/components/curriculum/FilterDropdown';
 import { Pagination } from '@/modules/management/components/Pagination';
 import { AdvisorSearchField } from '../../../advising/components/workspace/AdvisorFilters';
-import { RequestStatusBadge } from '../../../advising/components/RequestStatusBadge';
-import { BookingStatusBadge } from '../AppointmentBits';
-import { formatIsoDay, formatIsoTime } from '../../../../shared/lib/appointmentDate';
 import type { AdvisingRequest } from '../../../advising/types/advising';
 import type { AdvisorAppointment } from '../../types/appointment';
+import { HistoryEntryDetail, type UnifiedHistoryEntry } from './HistoryEntryDetail';
+import { HistoryTableRow } from './HistoryTableRow';
 
 const PAGE_SIZE = 7;
 
 type KindFilter = 'ALL' | 'appointment' | 'request';
-
-type UnifiedEntry =
-  | { kind: 'appointment'; id: string; sortKey: string; data: AdvisorAppointment }
-  | { kind: 'request'; id: string; sortKey: string; data: AdvisingRequest };
 
 interface Props {
   appointments: AdvisorAppointment[];
@@ -39,9 +27,10 @@ export function StudentUnifiedHistory({ appointments, requests, isLoading, isErr
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<KindFilter>('ALL');
   const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<UnifiedHistoryEntry | null>(null);
 
-  const allEntries = useMemo<UnifiedEntry[]>(() => {
-    const list: UnifiedEntry[] = [
+  const allEntries = useMemo<UnifiedHistoryEntry[]>(() => {
+    const list: UnifiedHistoryEntry[] = [
       ...appointments.map((data) => ({
         kind: 'appointment' as const,
         id: `appt-${data.id}`,
@@ -101,6 +90,10 @@ export function StudentUnifiedHistory({ appointments, requests, isLoading, isErr
     );
   }
 
+  if (selected) {
+    return <HistoryEntryDetail entry={selected} onBack={() => setSelected(null)} />;
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-soft bg-surface-page/50 px-4 py-2">
@@ -131,7 +124,7 @@ export function StudentUnifiedHistory({ appointments, requests, isLoading, isErr
             <TableHead>Type</TableHead>
             <TableHead>Date / Time</TableHead>
             <TableHead>Details</TableHead>
-            <TableHead>Channel</TableHead>
+            <TableHead align="center">Channel</TableHead>
             <TableHead align="center">Status</TableHead>
           </tr>
         </thead>
@@ -151,66 +144,7 @@ export function StudentUnifiedHistory({ appointments, requests, isLoading, isErr
               </td>
             </tr>
           ) : (
-            paged.map((entry) =>
-              entry.kind === 'appointment' ? (
-                <TableRow key={entry.id}>
-                  <TableCell className="whitespace-nowrap py-2">
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
-                      <CalendarDays className="size-3" aria-hidden />
-                      Appointment
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap py-2">
-                    <span className="block text-xs font-medium text-ink-primary">{formatIsoDay(entry.data.startTime)}</span>
-                    <span className="block text-[11px] tabular-nums text-ink-subtle">
-                      {formatIsoTime(entry.data.startTime)} – {formatIsoTime(entry.data.endTime)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="max-w-[320px] py-2">
-                    <p className="truncate text-xs font-medium text-ink-primary">{entry.data.reason || '—'}</p>
-                    {(entry.data.decisionNote || entry.data.consultationSummary) && (
-                      <p className="truncate text-[11px] text-ink-muted">
-                        {entry.data.decisionNote || entry.data.consultationSummary}
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap py-2">
-                    <span className="rounded-sm bg-surface-page px-2 py-0.5 text-[11px] font-medium text-ink-secondary ring-1 ring-inset ring-line">
-                      {entry.data.consultationMode ?? '—'}
-                    </span>
-                  </TableCell>
-                  <TableCell align="center" className="whitespace-nowrap py-2">
-                    <BookingStatusBadge status={entry.data.status} />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <TableRow key={entry.id}>
-                  <TableCell className="whitespace-nowrap py-2">
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-surface-page px-2 py-0.5 text-[11px] font-semibold text-ink-secondary ring-1 ring-inset ring-line">
-                      <Inbox className="size-3" aria-hidden />
-                      Request
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap py-2 text-xs font-medium text-ink-primary">
-                    {formatIsoDay(entry.data.createdAt)}
-                  </TableCell>
-                  <TableCell className="max-w-[320px] py-2">
-                    <p className="truncate text-xs font-medium text-ink-primary">{entry.data.title}</p>
-                    {entry.data.description && (
-                      <p className="truncate text-[11px] text-ink-muted">{entry.data.description}</p>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap py-2">
-                    <span className="rounded-sm bg-surface-page px-2 py-0.5 text-[11px] font-medium text-ink-secondary ring-1 ring-inset ring-line">
-                      {entry.data.requestType || '—'}
-                    </span>
-                  </TableCell>
-                  <TableCell align="center" className="whitespace-nowrap py-2">
-                    <RequestStatusBadge status={entry.data.status} />
-                  </TableCell>
-                </TableRow>
-              ),
-            )
+            paged.map((entry) => <HistoryTableRow key={entry.id} entry={entry} onSelect={setSelected} />)
           )}
         </TableBody>
       </TableShell>

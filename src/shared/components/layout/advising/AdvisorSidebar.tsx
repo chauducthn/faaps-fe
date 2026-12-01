@@ -7,7 +7,6 @@
 import { useMemo } from 'react';
 import {
   // BookOpen, // dùng lại khi bật lại mục "Academic Search"
-  Bell,
   ChartLineUp as ChartNoAxesCombined,
   ClipboardText as ClipboardCheck,
   Tray as Inbox,
@@ -61,12 +60,6 @@ const NAV_SECTIONS: PortalNavSection[] = [
   {
     title: 'INSIGHTS',
     items: [
-      {
-        label: 'Notifications',
-        to: '/advisor/notifications',
-        icon: Bell,
-        description: 'Stay updated on student alerts, requests, and schedule changes.',
-      },
       {
         label: 'Reports & Analytics',
         to: '/advisor/reports',

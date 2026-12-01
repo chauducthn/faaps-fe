@@ -1,9 +1,17 @@
 // Right-column shifts agenda panel for the Advisor Appointments tab.
-// Keeps the search box and single grouped filter menu pinned in the header while shifts scroll internally.
+// Supports bulk deletion of COMPLETED or REJECTED appointments while keeping header controls pinned.
 
+import { ArrowsDownUp, CheckSquare } from '@phosphor-icons/react';
+import { cn } from '@/shared/lib/utils';
 import type { AdvisorAppointment } from '../../../appointment/types/appointment';
 import { WeeklyCalendarDaySection, type DayPeriod } from '../../../appointment/components/WeeklyCalendarDay';
+import type { AppointmentSortMode } from '../../utils/requestSorting';
 import { AdvisorSearchField } from '../workspace/AdvisorFilters';
+import {
+  AdvisorBulkDeleteBar,
+  AdvisorBulkDeleteModal,
+  useAdvisorBulkSelection,
+} from './AdvisorBulkDeleteBar';
 import { AppointmentFilterMenu } from './AppointmentFilterMenu';
 
 export interface DayShiftGroup {
@@ -19,40 +27,35 @@ interface AdvisorShiftsPanelProps {
   period: DayPeriod;
   mode: string;
   status: string;
+  sortMode: AppointmentSortMode;
   expandedDays: Record<string, boolean>;
   isLoading: boolean;
+  isDeleting: boolean;
   onSearchChange: (search: string) => void;
   onPeriodChange: (period: DayPeriod) => void;
   onModeChange: (mode: string) => void;
   onStatusChange: (status: string) => void;
+  onSortModeChange: (next: AppointmentSortMode) => void;
   onFocusDay: (key: string | null) => void;
+  onJumpToday: () => void;
   onToggleExpand: (key: string) => void;
   onSelect: (appointment: AdvisorAppointment) => void;
+  onBulkDelete: (ids: string[], onDone: () => void) => void;
 }
 
-export function AdvisorShiftsPanel({
-  visibleDays,
-  activeFocusKey,
-  search,
-  period,
-  mode,
-  status,
-  expandedDays,
-  isLoading,
-  onSearchChange,
-  onPeriodChange,
-  onModeChange,
-  onStatusChange,
-  onFocusDay,
-  onToggleExpand,
-  onSelect,
-}: AdvisorShiftsPanelProps) {
+export function AdvisorShiftsPanel(props: AdvisorShiftsPanelProps) {
+  const {
+    visibleDays, activeFocusKey, search, period, mode, status, sortMode, expandedDays, isLoading, isDeleting,
+    onSearchChange, onPeriodChange, onModeChange, onStatusChange, onSortModeChange,
+    onFocusDay, onJumpToday, onToggleExpand, onSelect, onBulkDelete,
+  } = props;
+  const bulk = useAdvisorBulkSelection(visibleDays);
   const totalShown = visibleDays.reduce((sum, entry) => sum + entry.items.length, 0);
 
   return (
     <section
       className={
-        'flex min-h-[20rem] flex-col overflow-hidden rounded-lg border border-line ' +
+        'flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-lg border border-line ' +
         'bg-white shadow-2xs xl:min-h-0'
       }
     >
@@ -82,18 +85,66 @@ export function AdvisorShiftsPanel({
 
         <button
           type="button"
-          disabled={!activeFocusKey}
-          onClick={() => onFocusDay(null)}
+          onClick={() => onSortModeChange(sortMode === 'smart' ? 'time' : 'smart')}
+          aria-pressed={sortMode === 'smart'}
+          title={sortMode === 'smart' ? 'Smart priority sort (click for time order)' : 'Time order (click for smart priority)'}
+          className={cn(
+            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+            sortMode === 'smart'
+              ? 'border-brand/40 bg-brand-soft text-brand-ink hover:bg-brand-soft-strong'
+              : 'border-line bg-white text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+          )}
+        >
+          <ArrowsDownUp className="size-3.5" aria-hidden />
+          {sortMode === 'smart' ? 'Smart' : 'Time'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => (activeFocusKey ? onFocusDay(null) : onJumpToday())}
+          className={cn(
+            'inline-flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-md border border-line bg-white px-3',
+            'text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+          )}
+        >
+          {activeFocusKey ? 'Show all' : 'Today'}
+        </button>
+
+        <button
+          type="button"
+          disabled={!bulk.selectionMode && bulk.eligibleIds.length === 0}
+          title={
+            !bulk.selectionMode && bulk.eligibleIds.length === 0
+              ? 'No closed requests to delete'
+              : undefined
+          }
+          onClick={() => (bulk.selectionMode ? bulk.exitSelection() : bulk.setSelectionMode(true))}
           className={
-            'inline-flex h-9 shrink-0 items-center rounded-md border border-line bg-white px-3 text-xs ' +
-            'font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ' +
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ' +
-            'disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white disabled:hover:text-ink-secondary'
+            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ' +
+            'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ' +
+            'disabled:cursor-not-allowed disabled:opacity-45 ' +
+            (bulk.selectionMode
+              ? 'border-brand/40 bg-brand-soft text-brand-ink hover:bg-brand-soft-strong'
+              : 'border-line bg-white text-ink-secondary hover:bg-surface-hover hover:text-ink-primary')
           }
         >
-          Show all
+          <CheckSquare className="size-3.5" aria-hidden />
+          {bulk.selectionMode ? 'Done' : 'Select'}
         </button>
       </header>
+
+      {bulk.selectionMode ? (
+        <AdvisorBulkDeleteBar
+          selectedCount={bulk.activeSelectedIds.length}
+          eligibleCount={bulk.eligibleIds.length}
+          isDeleting={isDeleting}
+          onSelectAll={bulk.selectAll}
+          onClearSelection={bulk.clearSelection}
+          onRequestDelete={() => bulk.setConfirmOpen(true)}
+        />
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {isLoading ? (
@@ -118,6 +169,9 @@ export function AdvisorShiftsPanel({
                 focused={activeFocusKey === key}
                 expanded={Boolean(expandedDays[key])}
                 singleColumn
+                selectionMode={bulk.selectionMode}
+                selectedIds={bulk.selectedIds}
+                onToggleSelect={bulk.toggleSelect}
                 onToggleExpand={() => onToggleExpand(key)}
                 onFocusDay={() => onFocusDay(key)}
                 onSelect={onSelect}
@@ -126,6 +180,14 @@ export function AdvisorShiftsPanel({
           </div>
         )}
       </div>
+
+      <AdvisorBulkDeleteModal
+        open={bulk.confirmOpen}
+        count={bulk.activeSelectedIds.length}
+        isDeleting={isDeleting}
+        onClose={() => bulk.setConfirmOpen(false)}
+        onConfirm={() => onBulkDelete(bulk.activeSelectedIds, bulk.exitSelection)}
+      />
     </section>
   );
 }

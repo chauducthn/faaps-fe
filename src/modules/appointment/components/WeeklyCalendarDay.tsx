@@ -2,8 +2,9 @@
 // Designed to stay scannable even when an advisor has 50+ shifts in a single day.
 
 import { CaretDown, CaretUp } from '@phosphor-icons/react';
-import { formatIsoTime, isToday } from '../../../shared/lib/appointmentDate';
-import { BookingStatusBadge } from './AppointmentBits';
+import { isToday } from '../../../shared/lib/appointmentDate';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
+import { AppointmentRequestCard } from './AppointmentRequestCard';
 import type { AdvisorAppointment } from '../types/appointment';
 import { cn } from '@/shared/lib/utils';
 
@@ -15,61 +16,11 @@ const PERIODS: { key: Exclude<DayPeriod, 'ALL'>; label: string; match: (hour: nu
   { key: 'EVENING', label: 'Evening · 17:00+', match: (h) => h >= 17 },
 ];
 
-const STATUS_BORDER: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'border-l-amber-400', ACCEPTED: 'border-l-emerald-500', EXPIRED: 'border-l-ink-subtle/50',
-  AWAITING_REPORT: 'border-l-amber-400', REJECTED: 'border-l-red-500', CANCELLED: 'border-l-ink-subtle/50',
-  COMPLETED: 'border-l-ink-subtle/50', NO_SHOW: 'border-l-red-500',
-};
-
-const STATUS_BG: Record<AdvisorAppointment['status'], string> = {
-  PENDING: 'bg-amber-50/50 hover:bg-amber-50', ACCEPTED: 'bg-emerald-50/40 hover:bg-emerald-50/80',
-  EXPIRED: 'bg-surface-page/70 hover:bg-surface-hover', AWAITING_REPORT: 'bg-amber-50/50 hover:bg-amber-50',
-  REJECTED: 'bg-red-50/50 hover:bg-red-50', CANCELLED: 'bg-surface-page/70 hover:bg-surface-hover',
-  COMPLETED: 'bg-surface-page/70 hover:bg-surface-hover', NO_SHOW: 'bg-red-50/50 hover:bg-red-50',
-};
-
 export function getPeriod(iso: string): Exclude<DayPeriod, 'ALL'> {
   const hour = new Date(iso).getHours();
   if (hour < 12) return 'MORNING';
   if (hour < 17) return 'AFTERNOON';
   return 'EVENING';
-}
-
-function ShiftRow({ appointment, onSelect }: { appointment: AdvisorAppointment; onSelect: (a: AdvisorAppointment) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(appointment)}
-      className={cn(
-        'flex w-full items-center gap-2.5 rounded-md border border-line border-l-[3px] px-2.5 py-2 text-left transition-colors',
-        STATUS_BG[appointment.status],
-        STATUS_BORDER[appointment.status],
-      )}
-    >
-      <div className="w-[82px] shrink-0 text-[12px] font-semibold tabular-nums text-ink-primary">
-        {formatIsoTime(appointment.startTime)}
-        {appointment.endTime ? (
-          <span className="font-normal text-ink-subtle"> – {formatIsoTime(appointment.endTime)}</span>
-        ) : null}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[12px] font-semibold text-ink-primary">{appointment.studentName ?? '—'}</p>
-        {appointment.reason ? (
-          <p className="truncate text-[11px] text-ink-muted">{appointment.reason}</p>
-        ) : null}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        {appointment.consultationMode ? (
-          <span className="hidden rounded-sm border border-line bg-white px-1.5 py-0.5 text-[10px] font-medium text-ink-muted sm:inline">
-            {appointment.consultationMode}
-          </span>
-        ) : null}
-        <BookingStatusBadge status={appointment.status} />
-      </div>
-    </button>
-  );
 }
 
 interface DaySectionProps {
@@ -78,6 +29,9 @@ interface DaySectionProps {
   focused: boolean;
   expanded: boolean;
   singleColumn?: boolean;
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
   onToggleExpand: () => void;
   onFocusDay: () => void;
   onSelect: (appointment: AdvisorAppointment) => void;
@@ -86,9 +40,11 @@ interface DaySectionProps {
 const PREVIEW_LIMIT = 8;
 
 export function WeeklyCalendarDaySection({
-  day, items, focused, expanded, singleColumn = false, onToggleExpand, onFocusDay, onSelect,
+  day, items, focused, expanded, singleColumn = false,
+  selectionMode = false, selectedIds, onToggleSelect,
+  onToggleExpand, onFocusDay, onSelect,
 }: DaySectionProps) {
-  const gridClass = singleColumn ? 'grid grid-cols-1 gap-1.5' : 'grid grid-cols-1 gap-1.5 2xl:grid-cols-2';
+  const gridClass = singleColumn ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 gap-2 2xl:grid-cols-2';
   const today = isToday(day);
   const pendingCount = items.filter((i) => i.status === 'PENDING' || i.status === 'AWAITING_REPORT').length;
   const showAll = focused || expanded || items.length <= PREVIEW_LIMIT;
@@ -100,31 +56,26 @@ export function WeeklyCalendarDaySection({
     <section className="overflow-hidden rounded-lg border border-line bg-white">
       <header
         className={cn(
-          'flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-3.5 py-2',
-          today ? 'bg-brand-soft/40' : 'bg-surface-page/60',
+          'flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-3.5 py-2.5',
+          today ? 'bg-brand-soft/50' : 'bg-surface-page/60',
         )}
       >
         <div className="flex items-center gap-2">
-          <span className={cn('text-[13px] font-semibold', today ? 'text-brand-ink' : 'text-ink-primary')}>
+          <span className={cn('text-[13px] font-semibold tracking-tight', today ? 'text-brand-ink' : 'text-ink-primary')}>
             {day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           </span>
           {today ? (
-            <span className="rounded-sm bg-brand px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+            <span className="rounded-sm bg-brand px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
               Today
             </span>
           ) : null}
-          <span className="rounded-sm border border-line bg-white px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-secondary">
+          <span className="rounded-sm border border-line bg-white px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-ink-secondary">
             {items.length} {items.length === 1 ? 'shift' : 'shifts'}
           </span>
           {pendingCount > 0 ? (
-            <span
-              className={
-                'rounded-sm bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium ' +
-                'tabular-nums text-amber-800 ring-1 ring-inset ring-amber-200'
-              }
-            >
+            <StatusPill tone="warning" className="tabular-nums">
               {pendingCount} pending
-            </span>
+            </StatusPill>
           ) : null}
         </div>
 
@@ -139,7 +90,7 @@ export function WeeklyCalendarDaySection({
         ) : null}
       </header>
 
-      <div className="p-2.5">
+      <div className="bg-surface-sunken p-2.5">
         {groupByPeriod ? (
           <div className="space-y-3">
             {PERIODS.map((period) => {
@@ -152,7 +103,14 @@ export function WeeklyCalendarDaySection({
                   </p>
                   <div className={gridClass}>
                     {bucket.map((appointment) => (
-                      <ShiftRow key={appointment.id} appointment={appointment} onSelect={onSelect} />
+                      <AppointmentRequestCard
+                        key={appointment.id}
+                        appointment={appointment}
+                        selectionMode={selectionMode}
+                        selected={selectedIds?.has(appointment.id) ?? false}
+                        onToggleSelect={onToggleSelect}
+                        onSelect={onSelect}
+                      />
                     ))}
                   </div>
                 </div>
@@ -162,7 +120,14 @@ export function WeeklyCalendarDaySection({
         ) : (
           <div className={gridClass}>
             {visible.map((appointment) => (
-              <ShiftRow key={appointment.id} appointment={appointment} onSelect={onSelect} />
+              <AppointmentRequestCard
+                key={appointment.id}
+                appointment={appointment}
+                selectionMode={selectionMode}
+                selected={selectedIds?.has(appointment.id) ?? false}
+                onToggleSelect={onToggleSelect}
+                onSelect={onSelect}
+              />
             ))}
           </div>
         )}

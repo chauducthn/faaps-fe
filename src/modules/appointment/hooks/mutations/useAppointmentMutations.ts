@@ -150,3 +150,41 @@ export const useRescheduleAppointmentMutation = () => {
     },
   });
 };
+
+/** Bulk-hides past/closed appointments from the student's History tab. */
+export const useDeleteHistoryAppointmentsMutation = () => {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => appointmentService.deleteHistoryAppointments(ids),
+    onSuccess: (res) => {
+      const count = res.deletedCount;
+      toast.success(
+        count === 1 ? 'Removed 1 appointment from history' : `Removed ${count} appointments from history`,
+      );
+      invalidateAppointments(qc);
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Could not remove selected history appointments.'));
+    },
+  });
+};
+
+/** Bulk-deletes completed or rejected appointments from the advisor's Advising Requests list. */
+export const useBulkDeleteAdvisorAppointmentsMutation = () => {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => appointmentService.bulkDeleteAdvisorAppointments(ids),
+    onSuccess: (res) => {
+      const count = res.deletedCount;
+      toast.success(
+        count === 1 ? 'Deleted 1 advising request' : `Deleted ${count} advising requests`,
+      );
+      invalidateAppointments(qc);
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'Could not delete selected advising requests.'));
+    },
+  });
+};

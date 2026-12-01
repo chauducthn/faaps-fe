@@ -4,7 +4,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   WarningCircle as AlertCircle,
-  CalendarBlank as CalendarDays,
   CheckCircle as CheckCircle2,
   EnvelopeSimple as Mail,
   GraduationCap,
@@ -56,23 +55,23 @@ export function CompactStudentOverview({
   const ojtText = check ? (OJT_LABEL[check.ojtStatus] ?? check.ojtStatus) : '—';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4">
-      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
           { label: 'GPA', value: progress?.currentGpa?.toFixed(2) ?? '—', bar: false },
           { label: 'Credits earned', value: `${earned}/${required}`, bar: true },
           { label: 'Courses done', value: `${progress?.completedCourses ?? 0}/${progress?.curriculumCourses ?? 0}`, bar: false },
           { label: 'Advising requests', value: String(requestCount), bar: false },
         ].map((kpi) => (
-          <div key={kpi.label} className="rounded-lg border border-line bg-white px-4 py-2.5">
+          <div key={kpi.label} className="rounded-lg border border-line bg-white px-3.5 py-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{kpi.label}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-ink-primary">{kpi.value}</p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-ink-primary">{kpi.value}</p>
             {kpi.bar ? <ProgressBar value={earned} max={required} /> : null}
           </div>
         ))}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain">
           <section className="rounded-lg border border-line bg-white p-3.5">
             <div className="flex items-center justify-between gap-2">
@@ -84,7 +83,6 @@ export function CompactStudentOverview({
                 { icon: UserRound, label: 'Student ID', value: profile?.studentCode ?? '—', mono: true },
                 { icon: Mail, label: 'Email', value: profile?.email ?? '—' },
                 { icon: Phone, label: 'Phone', value: profile?.phone ?? '—' },
-                { icon: CalendarDays, label: 'Date of birth', value: profile?.dateOfBirth ?? '—' },
                 {
                   icon: GraduationCap,
                   label: 'Major',

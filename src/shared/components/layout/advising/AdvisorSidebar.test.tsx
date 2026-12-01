@@ -53,7 +53,6 @@ describe('AdvisorSidebar', () => {
       'Advising Requests',
       'Students to Advise',
       'Study Plan Reviews',
-      'Notifications',
       'Reports & Analytics',
     ]);
   });

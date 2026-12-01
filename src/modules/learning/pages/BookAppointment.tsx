@@ -195,7 +195,7 @@ export default function BookAppointment() {
           <div className="flex h-full min-h-0 flex-col lg:col-start-1 lg:row-start-1">
             {effectiveTab === 'session' && activeAppointmentId ? (
               <AppointmentDetailsSidebar
-                className="max-h-80 lg:max-h-none lg:flex-1"
+                className="max-h-80 lg:max-h-full"
                 appointmentId={activeAppointmentId}
                 appointment={sessionAppointment}
               />
@@ -425,6 +425,12 @@ export default function BookAppointment() {
               onViewDetails={(item) => {
                 setSelectedAppointmentId(item.id);
                 setCenterTab('session');
+              }}
+              onDeletedAppointments={(ids) => {
+                if (selectedAppointmentId && ids.includes(selectedAppointmentId)) {
+                  setSelectedAppointmentId(null);
+                  setCenterTab('book');
+                }
               }}
             />
           </div>

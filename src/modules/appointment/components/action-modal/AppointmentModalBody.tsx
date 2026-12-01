@@ -21,6 +21,7 @@ interface AppointmentModalBodyProps {
   onMeetingLinkChange: (value: string) => void;
   location: string;
   onLocationChange: (value: string) => void;
+  bare?: boolean;
 }
 
 export function AppointmentModalBody({
@@ -37,46 +38,54 @@ export function AppointmentModalBody({
   onMeetingLinkChange,
   location,
   onLocationChange,
+  bare = false,
 }: AppointmentModalBodyProps) {
-  return (
-    <ModalBody className="bg-surface-page">
-      <div className="space-y-4">
-        <AppointmentContextLinks appointment={appointment} />
+  const content = (
+    <div className={bare ? 'space-y-2.5' : 'space-y-3.5'}>
+      <AppointmentContextLinks appointment={appointment} />
 
-        <div className="rounded-lg border border-line bg-white p-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">Booking reason</h3>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-primary">
-            {appointment.reason || 'No reason provided.'}
-          </p>
-          {appointment.decisionNote && (
-            <div className="mt-3 border-t border-line-soft pt-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                <MessageSquareWarning className="size-3.5 text-brand" aria-hidden />
-                Decision note
-              </p>
-              <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-brand-soft/60 px-3 py-2 text-sm text-brand-ink">
-                {appointment.decisionNote}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <AppointmentModalForms
-          appointment={appointment}
-          mode={mode}
-          reason={reason}
-          onReasonChange={onReasonChange}
-          summary={summary}
-          onSummaryChange={onSummaryChange}
-          meetingLink={meetingLink}
-          onMeetingLinkChange={onMeetingLinkChange}
-          location={location}
-          onLocationChange={onLocationChange}
-          onTouch={onTouch}
-          reasonMissing={reasonMissing}
-          summaryMissing={summaryMissing}
-        />
+      <div className={bare ? 'rounded-lg border border-line bg-white px-3.5 py-2.5' : 'rounded-lg border border-line bg-white p-4'}>
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">Booking reason</h3>
+        <p
+          className={
+            bare
+              ? 'mt-1 max-h-16 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-ink-primary'
+              : 'mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-primary'
+          }
+        >
+          {appointment.reason || 'No reason provided.'}
+        </p>
+        {appointment.decisionNote && (
+          <div className="mt-3 border-t border-line-soft pt-3">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+              <MessageSquareWarning className="size-3.5 text-brand" aria-hidden />
+              Decision note
+            </p>
+            <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-brand-soft/60 px-3 py-2 text-sm text-brand-ink">
+              {appointment.decisionNote}
+            </p>
+          </div>
+        )}
       </div>
-    </ModalBody>
+
+      <AppointmentModalForms
+        appointment={appointment}
+        mode={mode}
+        reason={reason}
+        onReasonChange={onReasonChange}
+        summary={summary}
+        onSummaryChange={onSummaryChange}
+        meetingLink={meetingLink}
+        onMeetingLinkChange={onMeetingLinkChange}
+        location={location}
+        onLocationChange={onLocationChange}
+        onTouch={onTouch}
+        reasonMissing={reasonMissing}
+        summaryMissing={summaryMissing}
+      />
+    </div>
   );
+
+  if (bare) return content;
+  return <ModalBody className="bg-surface-page">{content}</ModalBody>;
 }

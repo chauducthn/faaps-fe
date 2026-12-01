@@ -36,8 +36,9 @@ interface AppointmentSocketEvent {
   senderAvatarUrl?: string | null;
 }
 
-const TYPING_TIMEOUT_MS = 4_000;
+const TYPING_TIMEOUT_MS = 5_000;
 const AI_TYPING_TIMEOUT_MS = 60_000;
+const RECONNECT_DELAYS_MS = [3_000, 6_000, 10_000, 15_000] as const;
 
 export function useAppointmentChannel(id: string | null): AppointmentChannelState {
   const queryClient = useQueryClient();
@@ -79,7 +80,10 @@ export function useAppointmentChannel(id: string | null): AppointmentChannelStat
       heartbeatOutgoing: 10000,
     });
 
+    let consecutiveFailures = 0;
+
     client.onConnect = () => {
+      consecutiveFailures = 0;
       setConnected(true);
       queryClient.invalidateQueries({ queryKey: appointmentChatKey(id) });
       client.subscribe('/user/queue/appointments', (frame) => {
@@ -159,11 +163,30 @@ export function useAppointmentChannel(id: string | null): AppointmentChannelStat
     };
 
     client.onDisconnect = () => setConnected(false);
-    client.onWebSocketClose = () => setConnected(false);
-    client.onStompError = () => setConnected(false);
+    client.onWebSocketClose = () => {
+      setConnected(false);
+      consecutiveFailures += 1;
+      const delay = RECONNECT_DELAYS_MS[Math.min(consecutiveFailures - 1, RECONNECT_DELAYS_MS.length - 1)];
+      client.reconnectDelay = delay;
+    };
+    client.onStompError = () => {
+      setConnected(false);
+    };
 
+    const ensureConnected = () => {
+      if (!client.connected && !client.active) {
+        consecutiveFailures = 0;
+        client.reconnectDelay = RECONNECT_DELAYS_MS[0];
+        client.activate();
+      }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') ensureConnected(); };
+    window.addEventListener('online', ensureConnected);
+    document.addEventListener('visibilitychange', onVisibility);
     client.activate();
     return () => {
+      window.removeEventListener('online', ensureConnected);
+      document.removeEventListener('visibilitychange', onVisibility);
       clearTypingTimer();
       clearAiTimer();
       void client.deactivate();

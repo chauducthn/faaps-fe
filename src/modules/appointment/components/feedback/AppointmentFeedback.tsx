@@ -166,7 +166,7 @@ export function AppointmentRatingForm({
         ))}
       </div>
       <textarea aria-label="Rating comment" value={values.comment} maxLength={1000} onChange={(event) => setValues((current) => ({ ...current, comment: event.target.value }))}
-        rows={3} placeholder="Optional comment" className={`${inputClass} h-auto py-2`} />
+        rows={3} placeholder="Optional comment" className={`${inputClass} h-24 resize-none py-2`} />
       <button type="button" disabled={mutation.isPending || [values.overall, values.criterion1, values.criterion2, values.criterion3].some((value) => value < 1)}
         onClick={() => mutation.mutate()} className="h-9 rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
         {mutation.isPending ? 'Submitting…' : 'Submit rating'}
@@ -179,7 +179,7 @@ export function AppointmentRatingForm({
 function Field({ label, value, onChange, required = false }: { label: string; value: string; onChange: (value: string) => void; required?: boolean }) {
   return <label className="flex flex-col gap-1 text-xs font-medium text-ink-secondary">{label}{required ? ' *' : ''}
     <textarea value={value} onChange={(event) => onChange(event.target.value)} rows={3} maxLength={5000}
-      className={`${inputClass} h-auto resize-y py-2`} /></label>;
+      className={`${inputClass} h-24 resize-none py-2`} /></label>;
 }
 
 const inputClass = 'h-9 w-full rounded-md border border-line bg-white px-3 text-sm text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15';

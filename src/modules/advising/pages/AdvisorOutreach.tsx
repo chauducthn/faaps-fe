@@ -31,7 +31,6 @@ import type { AtRiskStudent, RiskReason } from '../types/at-risk';
 import { OutreachDetailPanel, type OutreachAction } from '../components/outreach/OutreachDetailPanel';
 import { AcknowledgeModal, EmailOutreachModal, ScheduleOutreachModal } from '../components/outreach/OutreachActionModals';
 import { RISK_LEVEL, RISK_REASON, isRecentlyContacted, relativeDays } from '../components/outreach/outreachFormat';
-import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import { AdvisorTabBar } from '../components/workspace/AdvisorTabBar';
 import { AdvisorSearchField, AdvisorSelect } from '../components/workspace/AdvisorFilters';
 
@@ -114,35 +113,30 @@ export default function AdvisorOutreach() {
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
-      <AdvisorPageHeader
-        eyebrow="Advising · Early warning"
-        title="Students to Advise"
-        description="Advisees flagged from imported attendance and grades. Review why, then reach out online, offline or by email."
-        actions={
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Semester</span>
-            <AdvisorSelect
-              value={semesterId}
-              onChange={(value) => {
-                setSemesterId(value);
-                setSelectedId(null);
-              }}
-              ariaLabel="Semester"
-              className="sm:w-60"
-            >
-              {!semesterId && <option value="">Loading…</option>}
-              <option value="ALL">All semesters</option>
-              {(semesters.data ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code}
-                  {s.current ? ' (current)' : ''}
-                  {s.attendanceRows > 0 ? ` · ${s.attendanceRows} attendance rows` : ''}
-                </option>
-              ))}
-            </AdvisorSelect>
-          </label>
-        }
-      />
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <label className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Semester</span>
+          <AdvisorSelect
+            value={semesterId}
+            onChange={(value) => {
+              setSemesterId(value);
+              setSelectedId(null);
+            }}
+            ariaLabel="Semester"
+            className="sm:w-60"
+          >
+            {!semesterId && <option value="">Loading…</option>}
+            <option value="ALL">All semesters</option>
+            {(semesters.data ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code}
+                {s.current ? ' (current)' : ''}
+                {s.attendanceRows > 0 ? ` · ${s.attendanceRows} attendance rows` : ''}
+              </option>
+            ))}
+          </AdvisorSelect>
+        </label>
+      </div>
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <AdminStatTile

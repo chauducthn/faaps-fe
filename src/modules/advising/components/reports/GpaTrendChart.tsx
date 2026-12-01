@@ -16,6 +16,7 @@ import type { SemesterGpaPoint } from '../../types/reports';
 
 interface Props {
   semesters: SemesterGpaPoint[];
+  className?: string;
 }
 
 /** Nhan cot X: dung `code` khi co, khong thi cat `name` cho gon. */
@@ -26,14 +27,14 @@ function shortLabel(point: SemesterGpaPoint): string {
   return parts.length > 1 ? parts[parts.length - 1] : name;
 }
 
-export default function GpaTrendChart({ semesters }: Props) {
+export default function GpaTrendChart({ semesters, className = 'h-[300px] w-full' }: Props) {
   const data = semesters.map((s) => ({
     ...s,
     label: shortLabel(s),
   }));
 
   return (
-    <div className="h-[300px] w-full">
+    <div className={className}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line-soft)" />

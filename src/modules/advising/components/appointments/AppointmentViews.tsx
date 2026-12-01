@@ -1,6 +1,7 @@
 // Month calendar picker styled to match DateSelectorWeekStrip:
 // each day tile shows its date, status dot and shift count so 50+ shifts/day never breaks the grid.
 
+import type { ReactNode } from 'react';
 import { CaretLeft as ChevronLeft, CaretRight as ChevronRight } from '@phosphor-icons/react';
 import { formatColumnDay, isToday, toDateKey } from '../../../../shared/lib/appointmentDate';
 import type { AdvisorAppointment } from '../../../appointment/types/appointment';
@@ -28,6 +29,7 @@ interface MonthViewProps {
   isLoading: boolean;
   onMonthChange: (next: Date) => void;
   onSelectDate: (key: string | null) => void;
+  headerEnd?: ReactNode;
 }
 
 export function AppointmentsMonthView({
@@ -38,6 +40,7 @@ export function AppointmentsMonthView({
   isLoading,
   onMonthChange,
   onSelectDate,
+  headerEnd,
 }: MonthViewProps) {
   const year = month.getFullYear();
   const monthIdx = month.getMonth();
@@ -79,21 +82,15 @@ export function AppointmentsMonthView({
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <input type="date" aria-label="Jump to date" value={selectedDateKey ?? ''}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            type="date"
+            aria-label="Jump to date"
+            value={selectedDateKey ?? ''}
             onChange={(e) => handleDateJump(e.target.value)}
-            className={cn(PICKER_CLASS, 'font-medium tabular-nums text-ink-secondary')} />
-          <button
-            type="button"
-            onClick={() => {
-              const now = new Date();
-              onMonthChange(new Date(now.getFullYear(), now.getMonth(), 1));
-              onSelectDate(toDateKey(now));
-            }}
-            className="h-8 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover"
-          >
-            Today
-          </button>
+            className={cn(PICKER_CLASS, 'font-medium tabular-nums text-ink-secondary')}
+          />
+          {headerEnd}
         </div>
       </div>
 

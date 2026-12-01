@@ -61,7 +61,13 @@ export function AppointmentModalHero({ appointment, onClose, closeDisabled }: Ap
           ) : null}
         </span>
       }
-      actions={<BookingStatusBadge status={appointment.status} />}
+      actions={
+        <BookingStatusBadge
+          status={appointment.status}
+          startTime={appointment.startTime}
+          endTime={appointment.endTime}
+        />
+      }
       onClose={onClose}
       closeDisabled={closeDisabled}
     />

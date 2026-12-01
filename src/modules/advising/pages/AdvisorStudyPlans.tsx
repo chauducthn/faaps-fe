@@ -18,7 +18,6 @@ import {
 } from '../components/study-plans/StudyPlansHeader';
 import { StudyPlanList } from '../components/study-plans/StudyPlanListSection';
 import { StudyPlanReviewModal } from '../components/study-plans/StudyPlanReviewModal';
-import { AdvisorPageHeader } from '../components/workspace/AdvisorPageHeader';
 import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
 
 const PAGE_SIZE = 20;
@@ -121,12 +120,6 @@ export default function AdvisorStudyPlans() {
 
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
-      <AdvisorPageHeader
-        eyebrow="Advising · Study plans"
-        title="Study Plan Reviews"
-        description="Filter by status, then open a plan to approve, reject, or request changes."
-      />
-
       <StudyPlansHeader
         counts={countsQuery.data ?? null}
         countsLoading={countsQuery.isLoading}
