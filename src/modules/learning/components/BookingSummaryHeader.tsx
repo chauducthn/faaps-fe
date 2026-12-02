@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils';
 interface BookingSummaryHeaderProps {
   advisorName: string | null;
   advisorMeta?: string | null;
+  advisorSlot?: ReactNode;
   dateLabel: string;
   timeLabel: string;
 }
@@ -60,17 +61,25 @@ function SummaryCard({
   );
 }
 
-export function BookingSummaryHeader({ advisorName, advisorMeta, dateLabel, timeLabel }: BookingSummaryHeaderProps) {
+export function BookingSummaryHeader({
+  advisorName,
+  advisorMeta,
+  advisorSlot,
+  dateLabel,
+  timeLabel,
+}: BookingSummaryHeaderProps) {
   const timePicked = timeLabel !== 'Not selected';
 
   return (
     <div className="grid shrink-0 grid-cols-1 gap-2.5 sm:grid-cols-3">
-      <SummaryCard
-        icon={<UserRound aria-hidden />}
-        label="Advisor"
-        badge={advisorMeta}
-        value={advisorName ?? 'Assigned advisor'}
-      />
+      {advisorSlot ?? (
+        <SummaryCard
+          icon={<UserRound aria-hidden />}
+          label="Advisor"
+          badge={advisorMeta}
+          value={advisorName ?? 'Assigned advisor'}
+        />
+      )}
       <SummaryCard
         icon={<CalendarDays aria-hidden />}
         label="Date"

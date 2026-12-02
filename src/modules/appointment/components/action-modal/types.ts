@@ -13,9 +13,11 @@ export const FEATURE_PENDING_TOOLTIP = 'This feature is being updated';
 export interface AppointmentActionModalProps {
   appointment: AdvisorAppointment | null;
   onClose: () => void;
+  /** Tab to show when the modal opens; defaults to the student profile. */
+  initialTab?: 'profile' | 'report';
 }
 
-export type ActionMode = 'idle' | 'reject' | 'cancel' | 'complete' | 'noShow' | 'editSummary';
+export type ActionMode = 'idle' | 'reject' | 'cancel' | 'noShow';
 
 export function initialsOf(name: string | null | undefined) {
   return (name ?? '')

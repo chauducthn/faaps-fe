@@ -47,4 +47,5 @@ export interface ProactiveSessionResult {
   sessionType: string;
   status: string;
   scheduledAt: string | null;
+  meetingLink?: string | null;
 }

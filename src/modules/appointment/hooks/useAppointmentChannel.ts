@@ -34,14 +34,21 @@ interface AppointmentSocketEvent {
   senderRole?: 'STUDENT' | 'ADVISOR';
   senderName?: string | null;
   senderAvatarUrl?: string | null;
+  /** Final status carried by session_ended (COMPLETED or NO_SHOW). */
+  status?: string;
 }
 
 const TYPING_TIMEOUT_MS = 5_000;
 const AI_TYPING_TIMEOUT_MS = 60_000;
 const RECONNECT_DELAYS_MS = [3_000, 6_000, 10_000, 15_000] as const;
 
-export function useAppointmentChannel(id: string | null): AppointmentChannelState {
+export function useAppointmentChannel(
+  id: string | null,
+  onSessionEnded?: (status?: string) => void,
+): AppointmentChannelState {
   const queryClient = useQueryClient();
+  const onSessionEndedRef = useRef(onSessionEnded);
+  onSessionEndedRef.current = onSessionEnded;
   const [connected, setConnected] = useState(false);
   const [aiTyping, setAiTyping] = useState(false);
   const [streamingAiMessage, setStreamingAiMessage] = useState<StreamingAiMessage | null>(null);
@@ -137,6 +144,19 @@ export function useAppointmentChannel(id: string | null): AppointmentChannelStat
               senderAvatarUrl: event.senderAvatarUrl ?? null,
             });
             typingTimer.current = window.setTimeout(() => setTypingUser(null), TYPING_TIMEOUT_MS);
+            return;
+          }
+
+          if (event.type === 'session_ended') {
+            clearTypingTimer();
+            clearAiTimer();
+            setTypingUser(null);
+            setAiTyping(false);
+            setStreamingAiMessage(null);
+            queryClient.invalidateQueries({ queryKey: ['appointments'] });
+            queryClient.invalidateQueries({ queryKey: ['advisor', 'appointments'] });
+            queryClient.invalidateQueries({ queryKey: appointmentChatKey(id) });
+            onSessionEndedRef.current?.(event.status);
             return;
           }
 

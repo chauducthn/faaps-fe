@@ -6,6 +6,7 @@ import { ChatMarkdown } from '@/modules/ai/components/ChatMarkdown';
 import { cn } from '@/shared/lib/utils';
 import { appointmentService, type AppointmentChatMessage } from '../../services/appointmentService';
 import { appointmentChatKey, useAppointmentChannel } from '../../hooks/useAppointmentChannel';
+import { EndChatSessionButton, hasHumanNonAiMessage } from './EndChatSessionButton';
 
 const TYPING_PING_INTERVAL_MS = 2_000;
 const TYPING_IDLE_STOP_MS = 2_500;
@@ -247,6 +248,8 @@ export function AppointmentChatPanel({
   disabled = false,
   disabledReason,
   className,
+  onSessionEnded,
+  onEndSession,
 }: {
   appointmentId: string;
   role: 'student' | 'advisor';
@@ -254,6 +257,10 @@ export function AppointmentChatPanel({
   disabled?: boolean;
   disabledReason?: string | null;
   className?: string;
+  /** Fired when this session ends (own End click or a session_ended event) with its final status. */
+  onSessionEnded?: (status?: string) => void;
+  /** Advisor only: opens the report, whose submission ends the session. Without it no End button is shown. */
+  onEndSession?: () => void;
 }) {
   const [content, setContent] = useState('');
   const [aiTagged, setAiTagged] = useState(false);
@@ -268,6 +275,8 @@ export function AppointmentChatPanel({
   const pendingAiTimer = useRef<number | null>(null);
   const lastKnownAiId = useRef<string | null>(null);
   const isSendingTyping = useRef(false);
+  // Synchronous lock: two Enter keydowns can land before React re-renders with send.isPending.
+  const sendLock = useRef(false);
 
   const mentionMatch = !disabled && !readOnly && !aiTagged ? content.match(/(?:^|\s)(@([a-zA-Z]*))$/) : null;
   const mentionQuery = mentionMatch ? mentionMatch[2] : null;
@@ -293,7 +302,7 @@ export function AppointmentChatPanel({
     streamingAiMessage: socketStreamingAi,
     typingUser: socketTypingUser,
     latestAiMessageId,
-  } = useAppointmentChannel(readOnly ? null : appointmentId);
+  } = useAppointmentChannel(readOnly ? null : appointmentId, onSessionEnded);
   const statusQuery = useQuery({
     queryKey: ['appointment-chat-status', appointmentId, role],
     queryFn: () => appointmentService.getChatStatus(appointmentId, role),
@@ -373,6 +382,9 @@ export function AppointmentChatPanel({
   }, [query.data, pendingAiReply, connected]);
 
   const send = useMutation({
+    onSettled: () => {
+      sendLock.current = false;
+    },
     mutationFn: () => {
       const trimmed = content.trim();
       const outgoing = aiTagged ? `@AI ${trimmed}` : trimmed;
@@ -411,6 +423,12 @@ export function AppointmentChatPanel({
     idleStopTimer.current = window.setTimeout(stopTyping, TYPING_IDLE_STOP_MS);
   };
 
+  const submitMessage = () => {
+    if (disabled || !content.trim() || send.isPending || sendLock.current) return;
+    sendLock.current = true;
+    send.mutate();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (showMentionMenu) {
       if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
@@ -434,9 +452,11 @@ export function AppointmentChatPanel({
       setAiTagged(false);
       return;
     }
+    // While an IME (e.g. Vietnamese Telex) is composing, Enter confirms the composition, not the message.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      if (!disabled && content.trim() && !send.isPending) send.mutate();
+      submitMessage();
     }
   };
 
@@ -455,9 +475,7 @@ export function AppointmentChatPanel({
       ? `${typingUser.senderName ?? typingUser.senderRole.toLowerCase()} is typing…`
       : aiTyping || isStreamingAi
         ? 'AI is answering…'
-        : connected
-          ? 'Live'
-          : 'Syncing…';
+        : 'Online';
 
   return (
     <section className={cn('flex min-h-64 flex-col overflow-hidden rounded-lg border border-line bg-white', className)}>
@@ -479,17 +497,14 @@ export function AppointmentChatPanel({
                 'mt-0.5 flex items-center gap-1.5 truncate text-xs leading-tight',
                 typingUser || aiTyping || isStreamingAi
                   ? 'font-medium text-brand'
-                  : connected && !readOnly
+                  : !readOnly
                     ? 'text-emerald-700'
                     : 'text-ink-muted',
               )}
             >
               {!readOnly && !typingUser && !aiTyping && !isStreamingAi && (
                 <span
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    connected ? 'bg-emerald-500' : 'bg-amber-500 motion-safe:animate-pulse',
-                  )}
+                  className="size-1.5 shrink-0 rounded-full bg-emerald-500"
                   aria-hidden
                 />
               )}
@@ -498,10 +513,11 @@ export function AppointmentChatPanel({
           </div>
         </div>
 
-        <span className="hidden shrink-0 items-center gap-1 rounded-sm bg-surface-page px-2 py-0.5 text-[11px] font-medium text-ink-muted ring-1 ring-inset ring-line sm:inline-flex">
-          <Sparkle className="size-3 text-brand" aria-hidden />
-          @AI ready
-        </span>
+        {role === 'advisor' && onEndSession && !readOnly && !disabled && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <EndChatSessionButton canEnd={hasHumanNonAiMessage(messages)} onEnd={onEndSession} />
+          </div>
+        )}
       </header>
 
       <div className="flex min-h-40 flex-1 flex-col overflow-y-auto bg-surface-page px-3.5 py-3" aria-live="polite">
@@ -646,7 +662,7 @@ export function AppointmentChatPanel({
             className="flex items-end gap-2 px-3 py-2.5"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!disabled && content.trim()) send.mutate();
+              submitMessage();
             }}
           >
             <div

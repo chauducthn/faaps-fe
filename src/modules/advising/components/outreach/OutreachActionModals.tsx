@@ -59,8 +59,9 @@ export function ScheduleOutreachModal({ student, onClose }: { student: AtRiskStu
         agenda: agenda.trim(),
       },
       {
-        onSuccess: () => {
-          toast.success(`Meeting scheduled with ${student.fullName ?? student.studentCode}. The student was notified.`);
+        onSuccess: (res) => {
+          const meetHint = res?.meetingLink ? ' Google Meet link created automatically.' : '';
+          toast.success(`Meeting scheduled with ${student.fullName ?? student.studentCode}.${meetHint} The student was notified.`);
           onClose();
         },
         onError: (error) => toast.error(apiMessage(error)),
@@ -120,7 +121,7 @@ export function ScheduleOutreachModal({ student, onClose }: { student: AtRiskStu
               id="outreach-place"
               value={place}
               onChange={(e) => setPlace(e.target.value)}
-              placeholder={mode === 'VIRTUAL' ? 'https://meet.google.com/…' : 'e.g. Alpha 204'}
+              placeholder={mode === 'VIRTUAL' ? 'Leave blank to auto-generate Meet link' : 'e.g. Alpha 204'}
               className={studentInputClass()}
             />
           </div>

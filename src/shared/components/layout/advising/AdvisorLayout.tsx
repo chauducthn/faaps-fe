@@ -6,6 +6,7 @@ import { ADVISOR_NAV_SECTIONS } from './AdvisorSidebar';
 import { AdvisorHeaderExtra } from './AdvisorHeader';
 import { AdvisorProfilePanel } from '@/modules/advising/components/AdvisorProfilePanel';
 import { AdvisorAvailabilityProvider } from '@/modules/advising/components/AdvisorAvailabilityButton';
+import { PendingReportGate } from '@/modules/appointment/components/feedback/PendingReportGate';
 
 export default function AdvisorLayout() {
   return (
@@ -18,6 +19,8 @@ export default function AdvisorLayout() {
         headerExtra={<AdvisorHeaderExtra />}
         profilePanel={<AdvisorProfilePanel />}
       />
+      {/* Finished sessions must get their consultation report before the advisor can keep working. */}
+      <PendingReportGate />
     </AdvisorAvailabilityProvider>
   );
 }

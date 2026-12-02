@@ -33,7 +33,13 @@ export function GoogleCalendarConnection() {
         <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand"><CalendarCheck className="size-4" aria-hidden /></span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink-primary">Google Calendar</p>
-          <p className="truncate text-xs text-ink-muted">{query.data.connected ? `Connected as ${query.data.googleEmail}` : 'Connect to create Meet links when confirming bookings.'}</p>
+          <p className="truncate text-xs text-ink-muted">
+            {query.data.connected
+              ? `Connected as ${query.data.googleEmail}`
+              : query.data.fallbackAvailable
+                ? 'System Google Calendar fallback is active. Connect your own account to host on your calendar.'
+                : 'Connect to create Meet links when confirming bookings.'}
+          </p>
         </div>
       </div>
       {query.data.connected ? (

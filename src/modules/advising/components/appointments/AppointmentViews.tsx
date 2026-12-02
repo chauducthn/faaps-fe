@@ -2,24 +2,13 @@
 // each day tile shows its date, status dot and shift count so 50+ shifts/day never breaks the grid.
 
 import type { ReactNode } from 'react';
-import { CaretLeft as ChevronLeft, CaretRight as ChevronRight } from '@phosphor-icons/react';
 import { formatColumnDay, isToday, toDateKey } from '../../../../shared/lib/appointmentDate';
 import type { AdvisorAppointment } from '../../../appointment/types/appointment';
 import { cn } from '@/shared/lib/utils';
+import { MonthUpNextList, pickUpNext } from './MonthUpNextList';
+import { MonthViewToolbar } from './MonthViewToolbar';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-] as const;
-
-const NAV_BTN_CLASS =
-  'flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-white text-ink-muted ' +
-  'transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
-
-const PICKER_CLASS =
-  'h-8 rounded-md border border-line bg-white px-2 text-xs font-semibold text-ink-primary transition-colors ' +
-  'hover:bg-surface-hover focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15';
 
 interface MonthViewProps {
   month: Date;
@@ -29,6 +18,8 @@ interface MonthViewProps {
   isLoading: boolean;
   onMonthChange: (next: Date) => void;
   onSelectDate: (key: string | null) => void;
+  /** Opens a session picked from the "Up next" list. */
+  onSelectAppointment: (appointment: AdvisorAppointment) => void;
   headerEnd?: ReactNode;
 }
 
@@ -40,59 +31,24 @@ export function AppointmentsMonthView({
   isLoading,
   onMonthChange,
   onSelectDate,
+  onSelectAppointment,
   headerEnd,
 }: MonthViewProps) {
   const year = month.getFullYear();
   const monthIdx = month.getMonth();
   const firstDayOffset = (new Date(year, monthIdx, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
-  const baseYear = new Date().getFullYear();
-  const years = Array.from({ length: 7 }, (_, i) => Math.min(baseYear, year) - 2 + i);
-
-  const handleDateJump = (raw: string) => {
-    if (!raw) return;
-    const [y, m, d] = raw.split('-').map(Number);
-    if (!y || !m || !d) return;
-    onMonthChange(new Date(y, m - 1, 1));
-    onSelectDate(raw);
-  };
+  const upNext = pickUpNext(byDay, Date.now());
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <button type="button" aria-label="Previous month" className={NAV_BTN_CLASS}
-            onClick={() => { onSelectDate(null); onMonthChange(new Date(year, monthIdx - 1, 1)); }}>
-            <ChevronLeft className="size-4" aria-hidden />
-          </button>
-
-          <select aria-label="Select month" value={monthIdx} className={PICKER_CLASS}
-            onChange={(e) => { onSelectDate(null); onMonthChange(new Date(year, Number(e.target.value), 1)); }}>
-            {MONTHS.map((label, idx) => <option key={label} value={idx}>{label}</option>)}
-          </select>
-
-          <select aria-label="Select year" value={year} className={cn(PICKER_CLASS, 'tabular-nums')}
-            onChange={(e) => { onSelectDate(null); onMonthChange(new Date(Number(e.target.value), monthIdx, 1)); }}>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-
-          <button type="button" aria-label="Next month" className={NAV_BTN_CLASS}
-            onClick={() => { onSelectDate(null); onMonthChange(new Date(year, monthIdx + 1, 1)); }}>
-            <ChevronRight className="size-4" aria-hidden />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <input
-            type="date"
-            aria-label="Jump to date"
-            value={selectedDateKey ?? ''}
-            onChange={(e) => handleDateJump(e.target.value)}
-            className={cn(PICKER_CLASS, 'font-medium tabular-nums text-ink-secondary')}
-          />
-          {headerEnd}
-        </div>
-      </div>
+      <MonthViewToolbar
+        month={month}
+        selectedDateKey={selectedDateKey}
+        onMonthChange={onMonthChange}
+        onSelectDate={onSelectDate}
+        headerEnd={headerEnd}
+      />
 
       <div className="grid grid-cols-7 gap-1.5">
         {WEEKDAYS.map((day, idx) => (
@@ -106,7 +62,10 @@ export function AppointmentsMonthView({
             {day}
           </span>
         ))}
+      </div>
 
+      {/* Rows share the leftover height so the month fills the card instead of leaving a blank tail. */}
+      <div className="mt-1.5 grid flex-1 auto-rows-[minmax(60px,1fr)] grid-cols-7 gap-1.5">
         {Array.from({ length: firstDayOffset }, (_, index) => (
           <span key={`pad-${index}`} />
         ))}
@@ -134,7 +93,7 @@ export function AppointmentsMonthView({
               onClick={() => onSelectDate(active ? null : key)}
               title={`${formatColumnDay(dayDate)} – ${matches.length} ${matches.length === 1 ? 'shift' : 'shifts'}`}
               className={cn(
-                'flex min-h-[60px] flex-col items-center justify-center rounded-md border px-1 py-2 transition-colors',
+                'flex h-full min-h-[60px] flex-col items-center justify-center rounded-md border px-1 py-2 transition-colors',
                 active
                   ? 'border-brand bg-brand text-white'
                   : 'border-line bg-white text-ink-muted hover:border-brand/40 hover:bg-brand-soft/40',
@@ -186,6 +145,8 @@ export function AppointmentsMonthView({
           {totalCount} {totalCount === 1 ? 'shift' : 'shifts'} this month
         </span>
       </div>
+
+      <MonthUpNextList items={upNext} isLoading={isLoading} onSelect={onSelectAppointment} />
     </div>
   );
 }

@@ -12,13 +12,8 @@ interface AppointmentModalBodyProps {
   mode: ActionMode;
   reason: string;
   onReasonChange: (value: string) => void;
-  summary: string;
-  onSummaryChange: (value: string) => void;
   onTouch: () => void;
   reasonMissing: boolean;
-  summaryMissing: boolean;
-  meetingLink: string;
-  onMeetingLinkChange: (value: string) => void;
   location: string;
   onLocationChange: (value: string) => void;
   bare?: boolean;
@@ -29,13 +24,8 @@ export function AppointmentModalBody({
   mode,
   reason,
   onReasonChange,
-  summary,
-  onSummaryChange,
   onTouch,
   reasonMissing,
-  summaryMissing,
-  meetingLink,
-  onMeetingLinkChange,
   location,
   onLocationChange,
   bare = false,
@@ -73,15 +63,10 @@ export function AppointmentModalBody({
         mode={mode}
         reason={reason}
         onReasonChange={onReasonChange}
-        summary={summary}
-        onSummaryChange={onSummaryChange}
-        meetingLink={meetingLink}
-        onMeetingLinkChange={onMeetingLinkChange}
         location={location}
         onLocationChange={onLocationChange}
         onTouch={onTouch}
         reasonMissing={reasonMissing}
-        summaryMissing={summaryMissing}
       />
     </div>
   );

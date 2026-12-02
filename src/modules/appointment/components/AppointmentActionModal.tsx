@@ -18,6 +18,7 @@ import {
 import { useAdvisorAppointmentDetail } from '../hooks/queries/useAppointmentQueries';
 import { toast } from 'sonner';
 import type { AdvisorAppointment } from '../types/appointment';
+import { canEndSessionEarly } from '../utils/sessionEnd';
 import { AppointmentModalBody } from './action-modal/AppointmentModalBody';
 import { AppointmentModalFooter } from './action-modal/AppointmentModalFooter';
 import { AppointmentModalHero } from './action-modal/AppointmentModalHero';
@@ -32,13 +33,11 @@ import {
   type AppointmentActionModalProps,
 } from './action-modal/types';
 
-export function AppointmentActionModal({ appointment, onClose }: AppointmentActionModalProps) {
-  const [activeTab, setActiveTab] = useState<'profile' | 'report'>('profile');
+export function AppointmentActionModal({ appointment, onClose, initialTab = 'profile' }: AppointmentActionModalProps) {
+  const [activeTab, setActiveTab] = useState<'profile' | 'report'>(initialTab);
   const [profileTab, setProfileTab] = useState<StudentProfileSubTab>('overview');
   const [mode, setMode] = useState<ActionMode>('idle');
   const [reason, setReason] = useState('');
-  const [summary, setSummary] = useState('');
-  const [meetingLink, setMeetingLink] = useState('');
   const [location, setLocation] = useState('');
   const [touched, setTouched] = useState(false);
   const mutation = useUpdateAppointmentStatusMutation();
@@ -47,15 +46,13 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   useEffect(() => {
     if (!appointment) return;
-    setActiveTab('profile');
+    setActiveTab(initialTab);
     setProfileTab('overview');
     setMode('idle');
     setReason('');
-    setSummary('');
-    setMeetingLink('');
     setLocation('');
     setTouched(false);
-  }, [appointment?.id]);
+  }, [appointment?.id, initialTab]);
 
   const shown: AdvisorAppointment | null = useMemo(
     () => detailQuery.data ?? appointment,
@@ -64,8 +61,6 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   useEffect(() => {
     if (!shown) return;
-    setSummary(shown.consultationSummary ?? '');
-    setMeetingLink(shown.meetingLink ?? '');
     setLocation(shown.location ?? '');
   }, [shown?.id, shown?.consultationSummary]);
 
@@ -73,7 +68,6 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   const reasonMissing =
     (mode === 'reject' || mode === 'cancel' || mode === 'noShow') && touched && reason.trim().length === 0;
-  const summaryMissing = (mode === 'complete' || mode === 'editSummary') && touched && summary.trim().length === 0;
 
   const resetForm = () => { setMode('idle'); setReason(''); setTouched(false); };
   const enterMode = (nextMode: ActionMode) => {
@@ -92,11 +86,13 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
 
   const handleAccept = () => {
     setTouched(true);
-    mutation.mutate({ id: shown.id, body: { status: 'ACCEPTED', meetingLink: meetingLink.trim() || undefined,
-      location: location.trim() || undefined } }, {
-      onSuccess: onClose,
-      onError: () => toast.error('Could not create a Meet link. Connect Google Calendar or paste a link.'),
-    });
+    mutation.mutate(
+      { id: shown.id, body: { status: 'ACCEPTED', location: location.trim() || undefined } },
+      {
+        onSuccess: onClose,
+        onError: () => toast.error('Could not create a Google Meet link automatically. Please try again.'),
+      },
+    );
   };
   const handleReject = () => {
     setTouched(true);
@@ -118,24 +114,14 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
     runMutation({ status: 'NO_SHOW', reason: reason.trim() });
   };
 
-  const handleComplete = () => {
-    if (!APPOINTMENT_RESULT_UPDATE_ENABLED) return;
-    setTouched(true);
-    if (summary.trim().length === 0) return;
-    runMutation({ status: 'COMPLETED', consultationSummary: summary.trim() });
-  };
-
-  const handleSaveSummary = () => {
-    if (!APPOINTMENT_RESULT_UPDATE_ENABLED) return;
-    setTouched(true);
-    if (summary.trim().length === 0) return;
-    runMutation({ status: 'COMPLETED', consultationSummary: summary.trim() }, true);
-  };
-
+  // A live session can be ended by filing its report (backend: same rule).
   const reportEnabled =
+    canEndSessionEarly(shown, Date.now()) ||
     shown.status === 'AWAITING_REPORT' ||
     shown.status === 'COMPLETED' ||
     (shown.status as string) === 'RESOLVED';
+  // A tab requested up front (e.g. "End session" asks for the report) never lands on one that is locked.
+  const shownTab = activeTab === 'report' && !reportEnabled ? 'profile' : activeTab;
   const tabs = [
     { key: 'profile' as const, label: 'Student Profile', icon: User, disabled: false, title: undefined },
     {
@@ -165,9 +151,9 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
                 role="tab"
                 disabled={disabled}
                 title={title}
-                aria-selected={activeTab === key}
+                aria-selected={shownTab === key}
                 onClick={() => setActiveTab(key)}
-                className={`${adminTabClass(activeTab === key)} disabled:cursor-not-allowed disabled:opacity-45`}
+                className={`${adminTabClass(shownTab === key)} disabled:cursor-not-allowed disabled:opacity-45`}
               >
                 <Icon className="size-4" aria-hidden />
                 {label}
@@ -175,7 +161,7 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
             ))}
           </div>
 
-          {activeTab === 'profile' && (
+          {shownTab === 'profile' && (
             <div role="tablist" aria-label="Student profile sections" className={ADMIN_TAB_LIST_CLASS}>
               {(
                 [
@@ -200,8 +186,8 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
           )}
         </div>
 
-        {activeTab === 'report' ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-page p-4">
+        {shownTab === 'report' ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-surface-page p-4">
             <AdvisorReportRatingForm appointmentId={shown.id} />
           </div>
         ) : (
@@ -215,34 +201,28 @@ export function AppointmentActionModal({ appointment, onClose }: AppointmentActi
                 mode={mode}
                 reason={reason}
                 onReasonChange={setReason}
-                summary={summary}
-                onSummaryChange={setSummary}
-                meetingLink={meetingLink}
-                onMeetingLinkChange={setMeetingLink}
                 location={location}
                 onLocationChange={setLocation}
                 onTouch={() => setTouched(true)}
                 reasonMissing={reasonMissing}
-                summaryMissing={summaryMissing}
               />
             }
           />
         )}
         <AppointmentModalFooter
           status={shown.status}
+          startTime={shown.startTime}
           endTime={shown.endTime}
           mode={mode}
           isUpdating={mutation.isPending}
           isCancelling={cancelMutation.isPending}
-          onClose={onClose}
           onBack={resetForm}
           onEnterMode={enterMode}
           onAccept={handleAccept}
           onReject={handleReject}
           onCancel={handleCancel}
           onNoShow={handleNoShow}
-          onComplete={handleComplete}
-          onSaveSummary={handleSaveSummary}
+          onOpenReport={() => setActiveTab('report')}
         />
       </div>
     </Modal>

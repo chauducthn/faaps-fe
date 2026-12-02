@@ -36,24 +36,38 @@ const refreshSession = (): Promise<boolean> => {
   return refreshing;
 };
 
-type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _csrfRetried?: boolean };
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const config = error.config as RetryableConfig | undefined;
     const isAuthCall = config?.url?.startsWith('/auth/');
+    const isWrite = Boolean(config?.method && config.method.toLowerCase() !== 'get');
 
     // The session cookie is gone or expired: try the refresh cookie once, then replay the request.
     if (error.response?.status === 401 && config && !isAuthCall && !config._retried) {
       config._retried = true;
       if (await refreshSession()) {
         // The CSRF token belongs to the old session; fetch a new one for write requests.
-        if (config.method && config.method.toLowerCase() !== 'get' && config.headers) {
+        if (isWrite && config.headers) {
           const { data } = await axios.get<{ headerName: string; token: string }>(`${baseURL}/auth/csrf`, { withCredentials: true });
           config.headers[data.headerName] = data.token;
         }
         return apiClient(config);
+      }
+    }
+
+    // If a concurrent request or tab rotated XSRF-TOKEN, refresh CSRF once and replay the write request.
+    if (error.response?.status === 403 && config && isWrite && !isAuthCall && !config._csrfRetried && config.headers) {
+      config._csrfRetried = true;
+      try {
+        const { data } = await axios.get<{ headerName: string; token: string }>(`${baseURL}/auth/csrf`, { withCredentials: true });
+        config.headers[data.headerName] = data.token;
+        return await apiClient(config);
+      } catch (retryError) {
+        handleApiError(retryError as AxiosError);
+        return Promise.reject(retryError);
       }
     }
 

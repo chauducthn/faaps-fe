@@ -2,10 +2,9 @@
 // (?advisingRequestId=<id>) the new appointment is linked to that ticket.
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ArrowCounterClockwise, CalendarDot as CalendarClock, CalendarPlus, Eye, LinkSimple, PaperPlaneTilt as Send } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CalendarDot as CalendarClock, LinkSimple, PaperPlaneTilt as Send } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AdvisorPicker } from '../../appointment/components/AdvisorPicker';
 import { DateSelector } from '../../appointment/components/DateSelector';
 import { TimeSlotPicker } from '../../appointment/components/TimeSlotPicker';
 import {
@@ -20,13 +19,14 @@ import { appointmentService } from '../../appointment/services/appointmentServic
 import { StudentAppointments } from '../components/StudentAppointments';
 import {
   ActiveSessionPane,
-  AppointmentDetailsSidebar,
   findDueAppointment,
   findNextUpcomingAppointment,
   isAppointmentLive,
 } from '../components/ActiveSessionPane';
+import { AdvisorStatSelector } from '../components/AdvisorStatSelector';
 import { BookingAgendaField } from '../components/BookingAgendaField';
 import { BookingSummaryHeader } from '../components/BookingSummaryHeader';
+import { BookingViewSwitcher } from '../components/BookingViewSwitcher';
 import { useBookingAdvisor } from '../hooks/useBookingAdvisor';
 import { advisingRequestIdFromParams } from '../../advising/utils/appointmentLink';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
@@ -184,140 +184,55 @@ export default function BookAppointment() {
       )}
 
       <div className="admin-fill">
-        <div
-          className={cn(
-            'grid h-full min-h-0 flex-1 gap-4',
-            'lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]',
-            'xl:grid-cols-[260px_minmax(0,1fr)_360px] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden',
-            '2xl:grid-cols-[280px_minmax(0,1fr)_380px] 2xl:grid-rows-[minmax(0,1fr)]',
-          )}
-        >
-          <div className="flex h-full min-h-0 flex-col lg:col-start-1 lg:row-start-1">
-            {effectiveTab === 'session' && activeAppointmentId ? (
-              <AppointmentDetailsSidebar
-                className="max-h-80 lg:max-h-full"
-                appointmentId={activeAppointmentId}
-                appointment={sessionAppointment}
-              />
-            ) : booking.listUnavailable ? (
-              <div className="rounded-lg border border-line bg-white p-4 text-[13px] font-medium text-ink-muted shadow-2xs">
-                Choosing a specific advisor is unavailable right now — your request goes to your assigned advisor.
-              </div>
-            ) : (
-              <AdvisorPicker
-                className="max-h-80 lg:max-h-none lg:flex-1"
-                advisors={booking.advisors}
-                value={advisorId}
-                onChange={(next) => { booking.pick(next); }}
-                slotCounts={booking.slotCounts}
-                isLoading={booking.advisorsQuery.isLoading}
-                isError={booking.advisorsQuery.isError}
-                onRetry={() => void booking.advisorsQuery.refetch()}
-              />
-            )}
-          </div>
+        <div className="grid h-full min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden 2xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden lg:col-start-1 lg:row-start-1">
+            {(() => {
+              const viewSwitcher = (
+                <BookingViewSwitcher
+                  effectiveTab={effectiveTab}
+                  hasSession={Boolean(activeAppointmentId)}
+                  isSessionLive={isSessionLive}
+                  sessionAppointment={sessionAppointment}
+                  onSelectBook={() => {
+                    setCenterTab('book');
+                    if (searchParams.has('appointment')) {
+                      setSearchParams((current) => {
+                        current.delete('appointment');
+                        return current;
+                      });
+                    }
+                  }}
+                  onSelectSession={() => setCenterTab('session')}
+                />
+              );
 
-          <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
-            <div
-              role="tablist"
-              aria-label="Booking workspace view"
-              className="grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-line bg-white p-1 shadow-2xs"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === 'book'}
-                onClick={() => {
-                  setCenterTab('book');
-                  if (searchParams.has('appointment')) {
-                    setSearchParams((current) => {
-                      current.delete('appointment');
-                      return current;
-                    });
-                  }
-                }}
-                className={cn(
-                  'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
-                  effectiveTab === 'book'
-                    ? 'bg-brand text-white'
-                    : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
-                )}
-              >
-                <CalendarPlus className="size-3.5" aria-hidden />
-                Book appointment
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === 'session'}
-                disabled={!activeAppointmentId}
-                onClick={() => { if (activeAppointmentId) setCenterTab('session'); }}
-                title={
-                  isSessionLive && sessionAppointment
-                    ? `Active with ${sessionAppointment.advisorName} (${formatIsoTime(sessionAppointment.startTime)} – ${formatIsoTime(sessionAppointment.endTime)})`
-                    : sessionAppointment
-                      ? `View details for ${sessionAppointment.advisorName} (${formatIsoTime(sessionAppointment.startTime)})`
-                      : 'No appointments selected yet'
-                }
-                className={cn(
-                  'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
-                  effectiveTab === 'session'
-                    ? 'bg-brand text-white'
-                    : activeAppointmentId
-                      ? 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
-                      : 'cursor-not-allowed text-ink-subtle opacity-50',
-                )}
-              >
-                {isSessionLive ? (
-                  <span
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      effectiveTab === 'session' ? 'bg-white' : 'bg-emerald-500 motion-safe:animate-pulse',
-                    )}
-                    aria-hidden
+              if (effectiveTab === 'session' && activeAppointmentId) {
+                return (
+                  <ActiveSessionPane
+                    appointmentId={activeAppointmentId}
+                    appointment={sessionAppointment}
+                    isLive={isSessionLive}
+                    nowMs={nowMs}
+                    headerRight={viewSwitcher}
                   />
-                ) : (
-                  <Eye className="size-3.5" aria-hidden />
-                )}
-                <span>{isSessionLive ? 'Active session' : 'View details'}</span>
-                {sessionAppointment && (
-                  <span
-                    className={cn(
-                      'hidden rounded-sm px-1.5 py-0.5 text-[10px] font-semibold tabular-nums sm:inline',
-                      effectiveTab === 'session'
-                        ? 'bg-white/20 text-white'
-                        : isSessionLive
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
-                          : 'bg-surface-page text-ink-muted ring-1 ring-inset ring-line',
-                    )}
-                  >
-                    {formatIsoTime(sessionAppointment.startTime)}
-                  </span>
-                )}
-              </button>
-            </div>
+                );
+              }
 
-            {effectiveTab === 'session' && activeAppointmentId ? (
-              <ActiveSessionPane
-                appointmentId={activeAppointmentId}
-                appointment={sessionAppointment}
-                isLive={isSessionLive}
-                nowMs={nowMs}
-              />
-            ) : (
-              <>
-                <div className="shrink-0">
-                  <DateSelector
-                    value={date}
-                    onChange={setDate}
-                    timeWindow={timeWindow}
-                    advisorId={advisorId}
-                  />
-                </div>
-                <TimeSlotPicker
-                  className="shrink-0"
-                  slots={filteredSlots}
-                  unfilteredCount={slotsQuery.data?.length ?? 0}
+              return (
+                <>
+                  <div className="shrink-0">
+                    <DateSelector
+                      value={date}
+                      onChange={setDate}
+                      timeWindow={timeWindow}
+                      advisorId={advisorId}
+                      headerRight={viewSwitcher}
+                    />
+                  </div>
+                  <TimeSlotPicker
+                    className="shrink-0"
+                    slots={filteredSlots}
+                    unfilteredCount={slotsQuery.data?.length ?? 0}
                   date={date}
                   onDateChange={setDate}
                   timeWindow={timeWindow}
@@ -375,7 +290,7 @@ export default function BookAppointment() {
                         ) : (
                           <Send className="size-3.5" aria-hidden />
                         )}
-                        {bookMutation.isPending ? 'Sending...' : 'Request appointment'}
+                        {bookMutation.isPending ? 'Submitting...' : 'Submit'}
                       </button>
                     </div>
                   </div>
@@ -384,6 +299,20 @@ export default function BookAppointment() {
                     <BookingSummaryHeader
                       advisorName={booking.advisorName}
                       advisorMeta={selectedAdvisorMeta}
+                      advisorSlot={
+                        <AdvisorStatSelector
+                          advisorName={booking.advisorName}
+                          advisorMeta={selectedAdvisorMeta}
+                          advisors={booking.advisors}
+                          value={advisorId}
+                          onChange={(next) => { booking.pick(next); }}
+                          slotCounts={booking.slotCounts}
+                          isLoading={booking.advisorsQuery.isLoading}
+                          isError={booking.advisorsQuery.isError}
+                          onRetry={() => void booking.advisorsQuery.refetch()}
+                          listUnavailable={booking.listUnavailable}
+                        />
+                      }
                       dateLabel={`${formatColumnDay(new Date(`${date}T00:00:00`))}, ${new Date(`${date}T00:00:00`).getFullYear()}`}
                       timeLabel={
                         bookingStart
@@ -411,10 +340,11 @@ export default function BookAppointment() {
                   </div>
                 </form>
               </>
-            )}
+              );
+            })()}
           </div>
 
-          <div className="flex h-full min-h-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
+          <div className="flex h-full min-h-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
             <StudentAppointments
               className="min-h-44 lg:min-h-0 lg:flex-1"
               appointments={appointments.data}

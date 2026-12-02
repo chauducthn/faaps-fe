@@ -1,14 +1,18 @@
 // Unified 2-column advisor Consultation Report & Rating form constrained to the modal height.
 
-import { ActionItemsBox, AdvisorRatingScoresBox, FEEDBACK_INPUT_CLASS } from './AdvisorRatingFields';
+import { useId } from 'react';
+import { AdvisorRatingScoresBox, FEEDBACK_INPUT_CLASS } from './AdvisorRatingFields';
 import { useAdvisorReportForm } from './useAdvisorReportForm';
 
 interface Props {
   appointmentId: string;
+  /** Called after the report is saved, e.g. so a blocking prompt can close without waiting for a refetch. */
+  onSubmitted?: () => void;
 }
 
-export function AdvisorReportRatingForm({ appointmentId }: Props) {
-  const form = useAdvisorReportForm(appointmentId);
+export function AdvisorReportRatingForm({ appointmentId, onSubmitted }: Props) {
+  const form = useAdvisorReportForm(appointmentId, onSubmitted);
+  const summaryId = useId();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white">
@@ -23,70 +27,44 @@ export function AdvisorReportRatingForm({ appointmentId }: Props) {
 
       <div
         className={
-          'grid min-h-0 flex-1 grid-rows-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] ' +
+          'grid min-h-0 flex-1 grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] ' +
           'gap-3 overflow-y-auto overscroll-contain p-4'
         }
       >
         <div className="grid min-h-0 grid-cols-1 gap-4 lg:grid-cols-2">
-          <label className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
-            <span className="flex h-5 shrink-0 items-center">Summary *</span>
+          <div className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
+            <div className="flex h-7 shrink-0 items-center justify-between gap-2">
+              <label htmlFor={summaryId}>
+                Summary <span className="text-red-600" aria-hidden="true">*</span>
+              </label>
+            </div>
             <textarea
+              id={summaryId}
               value={form.summary}
               onChange={(e) => form.setSummary(e.target.value)}
               maxLength={5000}
               className={`${FEEDBACK_INPUT_CLASS} h-auto min-h-[112px] flex-1 resize-none py-2`}
             />
-          </label>
+          </div>
 
           <AdvisorRatingScoresBox
             values={form.rating}
+            ratedCount={form.ratedCount}
             alreadyRated={form.alreadyRated}
             counterpartSummary={form.counterpartSummary}
             onChange={form.setRating}
           />
         </div>
 
-        <div className="grid min-h-0 grid-cols-1 gap-4 lg:grid-cols-2">
-          <label className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
-            <span className="flex h-5 shrink-0 items-center">Outcome</span>
-            <textarea
-              value={form.outcome}
-              onChange={(e) => form.setOutcome(e.target.value)}
-              maxLength={5000}
-              className={`${FEEDBACK_INPUT_CLASS} h-auto min-h-[68px] flex-1 resize-none py-2`}
-            />
-          </label>
-
-          <label className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
-            <span className="flex h-5 shrink-0 items-center">Rating comment</span>
-            <textarea
-              aria-label="Rating comment"
-              value={form.rating.comment}
-              disabled={form.alreadyRated}
-              onChange={(e) => form.setRating((prev) => ({ ...prev, comment: e.target.value }))}
-              maxLength={1000}
-              placeholder={form.alreadyRated ? 'Rating already submitted' : 'Optional comment'}
-              className={
-                `${FEEDBACK_INPUT_CLASS} h-auto min-h-[68px] flex-1 resize-none py-2 ` +
-                'disabled:bg-surface-page disabled:opacity-60'
-              }
-            />
-          </label>
-        </div>
-
-        <div className="grid min-h-0 grid-cols-1 gap-4 lg:grid-cols-2">
-          <label className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
-            <span className="flex h-5 shrink-0 items-center">Internal note (advisor and admin only)</span>
-            <textarea
-              value={form.internalNote}
-              onChange={(e) => form.setInternalNote(e.target.value)}
-              maxLength={5000}
-              className={`${FEEDBACK_INPUT_CLASS} h-auto min-h-[68px] flex-1 resize-none py-2`}
-            />
-          </label>
-
-          <ActionItemsBox items={form.items} onChange={form.setItems} />
-        </div>
+        <label className="flex min-h-0 flex-col gap-1 text-xs font-medium text-ink-secondary">
+          <span className="flex h-5 shrink-0 items-center">Internal note</span>
+          <textarea
+            value={form.internalNote}
+            onChange={(e) => form.setInternalNote(e.target.value)}
+            maxLength={5000}
+            className={`${FEEDBACK_INPUT_CLASS} h-auto min-h-[84px] flex-1 resize-none py-2`}
+          />
+        </label>
       </div>
 
       <footer
@@ -97,8 +75,8 @@ export function AdvisorReportRatingForm({ appointmentId }: Props) {
       >
         <div className="flex min-w-0 items-center gap-3 text-xs text-ink-muted">
           {form.isLoading ? <span>Loading report…</span> : null}
-          {form.partialRating ? (
-            <span className="font-medium text-amber-700">Rate all 4 criteria to include feedback.</span>
+          {form.ratingIncomplete ? (
+            <span className="font-medium text-amber-700">Please rate all 4 required criteria to submit.</span>
           ) : form.counterpartSummary && !form.alreadyRated ? (
             <span className="truncate">{form.counterpartSummary}</span>
           ) : null}
@@ -111,7 +89,7 @@ export function AdvisorReportRatingForm({ appointmentId }: Props) {
 
         <button
           type="button"
-          disabled={!form.summary.trim() || form.partialRating || form.isSubmitting}
+          disabled={!form.summary.trim() || form.ratingIncomplete || form.isSubmitting}
           onClick={form.submitReport}
           className={
             'inline-flex h-9 items-center rounded-md bg-brand px-4 text-sm font-semibold text-white ' +

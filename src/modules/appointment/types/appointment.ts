@@ -122,6 +122,8 @@ export interface AdvisorAppointment {
   location?: string | null;
   meetingLink?: string | null;
   confirmedAt?: string | null;
+  /** Set once the advisor files the consultation report; null means the report is still owed. */
+  reportSubmittedAt?: string | null;
 }
 
 /** An appointment as seen by the advisor (and by the student, mirrored). */
@@ -149,4 +151,6 @@ export interface BookedAppointment {
   location?: string | null;
   meetingLink?: string | null;
   confirmedAt?: string | null;
+  /** Set once the advisor files the consultation report; null means the report is still owed. */
+  reportSubmittedAt?: string | null;
 }
