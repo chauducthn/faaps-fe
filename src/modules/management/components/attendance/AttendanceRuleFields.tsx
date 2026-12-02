@@ -20,7 +20,8 @@ export const fromDraft = (d: RuleDraft): AttendanceRule => ({
 });
 
 const inputClass =
-  'h-10 w-full rounded-lg border border-line px-3 text-sm text-ink-primary focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand disabled:bg-surface-page';
+  'h-9 w-full rounded-md border border-line bg-white px-3 text-sm tabular-nums text-ink-primary ' +
+  'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:bg-surface-page';
 
 interface Props {
   draft: RuleDraft;
@@ -32,11 +33,20 @@ interface Props {
 /** Total sessions, minimum attendance and warning point, plus the number of absences these allow. */
 export function AttendanceRuleFields({ draft, onChange, disabled, idPrefix }: Props) {
   const rule = fromDraft(draft);
-  const complete = draft.totalSessions !== '' && draft.minAttendancePercent !== '' && rule.totalSessions > 0 && rule.minAttendancePercent > 0;
+  const complete =
+    draft.totalSessions !== '' &&
+    draft.minAttendancePercent !== '' &&
+    rule.totalSessions > 0 &&
+    rule.minAttendancePercent > 0;
   const maxAbsent = complete ? maxAbsentSessions(rule) : null;
 
-  const field = (key: keyof RuleDraft, label: string, hint: string, props: { min: number; max?: number; step?: number }) => (
-    <div>
+  const field = (
+    key: keyof RuleDraft,
+    label: string,
+    hint: string,
+    props: { min: number; max?: number; step?: number },
+  ) => (
+    <div className="min-w-0">
       <label htmlFor={`${idPrefix}-${key}`} className="mb-1 block text-xs font-semibold text-ink-primary">
         {label}
       </label>
@@ -66,8 +76,8 @@ export function AttendanceRuleFields({ draft, onChange, disabled, idPrefix }: Pr
           'Fill in the sessions and the minimum attendance to see how many absences are allowed.'
         ) : (
           <>
-            A student may miss up to <strong className="text-ink-primary">{maxAbsent}</strong> session{maxAbsent === 1 ? '' : 's'}. Missing more fails the
-            attendance condition.
+            A student may miss up to <strong className="tabular-nums text-ink-primary">{maxAbsent}</strong> session
+            {maxAbsent === 1 ? '' : 's'}. Missing more fails the attendance condition.
           </>
         )}
       </p>

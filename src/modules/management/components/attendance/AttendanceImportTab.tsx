@@ -11,7 +11,8 @@ import { AttendanceImportPreviewTable, downloadAttendanceCsv, ImportSummaryChip 
 
 const importHistoryColumns: StaticColumn<AttendanceImportHistoryItem>[] = [
   {
-    key: 'fileName', header: 'File',
+    key: 'fileName',
+    header: 'File',
     render: (record) => (
       <span className="inline-flex items-center gap-2 font-semibold text-ink-primary">
         <FileSpreadsheet className="size-4 shrink-0 text-brand" aria-hidden />
@@ -19,25 +20,50 @@ const importHistoryColumns: StaticColumn<AttendanceImportHistoryItem>[] = [
       </span>
     ),
   },
-  { key: 'rowCount', header: 'Rows', align: 'right', render: (r) => <span className="font-medium tabular-nums text-ink-secondary">{r.rowCount}</span> },
   {
-    key: 'warningCount', header: 'Warnings', align: 'right',
+    key: 'rowCount',
+    header: 'Rows',
+    align: 'center',
+    cellClassName: 'whitespace-nowrap',
+    render: (r) => <span className="font-medium tabular-nums text-ink-secondary">{r.rowCount}</span>,
+  },
+  {
+    key: 'warningCount',
+    header: 'Warnings',
+    align: 'center',
+    cellClassName: 'whitespace-nowrap',
     render: (r) => (
-      <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', r.warningCount > 0 ? 'bg-amber-50 text-amber-700' : 'text-ink-subtle')}>
+      <span
+        className={cn(
+          'inline-flex rounded-sm px-2 py-0.5 text-xs font-semibold tabular-nums',
+          r.warningCount > 0 ? 'bg-amber-50 text-amber-700' : 'text-ink-subtle',
+        )}
+      >
         {r.warningCount}
       </span>
     ),
   },
   {
-    key: 'failCount', header: 'Attendance fails', align: 'right',
+    key: 'failCount',
+    header: 'Attendance fails',
+    align: 'center',
+    cellClassName: 'whitespace-nowrap',
     render: (r) => (
-      <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', r.failCount > 0 ? 'bg-red-50 text-red-600' : 'text-ink-subtle')}>
+      <span
+        className={cn(
+          'inline-flex rounded-sm px-2 py-0.5 text-xs font-semibold tabular-nums',
+          r.failCount > 0 ? 'bg-red-50 text-red-600' : 'text-ink-subtle',
+        )}
+      >
         {r.failCount}
       </span>
     ),
   },
   {
-    key: 'confirmedAt', header: 'Imported at',
+    key: 'confirmedAt',
+    header: 'Imported at',
+    align: 'center',
+    cellClassName: 'whitespace-nowrap',
     render: (r) => <span className="tabular-nums text-ink-muted">{new Date(r.confirmedAt).toLocaleString('en-GB')}</span>,
   },
 ];

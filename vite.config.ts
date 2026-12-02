@@ -14,6 +14,10 @@ export default defineConfig(({ mode }): UserConfig => {
   return {
     plugins,
     server: {
+      watch: {
+        usePolling: true,
+        interval: 500,
+      },
       proxy: {
         '/api': { target: backendUrl, changeOrigin: true },
         '/oauth2': { target: backendUrl, changeOrigin: true },
