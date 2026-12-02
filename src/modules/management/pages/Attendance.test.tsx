@@ -43,6 +43,51 @@ vi.mock('../services/attendance.service', async (importActual) => {
         return item;
       },
       listImports: async () => [...api.history],
+      listRecords: async () => ({
+        items: [
+          {
+            id: 'rec-1',
+            studentId: 'stu-1',
+            studentCode: 'CS215953',
+            studentName: 'Pham Thanh Huy',
+            studentEmail: 'huy.cs215953@fpt.edu.vn',
+            majorCode: 'CF',
+            cohortVersion: 'K21',
+            semesterCode: 'FA2026',
+            courseCode: 'JPD123',
+            courseName: 'Elementary Japanese 1-A1.2',
+            totalSessions: 30,
+            absentSessions: 7,
+            absentRate: 23.33,
+            result: 'FAIL' as const,
+            updatedAt: '2026-12-02T07:00:00Z',
+          },
+        ],
+        page: 0,
+        pageSize: 12,
+        totalItems: 1,
+        totalPages: 1,
+        semesters: ['FA2026'],
+      }),
+      listStudentRecords: async () => [
+        {
+          id: 'rec-1',
+          studentId: 'stu-1',
+          studentCode: 'CS215953',
+          studentName: 'Pham Thanh Huy',
+          studentEmail: 'huy.cs215953@fpt.edu.vn',
+          majorCode: 'CF',
+          cohortVersion: 'K21',
+          semesterCode: 'FA2026',
+          courseCode: 'JPD123',
+          courseName: 'Elementary Japanese 1-A1.2',
+          totalSessions: 30,
+          absentSessions: 7,
+          absentRate: 23.33,
+          result: 'FAIL' as const,
+          updatedAt: '2026-12-02T07:00:00Z',
+        },
+      ],
     },
   };
 });
@@ -172,10 +217,25 @@ describe('Attendance page', () => {
     const user = userEvent.setup();
     renderAt('/admin/attendance?tab=config');
     const card = await screen.findByRole('region', { name: 'Default condition' });
-    const warn = await within(card).findByLabelText('Warn at (absences)');
+    await user.click(await within(card).findByRole('button', { name: 'Edit default condition' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Default condition' });
+    const warn = within(dialog).getByLabelText('Warn at (absences)');
     await user.clear(warn);
     await user.type(warn, '25');
-    await user.click(within(card).getByRole('button', { name: 'Save default' }));
-    expect(within(card).getByRole('alert')).toHaveTextContent(/cannot be more than the total sessions/);
+    await user.click(within(dialog).getByRole('button', { name: 'Save default' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/cannot be more than the total sessions/);
+  });
+
+  it('lists student attendance records and opens per-student detail modal', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/attendance?tab=students');
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText('CS215953')).toBeInTheDocument();
+    expect(within(table).getByText('JPD123')).toBeInTheDocument();
+
+    await user.click(within(table).getByRole('button', { name: 'View attendance for CS215953' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Pham Thanh Huy/)).toBeInTheDocument();
+    expect(within(dialog).getByText('7 / 30')).toBeInTheDocument();
   });
 });
