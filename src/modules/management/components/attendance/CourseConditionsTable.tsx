@@ -35,49 +35,67 @@ export function CourseConditionsTable({
 }: Props) {
   const columns: StaticColumn<CourseAttendanceRow>[] = [
     {
-      key: 'course',
-      header: 'Course',
-      render: (row) => (
-        <>
-          <span className="font-semibold text-[var(--ink-primary)]">{row.code}</span>
-          {row.name && (
-            <span className="block max-w-[260px] truncate text-xs text-[var(--ink-muted)]">{row.name}</span>
-          )}
-        </>
-      ),
+      key: 'code',
+      header: 'Code',
+      headerClassName: 'w-28',
+      cellClassName: 'whitespace-nowrap',
+      render: (row) => <span className="font-mono text-xs font-semibold text-ink-secondary">{row.code}</span>,
+    },
+    {
+      key: 'name',
+      header: 'Course name',
+      render: (row) =>
+        row.name ? (
+          <span className="block text-[13px] font-medium text-ink-primary" title={row.name}>
+            {row.name}
+          </span>
+        ) : (
+          <span className="text-ink-subtle">—</span>
+        ),
     },
     {
       key: 'sessions',
       header: 'Sessions',
-      align: 'right',
-      render: (row) => row.rule.totalSessions,
+      align: 'center',
+      headerClassName: 'w-24',
+      cellClassName: 'whitespace-nowrap',
+      render: (row) => <span className="tabular-nums">{row.rule.totalSessions}</span>,
     },
     {
       key: 'minAttendance',
       header: 'Min attendance',
-      align: 'right',
-      render: (row) => `${row.rule.minAttendancePercent}%`,
+      align: 'center',
+      headerClassName: 'w-32',
+      cellClassName: 'whitespace-nowrap',
+      render: (row) => <span className="tabular-nums">{row.rule.minAttendancePercent}%</span>,
     },
     {
       key: 'maxAbsent',
       header: 'Max absent',
-      align: 'right',
-      render: (row) => <span className="font-semibold">{maxAbsentSessions(row.rule)}</span>,
+      align: 'center',
+      headerClassName: 'w-28',
+      cellClassName: 'whitespace-nowrap',
+      render: (row) => <span className="font-semibold tabular-nums">{maxAbsentSessions(row.rule)}</span>,
     },
     {
       key: 'warnAt',
       header: 'Warn at',
-      align: 'right',
-      render: (row) => <span className="text-[#b45309]">{row.rule.warnAbsentSessions}</span>,
+      align: 'center',
+      headerClassName: 'w-24',
+      cellClassName: 'whitespace-nowrap',
+      render: (row) => <span className="tabular-nums text-amber-700">{row.rule.warnAbsentSessions}</span>,
     },
     {
       key: 'source',
       header: 'Source',
+      align: 'center',
+      headerClassName: 'w-24',
+      cellClassName: 'whitespace-nowrap',
       render: (row) => (
         <span
           className={cn(
-            'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-            row.custom ? 'bg-[var(--brand-soft)] text-[var(--brand-ink)]' : 'bg-line-soft text-[var(--ink-muted)]',
+            'inline-flex rounded-sm px-2 py-0.5 text-xs font-semibold',
+            row.custom ? 'bg-brand-soft text-brand-ink' : 'bg-line-soft text-ink-muted',
           )}
         >
           {row.custom ? 'Custom' : 'Default'}
@@ -87,14 +105,15 @@ export function CourseConditionsTable({
     {
       key: 'actions',
       header: 'Actions',
-      align: 'right',
+      align: 'center',
+      cellClassName: 'whitespace-nowrap',
       render: (row) => (
-        <div className="inline-flex gap-2">
+        <div className="inline-flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => onEdit(row)}
             aria-label={`Edit ${row.code}`}
-            className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
+            className="rounded-md border border-line px-3 py-1 text-[13px] font-semibold text-ink-primary hover:bg-surface-hover"
           >
             Edit
           </button>
@@ -104,7 +123,7 @@ export function CourseConditionsTable({
               onClick={() => onReset(row)}
               disabled={isRemoving}
               aria-label={`Use default for ${row.code}`}
-              className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+              className="rounded-md px-3 py-1 text-[13px] font-semibold text-ink-muted hover:bg-surface-hover disabled:opacity-50"
             >
               Use default
             </button>
@@ -118,34 +137,31 @@ export function CourseConditionsTable({
 
   if (!loading && !showError && rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-white">
-        <EmptyState
-          icon={customOnly ? <SlidersHorizontal aria-hidden /> : <MagnifyingGlassMinus aria-hidden />}
-          title={customOnly ? 'No custom course conditions yet' : 'No courses match your search'}
-          description={
-            customOnly
-              ? 'Edit any course rule to override the default attendance policy.'
-              : 'Try a different keyword or clear the search filter.'
-          }
-        />
-      </div>
+      <EmptyState
+        className="h-full justify-center"
+        icon={customOnly ? <SlidersHorizontal aria-hidden /> : <MagnifyingGlassMinus aria-hidden />}
+        title={customOnly ? 'No custom course conditions yet' : 'No courses match your search'}
+        description={
+          customOnly
+            ? 'Edit any course rule to override the default attendance policy.'
+            : 'Try a different keyword or clear the search filter.'
+        }
+      />
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--line)]">
-      <StaticTable
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-        loading={loading}
-        error={showError ? 'Could not load the courses.' : undefined}
-        onRetry={onRetry}
-        minWidth="720px"
-        emptyTitle={
-          customOnly ? 'No course has its own condition yet.' : 'No courses match your search.'
-        }
-      />
-    </div>
+    <StaticTable
+      stickyHeader
+      className="min-h-0 flex-1 overflow-auto"
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.id}
+      loading={loading}
+      error={showError ? 'Could not load the courses.' : undefined}
+      onRetry={onRetry}
+      minWidth="720px"
+      emptyTitle={customOnly ? 'No course has its own condition yet.' : 'No courses match your search.'}
+    />
   );
 }

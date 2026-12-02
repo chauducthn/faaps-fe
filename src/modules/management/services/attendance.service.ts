@@ -3,6 +3,9 @@ import { getCsrfHeaders } from '../../../shared/lib/csrf';
 import type {
   AttendanceImportHistoryItem,
   AttendanceImportPreview,
+  AttendanceRecordItem,
+  AttendanceRecordPage,
+  AttendanceRecordQueryParams,
   AttendanceRule,
   CourseAttendanceOverride,
 } from '../types/attendance';
@@ -56,6 +59,12 @@ export const attendanceService = {
 
   listImports: async (): Promise<AttendanceImportHistoryItem[]> =>
     (await apiClient.get<AttendanceImportHistoryItem[]>(`${BASE}/imports`)).data,
+
+  listRecords: async (params: AttendanceRecordQueryParams): Promise<AttendanceRecordPage> =>
+    (await apiClient.get<AttendanceRecordPage>(`${BASE}/records`, { params })).data,
+
+  listStudentRecords: async (studentId: string): Promise<AttendanceRecordItem[]> =>
+    (await apiClient.get<AttendanceRecordItem[]>(`${BASE}/records/student/${studentId}`)).data,
 };
 
 /** CSV text of the import template, with one example row. */
