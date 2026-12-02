@@ -39,32 +39,24 @@ describe('AdvisorReportRatingForm', () => {
     mockSubmitRating.mockResolvedValue({});
   });
 
-  it('renders a single Submit report button and no separate Submit rating button', () => {
+  it('omits Outcome, Rating comment, and Action items fields', () => {
     renderForm();
 
     expect(screen.getByRole('button', { name: 'Submit report' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /submit rating/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /save report/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Outcome')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Rating comment')).not.toBeInTheDocument();
+    expect(screen.queryByText('Action items')).not.toBeInTheDocument();
   });
 
-  it('saves only the report when rating scores are left blank', async () => {
+  it('requires all 4 star ratings before enabling Submit report, then submits both report and rating', async () => {
     renderForm();
 
     await userEvent.type(screen.getByLabelText(/summary/i), 'Reviewed semester plan');
-    await userEvent.click(screen.getByRole('button', { name: 'Submit report' }));
-
-    expect(mockSaveReport).toHaveBeenCalledTimes(1);
-    expect(mockSubmitRating).not.toHaveBeenCalled();
-  });
-
-  it('blocks submit when rating is only partially filled, then submits both when complete', async () => {
-    renderForm();
-
-    await userEvent.type(screen.getByLabelText(/summary/i), 'Reviewed semester plan');
-    await userEvent.click(screen.getByRole('button', { name: 'Overall: 5 stars' }));
-
     expect(screen.getByRole('button', { name: 'Submit report' })).toBeDisabled();
-    expect(screen.getByText(/rate all 4 criteria/i)).toBeInTheDocument();
+    expect(screen.getByText(/please rate all 4 required criteria/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Overall: 5 stars' }));
+    expect(screen.getByRole('button', { name: 'Submit report' })).toBeDisabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Preparation: 4 stars' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cooperation: 5 stars' }));
@@ -76,5 +68,20 @@ describe('AdvisorReportRatingForm', () => {
 
     expect(mockSaveReport).toHaveBeenCalledTimes(1);
     expect(mockSubmitRating).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows updating the report when rating was already submitted', async () => {
+    mockGetRatings.mockResolvedValue({
+      myRating: { overall: 5, criterion1: 5, criterion2: 5, criterion3: 5, comment: '' },
+      counterpartRating: null,
+    });
+    renderForm();
+
+    expect(await screen.findByText(/your rating has been submitted/i)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/summary/i), 'Updated summary');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit report' }));
+
+    expect(mockSaveReport).toHaveBeenCalledTimes(1);
+    expect(mockSubmitRating).not.toHaveBeenCalled();
   });
 });

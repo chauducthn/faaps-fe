@@ -1,31 +1,33 @@
-// Embedded session workspace (center) for the student booking page.
+// Unified session workspace showing Appointment details and Appointment chat together in one single area.
 
-import { useEffect, useState } from 'react';
-import { ChatCircle, ClipboardText } from '@phosphor-icons/react';
-import { formatIsoDay, formatIsoTime } from '@/shared/lib/appointmentDate';
+import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import {
   studentPaneClass,
   studentPaneHeaderClass,
   studentPaneScrollClass,
-  studentSegmentClass,
-  studentSegmentListClass,
 } from '@/shared/components/learning/studentStyles';
-import { BookingStatusBadge } from '../../appointment/components/AppointmentBits';
 import { AppointmentChatPanel } from '../../appointment/components/chat/AppointmentChatPanel';
 import { AppointmentRatingForm, StudentAppointmentReport } from '../../appointment/components/feedback/AppointmentFeedback';
 import { useStudentAppointmentDetail } from '../../appointment/hooks/queries/useAppointmentQueries';
 import { getChatWindowState } from '../../appointment/utils/chatWindow';
 import type { BookedAppointment } from '../../appointment/types/appointment';
+import { AppointmentDetailsSidebar } from './AppointmentDetailsSidebar';
+import { AppointmentSessionHeader } from './AppointmentSessionHeader';
+import { AppointmentSessionProgress } from './AppointmentSessionProgress';
 import {
   getUpcomingSessionNotice,
   isAppointmentLive,
-  isHistoryAppointment,
   UPCOMING_SESSION_STATUSES,
 } from './appointmentSessionHelpers';
 
 export { AppointmentDetailsSidebar } from './AppointmentDetailsSidebar';
+
+// Columns still scroll on short screens, just without a visible scrollbar track.
+const hiddenScrollbarClass = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+// Left rail of the split layout: stacks on top below lg, fixed width beside the main column from lg.
+const railClass = 'shrink-0 space-y-3 border-b border-line-soft bg-surface-page/40 lg:flex-none lg:border-b-0 lg:border-r';
 export {
   findDueAppointment,
   findNextUpcomingAppointment,
@@ -33,25 +35,22 @@ export {
   isHistoryAppointment,
 } from './appointmentSessionHelpers';
 
-/** Center-column workspace for the selected appointment: chat window, live join/status card, report & rating. */
+/** Unified single-area workspace: Appointment details + Chat (side-by-side) + Report/Rating. */
 export function ActiveSessionPane({
   appointmentId,
   appointment,
   isLive,
   nowMs = Date.now(),
+  headerRight,
 }: {
   appointmentId: string;
   appointment?: BookedAppointment | null;
   isLive: boolean;
   nowMs?: number;
+  headerRight?: ReactNode;
 }) {
   const detailQuery = useStudentAppointmentDetail(appointmentId);
   const item = detailQuery.data ?? appointment ?? null;
-  const [showHistoryChat, setShowHistoryChat] = useState(false);
-
-  useEffect(() => {
-    setShowHistoryChat(false);
-  }, [appointmentId]);
 
   if (!item && detailQuery.isLoading) {
     return (
@@ -65,6 +64,10 @@ export function ActiveSessionPane({
   if (!item) {
     return (
       <div className={cn(studentPaneClass, 'flex min-h-0 flex-1 flex-col gap-3 p-4')}>
+        <div className={cn(studentPaneHeaderClass, 'flex-wrap gap-2 px-0 pt-0')}>
+          <h2 className="text-sm font-semibold tracking-tight text-ink-primary">Appointment details</h2>
+          {headerRight}
+        </div>
         <InlineAlert tone="error" role="alert">
           Unable to load this appointment. Please try again.
         </InlineAlert>
@@ -73,124 +76,89 @@ export function ActiveSessionPane({
   }
 
   const live = isLive || (!appointment && isAppointmentLive(item, nowMs));
-  const history = isHistoryAppointment(item, nowMs);
   const mode = item.consultationMode?.toUpperCase() ?? null;
   const isChatMode = mode === 'CHAT';
   const chatState = isChatMode ? getChatWindowState(item, nowMs) : null;
-  const hasFeedback = ['AWAITING_REPORT', 'COMPLETED'].includes(item.status);
-  const canToggleHistoryChat = Boolean(history && isChatMode && chatState);
+  const startMs = new Date(item.startTime).getTime();
+  const hasStarted = !Number.isNaN(startMs) && nowMs >= startMs;
+  const feedbackUnlocked =
+    ['AWAITING_REPORT', 'COMPLETED'].includes(item.status) ||
+    (item.status === 'ACCEPTED' && hasStarted);
+  const showFeedbackSection = ['PENDING', 'ACCEPTED', 'AWAITING_REPORT', 'COMPLETED'].includes(item.status);
+  // Once accepted, the Locked badge alone says enough; only pending needs the extra "advisor confirms" hint.
+  const ratingDisabledReason =
+    item.status === 'PENDING' ? 'Available after advisor confirms and the session starts.' : null;
   const showUpcomingNotice =
     !isChatMode &&
     (item.status === 'PENDING' ||
       live ||
       (UPCOMING_SESSION_STATUSES.has(String(item.status)) && new Date(item.endTime).getTime() >= nowMs));
+  const upcomingNotice = showUpcomingNotice ? getUpcomingSessionNotice(item, mode, live) : null;
 
-  if (isChatMode && chatState && !history && !hasFeedback) {
-    return (
-      <AppointmentChatPanel
-        appointmentId={item.id}
-        role="student"
-        readOnly={chatState.readOnly}
-        disabled={!chatState.enabled}
-        disabledReason={chatState.reason}
-        className="min-h-0 flex-1"
-      />
-    );
-  }
-
-  const title = live
-    ? 'Active advising session'
-    : isChatMode
-      ? showHistoryChat
-        ? 'Session chat history'
-        : hasFeedback
-          ? 'Session follow-up'
-          : 'Chat session'
-      : mode === 'MEET'
-        ? 'Google Meet session'
-        : 'In-person session';
+  const canRate = new Date(item.endTime).getTime() + 7 * 86400000 >= nowMs;
+  const notice = upcomingNotice && (
+    <div className="rounded-lg border border-dashed border-line bg-surface-page/70 px-3 py-2.5">
+      <p className="text-xs font-semibold text-ink-primary">{upcomingNotice.heading}</p>
+      <p className="mt-0.5 text-xs text-ink-muted">{upcomingNotice.body}</p>
+    </div>
+  );
+  const details = (
+    <>
+      <AppointmentDetailsSidebar appointmentId={item.id} appointment={item} embedded />
+      {showFeedbackSection && (
+        <div className="space-y-3">
+          {feedbackUnlocked && <StudentAppointmentReport appointmentId={item.id} />}
+          {canRate && (
+            <AppointmentRatingForm
+              appointmentId={item.id}
+              role="student"
+              disabled={!feedbackUnlocked}
+              disabledReason={ratingDisabledReason}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+  const progress = <AppointmentSessionProgress item={item} nowMs={nowMs} />;
 
   return (
     <div className={cn(studentPaneClass, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
-      <div className={cn(studentPaneHeaderClass, 'flex-wrap gap-2')}>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">{title}</h2>
-            <BookingStatusBadge status={item.status} startTime={item.startTime} endTime={item.endTime} />
-          </div>
-          <p className="mt-0.5 truncate text-xs text-ink-muted">
-            {item.advisorName} · {formatIsoDay(item.startTime)} · {formatIsoTime(item.startTime)} –{' '}
-            {formatIsoTime(item.endTime)}
-          </p>
-        </div>
-        {canToggleHistoryChat && (
-          <div className={cn(studentSegmentListClass, 'h-8 shrink-0')} role="tablist" aria-label="Session view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!showHistoryChat}
-              onClick={() => setShowHistoryChat(false)}
-              className={cn(studentSegmentClass(!showHistoryChat), 'gap-1.5 px-2.5 text-xs')}
-            >
-              <ClipboardText className="size-3.5" aria-hidden />
-              {hasFeedback ? 'Summary' : 'Overview'}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={showHistoryChat}
-              onClick={() => setShowHistoryChat(true)}
-              className={cn(studentSegmentClass(showHistoryChat), 'gap-1.5 px-2.5 text-xs')}
-            >
-              <ChatCircle className="size-3.5" aria-hidden />
-              Chat
-            </button>
-          </div>
-        )}
-      </div>
+      <AppointmentSessionHeader item={item} headerRight={headerRight} />
 
-      {canToggleHistoryChat && showHistoryChat && chatState ? (
-        <div className="flex min-h-0 flex-1 flex-col p-3">
-          <AppointmentChatPanel
-            appointmentId={item.id}
-            role="student"
-            readOnly={chatState.readOnly}
-            disabled={!chatState.enabled}
-            disabledReason={chatState.reason}
-            className="min-h-0 flex-1"
-          />
+      {isChatMode && chatState ? (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <aside
+            aria-label="Session brief"
+            className={cn(studentPaneScrollClass, hiddenScrollbarClass, railClass, 'max-h-56 p-3.5 lg:max-h-none lg:w-[320px]')}
+          >
+            {progress}
+            {details}
+          </aside>
+          <div className="flex min-h-0 flex-1 flex-col p-3">
+            <AppointmentChatPanel
+              appointmentId={item.id}
+              role="student"
+              readOnly={chatState.readOnly}
+              disabled={!chatState.enabled}
+              disabledReason={chatState.reason}
+              className="min-h-0 flex-1"
+            />
+          </div>
         </div>
       ) : (
-        <div className={cn(studentPaneScrollClass, 'min-h-0 flex-1 space-y-3 p-4')}>
-          {hasFeedback && (
-            <div className="space-y-3">
-              <StudentAppointmentReport appointmentId={item.id} />
-              {new Date(item.endTime).getTime() + 7 * 86400000 >= nowMs && (
-                <AppointmentRatingForm appointmentId={item.id} role="student" />
-              )}
-            </div>
-          )}
-
-          {showUpcomingNotice && (() => {
-            const notice = getUpcomingSessionNotice(item, mode, live);
-            return (
-              <div className="rounded-lg border border-dashed border-line bg-surface-page/70 p-5 text-center">
-                <p className="text-[13px] font-semibold text-ink-primary">{notice.heading}</p>
-                <p className="mt-1 text-xs text-ink-muted">{notice.body}</p>
-              </div>
-            );
-          })()}
-
-          {!hasFeedback && !showUpcomingNotice && (
-            <div className="rounded-lg border border-dashed border-line bg-surface-page/70 p-5 text-center">
-              <p className="text-[13px] font-semibold text-ink-primary">This appointment is closed</p>
-              <p className="mt-1 text-xs text-ink-muted">
-                {canToggleHistoryChat
-                  ? 'Review the details in the left panel, or switch to the Chat tab above to read past messages.'
-                  : 'Review the details and notes in the left panel, or switch to Book appointment to schedule a new session.'}
-              </p>
-            </div>
-          )}
+        // Meet / in person: the timeline sits in a rail beside the details, so the pane fits without scrolling.
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <aside
+            aria-label="Session progress"
+            className={cn(studentPaneScrollClass, hiddenScrollbarClass, railClass, 'p-4 lg:w-[300px]')}
+          >
+            {progress}
+            {notice}
+          </aside>
+          <div className={cn(studentPaneScrollClass, hiddenScrollbarClass, 'p-4')}>
+            <div className="mx-auto w-full max-w-2xl space-y-4">{details}</div>
+          </div>
         </div>
       )}
     </div>

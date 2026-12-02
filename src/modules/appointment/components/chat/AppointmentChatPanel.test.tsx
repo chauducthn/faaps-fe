@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppointmentChatPanel } from './AppointmentChatPanel';
+import { appointmentService } from '../../services/appointmentService';
 import type { AppointmentChannelState } from '../../hooks/useAppointmentChannel';
 
 Element.prototype.scrollIntoView = vi.fn();
@@ -55,11 +56,23 @@ vi.mock('../../services/appointmentService', () => ({
   },
 }));
 
-function renderPanel(props: { readOnly?: boolean; disabled?: boolean; disabledReason?: string | null } = {}) {
+type PanelProps = {
+  readOnly?: boolean;
+  disabled?: boolean;
+  disabledReason?: string | null;
+  role?: 'student' | 'advisor';
+};
+
+function renderPanel({ role = 'student', ...props }: PanelProps = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <AppointmentChatPanel appointmentId="a1" role="student" {...props} />
+      <AppointmentChatPanel
+        appointmentId="a1"
+        role={role}
+        onEndSession={role === 'advisor' ? vi.fn() : undefined}
+        {...props}
+      />
     </QueryClientProvider>,
   );
 }
@@ -82,7 +95,7 @@ describe('AppointmentChatPanel', () => {
     expect(await screen.findByText('AI · shared reply')).toBeInTheDocument();
     expect(screen.getByText(/Consider retaking MAD101/i)).toBeInTheDocument();
     expect(screen.getAllByAltText('Nguyen Van A avatar').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.getByText('Online')).toBeInTheDocument();
 
     const input = screen.getByLabelText('Appointment chat message');
     await user.type(input, '@');
@@ -133,5 +146,65 @@ describe('AppointmentChatPanel', () => {
     expect(await screen.findByText(/5 minutes before/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Appointment chat message')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+  });
+
+  it('enables End session only after a non-AI human message exists', async () => {
+    vi.mocked(appointmentService.getChatMessages).mockResolvedValueOnce([
+      {
+        id: 'm-ai-ask',
+        appointmentId: 'a1',
+        senderUserId: 's1',
+        senderRole: 'STUDENT',
+        senderName: 'Student A',
+        invokedByUserId: null,
+        content: '@AI check my GPA',
+        createdAt: '2026-12-02T09:00:00Z',
+      },
+      {
+        id: 'm-ai-reply',
+        appointmentId: 'a1',
+        senderUserId: null,
+        senderRole: 'AI',
+        senderName: null,
+        invokedByUserId: 's1',
+        content: 'Your GPA is 6.54.',
+        createdAt: '2026-12-02T09:00:05Z',
+      },
+    ]);
+
+    const { unmount } = renderPanel({ role: 'advisor' });
+    expect(await screen.findByText(/Your GPA is 6.54/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /end session/i })).toBeDisabled();
+    unmount();
+
+    renderPanel({ role: 'advisor' });
+    expect(await screen.findByText(/Hello, how can I help/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /end session/i })).toBeEnabled();
+  });
+
+  it('never shows End session to the student', async () => {
+    renderPanel({ role: 'student' });
+    expect(await screen.findByText(/Hello, how can I help/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /end session/i })).not.toBeInTheDocument();
+  });
+
+  it('does not send while an IME composition is confirmed with Enter', async () => {
+    vi.mocked(appointmentService.sendChatMessage).mockClear();
+    renderPanel();
+    const input = await screen.findByRole('textbox');
+    fireEvent.change(input, { target: { value: 'da em chao thay' } });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true });
+    expect(appointmentService.sendChatMessage).not.toHaveBeenCalled();
+  });
+
+  it('sends a message once even when Enter fires twice before re-render', async () => {
+    vi.mocked(appointmentService.sendChatMessage).mockClear();
+    renderPanel();
+    const input = await screen.findByRole('textbox');
+    fireEvent.change(input, { target: { value: 'hello em' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(appointmentService.sendChatMessage).toHaveBeenCalledTimes(1));
+    expect(appointmentService.sendChatMessage).toHaveBeenCalledWith('a1', 'student', 'hello em');
   });
 });

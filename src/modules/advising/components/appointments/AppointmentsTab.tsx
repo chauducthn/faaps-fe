@@ -107,8 +107,10 @@ export function AppointmentsTab() {
   };
   const handleSelectAppointment = (appt: AdvisorAppointment) => {
     const endMs = new Date(appt.endTime).getTime();
-    const isUpcoming = appt.status === 'ACCEPTED' && (Number.isNaN(endMs) || endMs >= Date.now());
-    if (isUpcoming) {
+    const isActiveOrUpcoming =
+      (appt.status === 'ACCEPTED' || appt.status === 'AWAITING_REPORT') &&
+      (Number.isNaN(endMs) || endMs + 15 * 60_000 >= Date.now());
+    if (isActiveOrUpcoming) {
       setSelectedId(appt.id);
       setLeftTab('info');
       return;
@@ -130,7 +132,7 @@ export function AppointmentsTab() {
             />
           ) : (
             <section className="flex min-h-[20rem] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs xl:min-h-0">
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4">
                 {query.isError ? (
                   <InlineAlert tone="error" role="alert">
                     Could not load your appointments.{' '}
@@ -147,6 +149,7 @@ export function AppointmentsTab() {
                     isLoading={query.isLoading}
                     onMonthChange={setMonth}
                     onSelectDate={setFocusedDayKey}
+                    onSelectAppointment={handleSelectAppointment}
                     headerEnd={leftToggle}
                   />
                 )}

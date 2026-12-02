@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { apiErrorMessage } from '@/shared/lib/apiError';
 import {
   appointmentService,
-  type AppointmentActionItem,
   type AppointmentRatingInput,
 } from '../../services/appointmentService';
 
@@ -17,7 +17,7 @@ const EMPTY_RATING: AppointmentRatingInput = {
   comment: '',
 };
 
-export function useAdvisorReportForm(appointmentId: string) {
+export function useAdvisorReportForm(appointmentId: string, onSubmitted?: () => void) {
   const qc = useQueryClient();
   const report = useQuery({
     queryKey: ['appointment-report', appointmentId, 'advisor'],
@@ -33,36 +33,33 @@ export function useAdvisorReportForm(appointmentId: string) {
   });
 
   const [summary, setSummary] = useState('');
-  const [outcome, setOutcome] = useState('');
   const [internalNote, setInternalNote] = useState('');
-  const [items, setItems] = useState<AppointmentActionItem[]>([]);
   const [rating, setRating] = useState<AppointmentRatingInput>(EMPTY_RATING);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   useEffect(() => {
     if (!report.data) return;
     setSummary(report.data.summary ?? '');
-    setOutcome(report.data.outcome ?? '');
     setInternalNote(report.data.internalNote ?? '');
-    setItems(report.data.actionItems ?? []);
   }, [report.data]);
 
   const alreadyRated = ratingSubmitted || Boolean(ratings.data?.myRating);
   const scores = [rating.overall, rating.criterion1, rating.criterion2, rating.criterion3];
-  const allScores = scores.every((s) => s >= 1);
-  const partialRating = !alreadyRated && scores.some((s) => s > 0) && !allScores;
+  const ratedCount = scores.filter((s) => s >= 1).length;
+  const allScores = ratedCount === 4;
+  const ratingIncomplete = !alreadyRated && !allScores;
 
   const submit = useMutation({
     mutationFn: async () => {
       const saved = await appointmentService.saveReport(appointmentId, {
         summary,
-        outcome,
+        outcome: '',
         internalNote,
-        actionItems: items,
+        actionItems: [],
       });
       let rated = false;
       if (!alreadyRated && allScores) {
-        await appointmentService.submitRating(appointmentId, 'advisor', rating);
+        await appointmentService.submitRating(appointmentId, 'advisor', { ...rating, comment: '' });
         rated = true;
       }
       return { saved, rated };
@@ -76,23 +73,23 @@ export function useAdvisorReportForm(appointmentId: string) {
         qc.invalidateQueries({ queryKey: ['appointment-rating', appointmentId] });
       }
       toast.success(rated ? 'Consultation report and rating submitted.' : 'Consultation report saved.');
+      onSubmitted?.();
     },
-    onError: () => toast.error('Could not submit the consultation report.'),
+    onError: (error) => toast.error(apiErrorMessage(error, 'Could not submit the consultation report.')),
   });
 
   const counterpart = ratings.data?.counterpartRating;
   const counterpartSummary = counterpart
-    ? `Student feedback: ${counterpart.overall}/5${counterpart.comment ? ` · ${counterpart.comment}` : ''}`
+    ? `Student feedback: ${counterpart.overall}/5`
     : null;
 
   return {
     summary, setSummary,
-    outcome, setOutcome,
     internalNote, setInternalNote,
-    items, setItems,
     rating, setRating,
+    ratedCount,
     alreadyRated,
-    partialRating,
+    ratingIncomplete,
     counterpartSummary,
     isLoading: report.isLoading,
     revisions: revisions.data ?? [],

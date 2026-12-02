@@ -6,79 +6,55 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { ModalFooter, ModalHeader, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { useDeleteHistoryAppointmentsMutation } from '../../appointment/hooks/mutations/useAppointmentMutations';
 
+/** Always-visible History toolbar: per-card checkboxes feed it, so there is no separate selection mode. */
 export function HistoryBulkToolbar({
-  totalCount,
-  selecting,
   selectedCount,
   allSelected,
-  onStartSelect,
-  onCancelSelect,
+  onClearSelection,
   onToggleSelectAll,
   onRequestDelete,
 }: {
-  totalCount: number;
-  selecting: boolean;
   selectedCount: number;
   allSelected: boolean;
-  onStartSelect: () => void;
-  onCancelSelect: () => void;
+  onClearSelection: () => void;
   onToggleSelectAll: () => void;
   onRequestDelete: () => void;
 }) {
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft bg-surface-page/60 px-3 py-1.5">
-      {selecting ? (
-        <>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-secondary">
-            <input
-              type="checkbox"
-              checked={allSelected}
-              onChange={onToggleSelectAll}
-              className="size-3.5 rounded-sm border-line accent-brand"
-            />
-            Select all
-            <span className="tabular-nums text-ink-subtle">({selectedCount})</span>
-          </label>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onCancelSelect}
-              className="inline-flex h-6 items-center rounded-md px-2 text-[11px] font-medium text-ink-secondary hover:bg-surface-hover"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={selectedCount === 0}
-              onClick={onRequestDelete}
-              className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-md bg-red-600 px-2 text-[11px] font-semibold text-white',
-                'transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50',
-              )}
-            >
-              <Trash className="size-3" aria-hidden />
-              Delete ({selectedCount})
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <span className="text-[11px] tabular-nums text-ink-subtle">
-            {totalCount} past {totalCount === 1 ? 'appointment' : 'appointments'}
-          </span>
+      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-secondary">
+        <input
+          type="checkbox"
+          checked={allSelected}
+          onChange={onToggleSelectAll}
+          className="size-3.5 rounded-sm border-line accent-brand"
+        />
+        Select all
+        <span className="tabular-nums text-ink-subtle">({selectedCount})</span>
+      </label>
+      <div className="flex items-center gap-1.5">
+        {selectedCount > 0 && (
           <button
             type="button"
-            onClick={onStartSelect}
-            className={cn(
-              'inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] font-medium',
-              'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
-            )}
+            onClick={onClearSelection}
+            className="inline-flex h-6 items-center rounded-md px-2 text-[11px] font-medium text-ink-secondary hover:bg-surface-hover"
           >
-            <Trash className="size-3" aria-hidden />
-            Select to delete
+            Clear
           </button>
-        </>
-      )}
+        )}
+        <button
+          type="button"
+          disabled={selectedCount === 0}
+          onClick={onRequestDelete}
+          className={cn(
+            'inline-flex h-6 items-center gap-1 rounded-md bg-red-600 px-2 text-[11px] font-semibold text-white',
+            'transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50',
+          )}
+        >
+          <Trash className="size-3" aria-hidden />
+          Delete ({selectedCount})
+        </button>
+      </div>
     </div>
   );
 }

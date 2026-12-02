@@ -1,6 +1,6 @@
 // Week-paged date picker with live availability hints and quick actions.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { addDays, toDateKey } from '../../../shared/lib/appointmentDate';
 import { APPOINTMENT_QUERY_KEYS } from '../hooks/queries/useAppointmentQueries';
@@ -20,6 +20,8 @@ interface DateSelectorProps {
   days?: number;
   /** The chosen advisor, so free-slot counts match them. Empty falls back to the student's assigned advisor. */
   advisorId?: string | null;
+  /** Optional compact control rendered on the far right of the calendar header. */
+  headerRight?: ReactNode;
 }
 
 export function DateSelector({
@@ -28,40 +30,36 @@ export function DateSelector({
   timeWindow,
   days = 28,
   advisorId,
+  headerRight,
 }: DateSelectorProps) {
   const today = useMemo(() => startOfDay(new Date()), []);
   const todayKey = toDateKey(today);
   const maxDate = useMemo(() => addDays(today, days - 1), [today, days]);
   const maxKey = toDateKey(maxDate);
 
-  const [weekOffset, setWeekOffset] = useState(0);
-
+  const allDays = useMemo(() => Array.from({ length: days }, (_, i) => addDays(today, i)), [today, days]);
+  const allKeys = useMemo(() => allDays.map(toDateKey), [allDays]);
   const selected = useMemo(() => new Date(`${value}T00:00:00`), [value]);
-  const weekStart = useMemo(() => addDays(today, weekOffset * 7), [today, weekOffset]);
-  const visibleDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
-  const visibleKeys = useMemo(() => visibleDays.map(toDateKey), [visibleDays]);
+  const selectedIdx = useMemo(() => Math.max(0, allKeys.indexOf(value)), [allKeys, value]);
+
+  const [visibleStart, setVisibleStart] = useState(0);
 
   useEffect(() => {
     const diff = Math.round((startOfDay(selected).getTime() - today.getTime()) / DAY_MS);
-    if (diff < 0) {
-      setWeekOffset(0);
-      return;
+    if (diff >= 0 && diff < days) {
+      setVisibleStart((prev) => (diff < prev || diff >= prev + 7 ? Math.max(0, diff - 1) : prev));
     }
-    const needed = Math.floor(diff / 7);
-    if (value < visibleKeys[0] || value > visibleKeys[visibleKeys.length - 1]) {
-      setWeekOffset(needed);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [selected, today, days]);
 
   const slotQueries = useQueries({
-    queries: visibleDays.map((day) => {
+    queries: allDays.map((day, idx) => {
       const key = toDateKey(day);
       const outOfRange = key < todayKey || key > maxKey;
+      const inWindow = (idx >= visibleStart - 2 && idx <= visibleStart + 9) || idx === selectedIdx;
       return {
         queryKey: APPOINTMENT_QUERY_KEYS.availableSlots(key, advisorId ?? undefined),
         queryFn: () => appointmentService.getAvailableSlots(key, advisorId ?? undefined),
-        enabled: !outOfRange,
+        enabled: !outOfRange && inWindow,
         staleTime: 1000 * 30,
       };
     }),
@@ -70,16 +68,13 @@ export function DateSelector({
   const counts = useMemo(
     () =>
       Object.fromEntries(
-        visibleKeys.map((key, i) => {
+        allKeys.map((key, i) => {
           const data = slotQueries[i]?.data;
           return [key, data ? filterSlotsByWindow(data, timeWindow).length : null];
         }),
       ) as Record<string, number | null>,
-    [visibleKeys, slotQueries, timeWindow],
+    [allKeys, slotQueries, timeWindow],
   );
-
-  const canPrevWeek = weekOffset > 0;
-  const canNextWeek = toDateKey(weekStart) <= maxKey && toDateKey(addDays(weekStart, 7)) <= maxKey;
 
   return (
     <div className="rounded-lg border border-line bg-white p-4 shadow-2xs">
@@ -87,19 +82,17 @@ export function DateSelector({
         selected={selected}
         today={today}
         selectedCount={counts[value] ?? null}
+        headerRight={headerRight}
       />
 
       <DateSelectorWeekStrip
-        visibleDays={visibleDays}
+        days={allDays}
         value={value}
         todayKey={todayKey}
         maxKey={maxKey}
         counts={counts}
         loadingFlags={slotQueries.map((q) => q.isLoading)}
-        canPrevWeek={canPrevWeek}
-        canNextWeek={canNextWeek}
-        onPrevWeek={() => setWeekOffset((w) => Math.max(0, w - 1))}
-        onNextWeek={() => setWeekOffset((w) => w + 1)}
+        onVisibleRangeChange={setVisibleStart}
         onSelect={onChange}
       />
     </div>

@@ -96,13 +96,27 @@ describe('StudentAppointments', () => {
     expect(onViewDetails).toHaveBeenCalledTimes(1);
     expect(onViewDetails).toHaveBeenCalledWith(upcomingItem);
 
-    await user.click(screen.getByRole('button', { name: 'Reschedule' }));
+    // Both actions sit behind one "more" menu; neither opening it nor picking an item opens the details.
+    await user.click(screen.getByRole('button', { name: 'Appointment actions' }));
+    expect(onViewDetails).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('menuitem', { name: 'Reschedule' }));
     expect(screen.getByTestId('reschedule-modal')).toHaveTextContent('Reschedule appt-1');
     expect(onViewDetails).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Appointment actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Cancel appointment' }));
     expect(screen.getByTestId('cancel-modal')).toHaveTextContent('Cancel appt-1');
     expect(onViewDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Cancel once the advisor has accepted, but keeps Reschedule', async () => {
+    const user = userEvent.setup();
+    renderList({ appointments: [{ ...upcomingItem, status: 'ACCEPTED' }] });
+
+    await user.click(screen.getByRole('button', { name: 'Appointment actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Reschedule' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Cancel appointment' })).not.toBeInTheDocument();
   });
 
   it('switches to History tab, hides open-only actions, and opens details on card click', async () => {
@@ -114,8 +128,7 @@ describe('StudentAppointments', () => {
 
     expect(screen.getByText('Tran Thi B')).toBeInTheDocument();
     expect(screen.getByText('Meet')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Appointment actions' })).not.toBeInTheDocument();
 
     await user.click(screen.getByText('Tran Thi B'));
     expect(onViewDetails).toHaveBeenCalledWith(pastItem);
@@ -139,14 +152,21 @@ describe('StudentAppointments', () => {
     });
 
     await user.click(screen.getByRole('tab', { name: /History \(2\)/i }));
-    await user.click(screen.getByRole('button', { name: /select to delete/i }));
-
+    // The bulk toolbar is always visible in History; there is no separate selection mode.
+    expect(screen.queryByRole('button', { name: /select to delete/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Delete \(0\)/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
 
-    // Clicking card in selection mode selects instead of opening details.
-    await user.click(screen.getByText('Tran Thi B'));
+    // The checkbox selects; the card body still opens details.
+    await user.click(screen.getByLabelText('Select appointment with Tran Thi B'));
     expect(onViewDetails).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /Delete \(1\)/i })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('button', { name: /Delete \(0\)/i })).toBeDisabled();
+
+    await user.click(screen.getByText('Tran Thi B'));
+    expect(onViewDetails).toHaveBeenCalledWith(pastItem);
 
     await user.click(screen.getByLabelText(/select all/i));
     expect(screen.getByRole('button', { name: /Delete \(2\)/i })).toBeEnabled();

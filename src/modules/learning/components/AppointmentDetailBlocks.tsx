@@ -1,8 +1,17 @@
 // Presentational blocks used inside AppointmentDetailsSidebar.
 
 import type { ReactNode } from 'react';
-import { ArrowSquareOut, MapPin, VideoCamera } from '@phosphor-icons/react';
+import { ArrowSquareOut, ChatCircle, MapPin, VideoCamera, type Icon } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+
+/** Maps a consultation mode to its display label and icon. */
+export function getConsultationFormat(consultationMode?: string | null): { label: string; Icon: Icon } {
+  const mode = consultationMode?.toUpperCase();
+  if (mode === 'OFFLINE') return { label: 'In person', Icon: MapPin };
+  if (mode === 'MEET') return { label: 'Google Meet', Icon: VideoCamera };
+  if (mode === 'CHAT') return { label: 'Chat', Icon: ChatCircle };
+  return { label: '—', Icon: ChatCircle };
+}
 
 export function DetailCell({
   icon,
@@ -62,30 +71,6 @@ export function DetailLine({
         {trailing}
       </span>
     </div>
-  );
-}
-
-export function NoteBlock({
-  label,
-  content,
-  tone = 'neutral',
-}: {
-  label: string;
-  content: string;
-  tone?: 'neutral' | 'brand';
-}) {
-  return (
-    <section className="space-y-1">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{label}</p>
-      <p
-        className={cn(
-          'whitespace-pre-wrap rounded-lg border px-2.5 py-2 text-xs leading-relaxed text-ink-primary',
-          tone === 'brand' ? 'border-brand/25 bg-brand-soft/50' : 'border-line bg-surface-page',
-        )}
-      >
-        {content}
-      </p>
-    </section>
   );
 }
 

@@ -55,6 +55,7 @@ export interface AppointmentRatings {
 export interface GoogleCalendarStatus {
   configured: boolean;
   connected: boolean;
+  fallbackAvailable?: boolean;
   googleEmail: string;
 }
 

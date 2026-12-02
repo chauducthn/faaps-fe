@@ -10,63 +10,67 @@ import {
 
 interface AppointmentModalFooterProps {
   status: string;
+  startTime: string;
   endTime: string;
   mode: ActionMode;
   isUpdating: boolean;
   isCancelling: boolean;
-  onClose: () => void;
   onBack: () => void;
   onEnterMode: (mode: ActionMode) => void;
   onAccept: () => void;
   onReject: () => void;
   onCancel: () => void;
   onNoShow: () => void;
-  onComplete: () => void;
-  onSaveSummary: () => void;
+  /** The report is written in the Report & Rating tab only; completing means filing it there. */
+  onOpenReport: () => void;
 }
 
 export function AppointmentModalFooter({
   status,
+  startTime,
   endTime,
   mode,
   isUpdating,
   isCancelling,
-  onClose,
   onBack,
   onEnterMode,
   onAccept,
   onReject,
   onCancel,
   onNoShow,
-  onComplete,
-  onSaveSummary,
+  onOpenReport,
 }: AppointmentModalFooterProps) {
   const isPending = status === 'PENDING';
   const isAccepted = status === 'ACCEPTED';
   const isAwaitingReport = status === 'AWAITING_REPORT';
-  const isCompleted = status === 'COMPLETED';
-  const hasEnded = new Date(endTime).getTime() <= Date.now();
+  const nowMs = Date.now();
+  // Cancelling is only possible before the start (the backend refuses afterwards), so hide it once it began.
+  const hasStarted = new Date(startTime).getTime() <= nowMs;
+  const hasEnded = new Date(endTime).getTime() <= nowMs;
+  const inSession = isAccepted && hasStarted && !hasEnded;
   const busy = isUpdating || isCancelling;
+  // Closing lives on the header X; with no idle actions left (e.g. rejected, cancelled) the footer would be empty.
+  const hasIdleActions = isPending || isAccepted || isAwaitingReport;
+  if (mode === 'idle' && !hasIdleActions) return null;
 
   const hint =
     mode !== 'idle'
       ? null
       : isPending
         ? 'Accept to hold the slot, or reject with a reason.'
-        : isAccepted
-          ? 'Accepted — cancel with notice or record the outcome after the session.'
-          : null;
+        : inSession
+          ? 'Session in progress. It can no longer be cancelled.'
+          : isAccepted && !hasStarted
+            ? 'Accepted. You can still cancel with notice before the session starts.'
+            : null;
 
   return (
     <ModalFooter start={hint ? <span className="text-xs text-ink-muted">{hint}</span> : undefined}>
-      <button
-        type="button"
-        onClick={mode === 'idle' ? onClose : onBack}
-        disabled={busy}
-        className={modalButtonClass('secondary')}
-      >
-        {mode === 'idle' ? 'Close' : 'Back'}
-      </button>
+      {mode !== 'idle' && (
+        <button type="button" onClick={onBack} disabled={busy} className={modalButtonClass('secondary')}>
+          Back
+        </button>
+      )}
 
       {isPending && mode === 'idle' && (
         <>
@@ -102,10 +106,12 @@ export function AppointmentModalFooter({
 
       {isAccepted && mode === 'idle' && (
         <>
-          <button type="button" onClick={() => onEnterMode('cancel')} disabled={busy} className={modalButtonClass('secondary')}>
-            <XCircle className="size-4" aria-hidden />
-            Cancel appointment
-          </button>
+          {!hasStarted && (
+            <button type="button" onClick={() => onEnterMode('cancel')} disabled={busy} className={modalButtonClass('secondary')}>
+              <XCircle className="size-4" aria-hidden />
+              Cancel appointment
+            </button>
+          )}
           {hasEnded && (
             <button
               type="button"
@@ -117,19 +123,6 @@ export function AppointmentModalFooter({
             >
               <UserX className="size-4" aria-hidden />
               No-show
-            </button>
-          )}
-          {hasEnded && (
-            <button
-              type="button"
-              onClick={() => onEnterMode('complete')}
-              disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
-              title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
-              aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-              className={modalButtonClass('primary')}
-            >
-              <CheckCircle2 className="size-4" aria-hidden />
-              Complete
             </button>
           )}
         </>
@@ -149,17 +142,6 @@ export function AppointmentModalFooter({
         </button>
       )}
 
-      {(isAccepted || isAwaitingReport) && mode === 'complete' && (
-        <button type="button" onClick={onComplete} disabled={isUpdating} className={modalButtonClass('primary')}>
-          {isUpdating ? (
-            <SpinnerGap className="size-4 animate-spin" aria-hidden />
-          ) : (
-            <CheckCircle2 className="size-4" aria-hidden />
-          )}
-          Confirm completion
-        </button>
-      )}
-
       {isAwaitingReport && mode === 'idle' && (
         <>
           <button type="button" onClick={() => onEnterMode('noShow')} className={modalButtonClass('secondary')}>
@@ -167,37 +149,18 @@ export function AppointmentModalFooter({
           </button>
           <button
             type="button"
-            onClick={() => onEnterMode('complete')}
+            onClick={onOpenReport}
             disabled={busy || !APPOINTMENT_RESULT_UPDATE_ENABLED}
             title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
             aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
             className={modalButtonClass('primary')}
           >
             <CheckCircle2 className="size-4" aria-hidden />
-            Complete
+            Write report
           </button>
         </>
       )}
 
-      {isCompleted && mode === 'idle' && (
-        <button
-          type="button"
-          onClick={() => onEnterMode('editSummary')}
-          disabled={isUpdating || !APPOINTMENT_RESULT_UPDATE_ENABLED}
-          title={APPOINTMENT_RESULT_UPDATE_ENABLED ? undefined : FEATURE_PENDING_TOOLTIP}
-          aria-disabled={!APPOINTMENT_RESULT_UPDATE_ENABLED}
-          className={modalButtonClass('primary')}
-        >
-          Edit summary
-        </button>
-      )}
-
-      {isCompleted && mode === 'editSummary' && (
-        <button type="button" onClick={onSaveSummary} disabled={isUpdating} className={modalButtonClass('primary')}>
-          {isUpdating && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
-          Save summary
-        </button>
-      )}
     </ModalFooter>
   );
 }

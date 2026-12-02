@@ -40,7 +40,6 @@ export function StudentAppointments({
   const [tab, setTab] = useState<'upcoming' | 'history'>('upcoming');
   const [cancelling, setCancelling] = useState<BookedAppointment | null>(null);
   const [rescheduling, setRescheduling] = useState<BookedAppointment | null>(null);
-  const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[]>([]);
 
@@ -54,10 +53,7 @@ export function StudentAppointments({
   const activeSelectedIds = selectedIds.filter((id) => historyIdSet.has(id));
   const allHistorySelected = history.length > 0 && activeSelectedIds.length === history.length;
 
-  const exitSelection = () => {
-    setSelecting(false);
-    setSelectedIds([]);
-  };
+  const clearSelection = () => setSelectedIds([]);
 
   const toggleSelectId = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -74,8 +70,8 @@ export function StudentAppointments({
         <div className={studentSegmentListClass} role="tablist" aria-label="Appointment list">
           {(
             [
-              ['upcoming', `Upcoming (${upcoming.length})`],
-              ['history', `History (${history.length})`],
+              ['upcoming', 'Upcoming'],
+              ['history', 'History'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -85,9 +81,9 @@ export function StudentAppointments({
               aria-selected={tab === key}
               onClick={() => {
                 setTab(key);
-                exitSelection();
+                clearSelection();
               }}
-              className={cn(studentSegmentClass(tab === key), 'px-2.5 py-1 text-xs tabular-nums')}
+              className={cn(studentSegmentClass(tab === key), 'px-2.5 py-1 text-xs')}
             >
               {label}
             </button>
@@ -97,18 +93,15 @@ export function StudentAppointments({
 
       {tab === 'history' && !isLoading && !isError && history.length > 0 && (
         <HistoryBulkToolbar
-          totalCount={history.length}
-          selecting={selecting}
           selectedCount={activeSelectedIds.length}
           allSelected={allHistorySelected}
-          onStartSelect={() => setSelecting(true)}
-          onCancelSelect={exitSelection}
+          onClearSelection={clearSelection}
           onToggleSelectAll={toggleSelectAll}
           onRequestDelete={() => setConfirmDeleteIds(activeSelectedIds)}
         />
       )}
 
-      <div className={cn(studentPaneScrollClass, 'p-2.5')}>
+      <div className={cn(studentPaneScrollClass, 'flex flex-col p-2.5')}>
         {isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -116,7 +109,7 @@ export function StudentAppointments({
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-10 text-center">
             <p className="text-sm font-semibold text-ink-primary">Unable to load your appointments</p>
             <button
               type="button"
@@ -130,9 +123,11 @@ export function StudentAppointments({
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <p className="rounded-md bg-surface-page px-4 py-10 text-center text-sm text-ink-muted">
-            {tab === 'upcoming' ? 'No upcoming appointments. Pick a slot to book one.' : 'No past appointments yet.'}
-          </p>
+          <div className="flex flex-1 items-center justify-center rounded-md bg-surface-page px-4 py-10 text-center text-sm text-ink-muted">
+            <p>
+              {tab === 'upcoming' ? 'No upcoming appointments. Pick a slot to book one.' : 'No past appointments yet.'}
+            </p>
+          </div>
         ) : (
           <ul className="space-y-2">
             {visible.map((item) => (
@@ -142,7 +137,7 @@ export function StudentAppointments({
                 isOpen={isOpen(item)}
                 isUpcomingTab={tab === 'upcoming'}
                 selected={selectedAppointmentId === item.id}
-                selectable={tab === 'history' && selecting}
+                selectable={tab === 'history'}
                 checked={activeSelectedIds.includes(item.id)}
                 onToggleSelect={toggleSelectId}
                 onViewDetails={onViewDetails}
@@ -160,7 +155,7 @@ export function StudentAppointments({
         ids={confirmDeleteIds}
         onClose={() => setConfirmDeleteIds([])}
         onDeleted={(ids) => {
-          exitSelection();
+          clearSelection();
           onDeletedAppointments?.(ids);
         }}
       />

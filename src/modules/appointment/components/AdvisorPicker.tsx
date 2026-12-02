@@ -44,6 +44,8 @@ interface AdvisorPickerProps {
   onRetry?: () => void;
   /** Sizing from the page, e.g. to fill a workspace column. The list scrolls inside. */
   className?: string;
+  /** When true, omits the outer pane chrome and header so it composes cleanly inside ModalHeader/ModalFooter. */
+  embedded?: boolean;
 }
 
 function initialsOf(name: string | null | undefined) {
@@ -66,6 +68,7 @@ export function AdvisorPicker({
   isError,
   onRetry,
   className,
+  embedded = false,
 }: AdvisorPickerProps) {
   const [query, setQuery] = useState('');
   const [majorFilter, setMajorFilter] = useState('');
@@ -195,21 +198,28 @@ export function AdvisorPicker({
   }
 
   return (
-    <div className={cn(studentPaneClass, className)}>
-      <div className={studentPaneHeaderClass}>
-        <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
-          <UserRound className="size-3.5" aria-hidden />
-          Choose an advisor
-        </p>
-        {!isLoading && advisorsWithSlots.length > 0 && (
-          <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">
-            {hasFilter ? `${filteredAdvisors.length} / ${advisorsWithSlots.length}` : advisorsWithSlots.length}
-          </span>
-        )}
-      </div>
+    <div className={cn(embedded ? 'flex min-h-0 flex-1 flex-col' : studentPaneClass, className)}>
+      {!embedded && (
+        <div className={studentPaneHeaderClass}>
+          <p className={cn(studentEyebrowClass, 'flex items-center gap-1.5')}>
+            <UserRound className="size-3.5" aria-hidden />
+            Choose an advisor
+          </p>
+          {!isLoading && advisorsWithSlots.length > 0 && (
+            <span className="text-[11px] font-semibold tabular-nums text-ink-subtle">
+              {hasFilter ? `${filteredAdvisors.length} / ${advisorsWithSlots.length}` : advisorsWithSlots.length}
+            </span>
+          )}
+        </div>
+      )}
 
       {!isLoading && advisorsWithSlots.length > 0 && (
-        <div className="flex shrink-0 items-center gap-1.5 border-b border-line-soft px-2.5 py-2">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-2 border-b border-line-soft',
+            embedded ? 'bg-surface-page/50 px-6 py-3' : 'px-2.5 py-2',
+          )}
+        >
           <div className="relative min-w-0 flex-1">
             <MagnifyingGlass
               aria-hidden
@@ -374,7 +384,7 @@ export function AdvisorPicker({
         </div>
       )}
 
-      <div className={cn(studentPaneScrollClass, 'p-2')}>
+      <div className={cn(studentPaneScrollClass, embedded ? 'px-6 py-4' : 'p-2')}>
 
       {isLoading ? (
         <div className="flex flex-col gap-1.5">
