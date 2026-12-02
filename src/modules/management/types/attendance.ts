@@ -48,6 +48,41 @@ export interface AttendanceImportHistoryItem {
   confirmedAt: string;
 }
 
+export interface AttendanceRecordItem {
+  id: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  majorCode: string | null;
+  cohortVersion: string | null;
+  semesterCode: string;
+  courseCode: string;
+  courseName: string;
+  totalSessions: number;
+  absentSessions: number;
+  absentRate: number;
+  result: AttendanceResult;
+  updatedAt: string;
+}
+
+export interface AttendanceRecordPage {
+  items: AttendanceRecordItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  semesters: string[];
+}
+
+export interface AttendanceRecordQueryParams {
+  search?: string;
+  semester?: string;
+  result?: 'ALL' | AttendanceResult;
+  page?: number;
+  size?: number;
+}
+
 /** Number of sessions a student may miss before failing the attendance condition. */
 export function maxAbsentSessions(rule: AttendanceRule): number {
   return Math.floor((rule.totalSessions * (100 - rule.minAttendancePercent)) / 100);

@@ -54,24 +54,19 @@ export function AttendanceConfigTab() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <DefaultRuleCard rule={defaultRule.data} />
+    <section
+      aria-label="Attendance configuration"
+      className="admin-fill overflow-hidden rounded-lg border border-line/80 bg-white shadow-2xs"
+    >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line-soft px-4 py-2.5">
+        <DefaultRuleCard rule={defaultRule.data} />
 
-      <section aria-labelledby="course-rules" className="overflow-hidden rounded-lg border border-line/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-5 py-3.5">
-          <div>
-            <h2 id="course-rules" className="text-sm font-bold text-ink-primary">
-              Course conditions
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {byCourse.size === 1 ? '1 course has its own condition.' : `${byCourse.size} courses have their own condition.`} Edit a course to change it.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-line-soft bg-surface-page/50 px-4 py-3 lg:flex-nowrap">
-          <div className="relative min-w-0 flex-1 basis-full lg:basis-auto">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+        <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto xl:flex-nowrap">
+          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-initial">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle"
+              aria-hidden
+            />
             <input
               value={search}
               onChange={(e) => {
@@ -80,7 +75,10 @@ export function AttendanceConfigTab() {
               }}
               placeholder="Search by course code or name..."
               aria-label="Search courses"
-              className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-7 text-[13px] text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              className={
+                'h-9 w-full rounded-md border border-line bg-white pl-9 pr-7 text-[13px] text-ink-primary ' +
+                'placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15'
+              }
             />
             {search && (
               <button
@@ -96,7 +94,12 @@ export function AttendanceConfigTab() {
               </button>
             )}
           </div>
-          <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 text-[13px] font-medium text-ink-secondary hover:border-ink-subtle/50">
+          <label
+            className={
+              'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-line ' +
+              'bg-white px-3 text-[13px] font-medium text-ink-secondary hover:border-ink-subtle/50'
+            }
+          >
             <input
               type="checkbox"
               checked={customOnly}
@@ -116,28 +119,31 @@ export function AttendanceConfigTab() {
               setCustomOnly(false);
               setPage(0);
             }}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[13px] font-medium text-ink-muted transition-colors hover:border-brand hover:text-brand-ink disabled:cursor-default disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink-muted"
+            className={
+              'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-white px-3 ' +
+              'text-[13px] font-medium text-ink-muted transition-colors hover:border-brand hover:text-brand-ink ' +
+              'disabled:cursor-default disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink-muted'
+            }
           >
             <RotateCcw className="size-3.5" /> Reset
           </button>
         </div>
+      </div>
 
-        <div className="min-h-[420px] p-4 sm:p-5">
-          <CourseConditionsTable
-            rows={visible}
-            loading={loading}
-            isError={courses.isError}
-            customOnly={customOnly}
-            isRemoving={removeOverride.isPending}
-            onRetry={() => courses.refetch()}
-            onEdit={setEditing}
-            onReset={reset}
-          />
-          <div className="mt-4">
-            <Pagination page={page} pageSize={PAGE_SIZE} total={total} noun="courses" onChange={setPage} />
-          </div>
-        </div>
-      </section>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <CourseConditionsTable
+          rows={visible}
+          loading={loading}
+          isError={courses.isError}
+          customOnly={customOnly}
+          isRemoving={removeOverride.isPending}
+          onRetry={() => courses.refetch()}
+          onEdit={setEditing}
+          onReset={reset}
+        />
+      </div>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} noun="courses" onChange={setPage} />
 
       {editing && (
         <CourseRuleModal
@@ -153,6 +159,6 @@ export function AttendanceConfigTab() {
           }}
         />
       )}
-    </div>
+    </section>
   );
 }
