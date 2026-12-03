@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
+import { guardStompSession } from '@/shared/lib/stompSessionGuard';
 import type { AppointmentChatMessage } from '../services/appointmentService';
 
 export const appointmentChatKey = (id: string) => ['appointment-chat', id] as const;
@@ -88,9 +89,11 @@ export function useAppointmentChannel(
     });
 
     let consecutiveFailures = 0;
+    const session = guardStompSession(client);
 
     client.onConnect = () => {
       consecutiveFailures = 0;
+      session.connected();
       setConnected(true);
       queryClient.invalidateQueries({ queryKey: appointmentChatKey(id) });
       client.subscribe('/user/queue/appointments', (frame) => {
@@ -185,6 +188,7 @@ export function useAppointmentChannel(
     client.onDisconnect = () => setConnected(false);
     client.onWebSocketClose = () => {
       setConnected(false);
+      session.closed();
       consecutiveFailures += 1;
       const delay = RECONNECT_DELAYS_MS[Math.min(consecutiveFailures - 1, RECONNECT_DELAYS_MS.length - 1)];
       client.reconnectDelay = delay;
@@ -196,6 +200,7 @@ export function useAppointmentChannel(
     const ensureConnected = () => {
       if (!client.connected && !client.active) {
         consecutiveFailures = 0;
+        session.reset();
         client.reconnectDelay = RECONNECT_DELAYS_MS[0];
         client.activate();
       }
