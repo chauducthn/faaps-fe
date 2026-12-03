@@ -1,7 +1,7 @@
 // Integrated Advising Requests workspace inside the Student Book Appointment "Tickets" tab:
-// left pane shows the status-filtered ticket grid + detail modal; right rail hosts the New Ticket form.
+// left pane shows the filterable, searchable ticket table + detail modal; right rail hosts the New Ticket form.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PlusCircle, Ticket, User } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -12,8 +12,7 @@ import {
 import { useMyAdvisingRequests } from '../hooks/queries/useStudentQueries';
 import { AdvisingRequestDetailModal } from './AdvisingRequestDetailModal';
 import { AdvisingRequestForm } from './AdvisingRequestForm';
-import { RequestBoard, RequestBoardError, RequestBoardSkeleton } from './request-board/RequestBoard';
-import { groupByColumn } from './request-board/requestBoardModel';
+import { BookingTicketTable } from './BookingTicketTable';
 
 interface BookingTicketPaneProps {
   assignedAdvisorName: string | null;
@@ -33,22 +32,31 @@ export function BookingTicketPane({
     if (initialTicketId) setOpenId(initialTicketId);
   }, [initialTicketId]);
 
-  const grouped = useMemo(() => groupByColumn(data ?? []), [data]);
-  const totalCount = data?.length ?? 0;
+  const requests = data ?? [];
 
   return (
     <>
       <section className={cn(studentPaneClass, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
         <header className={cn(studentPaneHeaderClass, 'flex-wrap gap-2')}>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-inset ring-brand/20">
+            <span
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-md',
+                'bg-brand-soft text-brand ring-1 ring-inset ring-brand/20',
+              )}
+            >
               <Ticket className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="truncate text-sm font-semibold tracking-tight text-ink-primary">Advising Requests</h2>
-                <span className="rounded-sm bg-surface-page px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-secondary ring-1 ring-inset ring-line">
-                  {totalCount}
+                <span
+                  className={cn(
+                    'rounded-sm bg-surface-page px-1.5 py-0.5 text-[11px] font-semibold',
+                    'tabular-nums text-ink-secondary ring-1 ring-inset ring-line',
+                  )}
+                >
+                  {requests.length}
                 </span>
               </div>
               <p className="truncate text-xs text-ink-muted">
@@ -61,15 +69,13 @@ export function BookingTicketPane({
           {headerRight}
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-page p-3 lg:overflow-hidden">
-          {isLoading ? (
-            <RequestBoardSkeleton className="lg:min-h-0 lg:flex-1" />
-          ) : isError ? (
-            <RequestBoardError onRetry={() => void refetch()} />
-          ) : (
-            <RequestBoard grouped={grouped} onOpen={setOpenId} className="lg:min-h-0 lg:flex-1" />
-          )}
-        </div>
+        <BookingTicketTable
+          requests={requests}
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => void refetch()}
+          onOpen={setOpenId}
+        />
       </section>
 
       <AdvisingRequestDetailModal id={openId} onClose={() => setOpenId(null)} />

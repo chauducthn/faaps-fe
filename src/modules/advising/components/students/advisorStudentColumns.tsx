@@ -46,7 +46,7 @@ export function toOutreachTarget(student: AdviseeStudent): AtRiskStudent {
 }
 
 const ACTION_BTN_CLASS =
-  'inline-flex size-7 items-center justify-center rounded-md border border-line bg-white text-ink-secondary ' +
+  'inline-flex size-8 items-center justify-center rounded-md border border-line bg-white text-ink-secondary ' +
   'transition-colors hover:border-brand/40 hover:bg-surface-hover hover:text-brand ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30';
 
@@ -58,20 +58,20 @@ export function buildAdvisorStudentColumns(
       key: 'studentCode',
       header: 'Student ID',
       sortValue: (s) => s.studentCode,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap',
-      render: (s) => <span className="font-mono text-xs font-semibold text-ink-secondary">{s.studentCode}</span>,
+      headerClassName: 'w-[120px]',
+      cellClassName: 'whitespace-nowrap',
+      render: (s) => <span className="font-mono text-[13px] font-medium text-ink-secondary">{s.studentCode}</span>,
     },
     {
       key: 'fullName',
       header: 'Student',
       sortValue: (s) => s.fullName ?? s.studentCode,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 max-w-[220px]',
+      headerClassName: 'min-w-[240px]',
+      cellClassName: 'min-w-[240px] max-w-[340px]',
       render: (s) => (
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-[13px] font-semibold text-ink-primary">{s.fullName ?? s.studentCode}</p>
-          <p className="truncate text-[11px] text-ink-subtle">{s.email}</p>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink-primary">{s.fullName ?? s.studentCode}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-muted">{s.email}</p>
         </div>
       ),
     },
@@ -80,13 +80,13 @@ export function buildAdvisorStudentColumns(
       header: 'Major',
       align: 'center',
       sortValue: (s) => s.majorCode,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap',
+      headerClassName: 'w-[96px]',
+      cellClassName: 'whitespace-nowrap',
       render: (s) =>
         s.majorCode ? (
           <span
             title={s.majorName || s.majorCode}
-            className="rounded-sm bg-line-soft px-2 py-0.5 font-mono text-xs font-medium text-ink-secondary"
+            className="inline-flex rounded-sm bg-line-soft px-2 py-0.5 font-mono text-xs font-medium text-ink-secondary"
           >
             {s.majorCode}
           </span>
@@ -99,10 +99,10 @@ export function buildAdvisorStudentColumns(
       header: 'Cohort',
       align: 'center',
       sortValue: (s) => s.curriculumVersion,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap',
+      headerClassName: 'w-[92px]',
+      cellClassName: 'whitespace-nowrap',
       render: (s) => (
-        <span className="font-mono text-xs font-medium text-ink-secondary">{s.curriculumVersion || '—'}</span>
+        <span className="font-mono text-[13px] font-medium text-ink-secondary">{s.curriculumVersion || '—'}</span>
       ),
     },
     {
@@ -110,8 +110,8 @@ export function buildAdvisorStudentColumns(
       header: 'Semester',
       align: 'center',
       sortValue: (s) => s.currentSemester,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap tabular-nums text-xs text-ink-secondary',
+      headerClassName: 'w-[100px]',
+      cellClassName: 'whitespace-nowrap tabular-nums text-[13px] text-ink-secondary',
       render: (s) => `Sem ${s.currentSemester}`,
     },
     {
@@ -119,12 +119,12 @@ export function buildAdvisorStudentColumns(
       header: 'GPA',
       align: 'right',
       sortValue: (s) => s.currentGpa ?? -1,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap tabular-nums',
+      headerClassName: 'w-[84px]',
+      cellClassName: 'whitespace-nowrap tabular-nums',
       render: (s) => {
         const low = s.currentGpa != null && s.currentGpa < 5;
         return (
-          <span className={cn('text-xs font-semibold', low ? 'text-red-600' : 'text-ink-primary')}>
+          <span className={cn('text-[13px] font-semibold', low ? 'text-red-600' : 'text-ink-primary')}>
             {s.currentGpa != null ? s.currentGpa.toFixed(2) : '—'}
           </span>
         );
@@ -135,8 +135,8 @@ export function buildAdvisorStudentColumns(
       header: 'Credits',
       align: 'right',
       sortValue: (s) => s.totalCreditsEarned,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap tabular-nums text-xs text-ink-secondary',
+      headerClassName: 'w-[88px]',
+      cellClassName: 'whitespace-nowrap tabular-nums text-[13px] text-ink-secondary',
       render: (s) => s.totalCreditsEarned,
     },
     {
@@ -144,8 +144,8 @@ export function buildAdvisorStudentColumns(
       header: 'Status',
       align: 'center',
       sortValue: (s) => s.academicStatus,
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap',
+      headerClassName: 'w-[120px]',
+      cellClassName: 'whitespace-nowrap',
       render: (s) => (
         <StatusPill tone={ACADEMIC_STATUS_TONE[s.academicStatus] ?? 'neutral'}>
           {formatAcademicStatus(s.academicStatus)}
@@ -156,8 +156,8 @@ export function buildAdvisorStudentColumns(
       key: 'actions',
       header: 'Actions',
       align: 'right',
-      headerClassName: '!py-2',
-      cellClassName: '!py-2 whitespace-nowrap',
+      headerClassName: 'w-[132px]',
+      cellClassName: 'whitespace-nowrap',
       render: (s) => (
         <div className="inline-flex items-center justify-end gap-1.5">
           <button

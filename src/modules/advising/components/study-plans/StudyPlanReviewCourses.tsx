@@ -1,4 +1,4 @@
-// Compact semester-grouped 2-column course grid with prerequisite checks for StudyPlanReviewModal.
+// Compact semester-grouped 2-column course grid with prerequisite checks for StudyPlanReviewPane.
 
 import { useState } from 'react';
 import { Check, X } from '@phosphor-icons/react';
@@ -107,8 +107,8 @@ export function StudyPlanReviewCourses({
   const visibleGroups = validTerm === 'ALL' ? groups : groups.filter((g) => g.semesterCode === validTerm);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line-soft px-3.5 py-2.5">
+    <section className="overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-3.5 py-2.5">
         <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
           Requested courses ({detail.plan.courses.length})
         </h3>
@@ -152,7 +152,7 @@ export function StudyPlanReviewCourses({
         )}
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface-page/50 p-3.5">
+      <div className="space-y-4 bg-surface-page/40 p-3.5">
         {visibleGroups.map((group) => (
           <div key={group.semesterCode ?? 'all'} className="space-y-2">
             {group.semesterCode && (

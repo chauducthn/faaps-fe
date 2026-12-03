@@ -20,6 +20,7 @@ vi.mock('../services/adminService', () => ({
 
 vi.mock('../../academic/hooks/queries/useCurriculumsQuery', () => ({
   useCurriculumsQuery: () => ({ data: { items: [] }, isLoading: false }),
+  useSemesterOptions: () => ({ data: [], isLoading: false }),
 }));
 
 vi.mock('sonner', () => ({

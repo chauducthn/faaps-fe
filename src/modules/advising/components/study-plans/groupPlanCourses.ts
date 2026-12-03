@@ -1,6 +1,37 @@
-// Groups submitted study plan courses by semester code (stored in course.notes) for multi-term review.
+// Shared study-plan formatting helpers, semester grouping, and advisor check builders.
 
+import type { StatusPillTone } from '@/shared/components/ui/StatusPill';
 import type { CurriculumPlan } from '../../../academic/services/studentAcademicService';
+
+export const STUDY_PLAN_STATUS_TONE: Record<string, StatusPillTone> = {
+  SUBMITTED: 'brand',
+  APPROVED: 'success',
+  REJECTED: 'danger',
+  NEEDS_REVISION: 'warning',
+};
+
+export const STUDY_PLAN_STATUS_LABEL: Record<string, string> = {
+  SUBMITTED: 'Submitted',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  NEEDS_REVISION: 'Needs revision',
+};
+
+export function initialsOf(name: string | null | undefined) {
+  return (name ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+export function formatStudyPlanStamp(iso: string | null) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
 
 export type PlanCourseItem = CurriculumPlan['courses'][number];
 

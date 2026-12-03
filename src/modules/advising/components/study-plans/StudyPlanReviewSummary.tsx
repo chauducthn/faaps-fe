@@ -1,4 +1,4 @@
-// Compact 4-tile KPI summary strip for StudyPlanReviewModal.
+// Compact 4-tile KPI summary strip for StudyPlanReviewPane.
 
 import { cn } from '@/shared/lib/utils';
 import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';

@@ -35,10 +35,10 @@ function renderPage() {
 describe('MajorsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getMajors.mockImplementation(async (params?: { cohort?: string; status?: string; search?: string }) => {
+    getMajors.mockImplementation(async (params?: { code?: string; status?: string; search?: string }) => {
       let items = ALL_MAJORS;
-      if (params?.cohort && params.cohort !== 'ALL') {
-        items = items.filter((m) => m.cohort === params.cohort);
+      if (params?.code) {
+        items = items.filter((m) => m.code === params.code);
       }
       if (params?.status && params.status !== 'ALL') {
         items = items.filter((m) => m.status === params.status);
@@ -51,18 +51,18 @@ describe('MajorsPage', () => {
     });
   });
 
-  it('keeps all cohort options available after filtering by one cohort', async () => {
+  it('keeps every major code option available after filtering by one code', async () => {
     const user = userEvent.setup();
     renderPage();
 
     expect(await screen.findByText('Software Engineering')).toBeInTheDocument();
-    const cohortSelect = screen.getByLabelText('Filter by cohort') as HTMLSelectElement;
+    const codeSelect = screen.getByLabelText('Filter by major code') as HTMLSelectElement;
 
-    await user.selectOptions(cohortSelect, 'K18');
+    await user.selectOptions(codeSelect, 'SE');
     await waitFor(() => expect(screen.queryByText('Artificial Intelligence')).not.toBeInTheDocument());
 
-    const optionValues = Array.from(cohortSelect.options).map((o) => o.value);
-    expect(optionValues).toEqual(['ALL', 'K18', 'K19']);
+    const optionValues = Array.from(codeSelect.options).map((o) => o.value);
+    expect(optionValues).toEqual(['ALL', 'AI', 'SE']);
   });
 
   it('clears row selection when filters change so hidden rows cannot be bulk-deleted', async () => {

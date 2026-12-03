@@ -1,8 +1,7 @@
-// Dialogs for reaching out to a flagged student: schedule a meeting, send an email, or acknowledge.
+// Dialogs for reaching out to a flagged student: send an email, acknowledge, and re-export ScheduleOutreachModal.
 
 import { useState } from 'react';
 import {
-  CalendarPlus,
   CheckCircle,
   EnvelopeSimple,
   Sparkle,
@@ -13,7 +12,6 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { ModalBody, ModalFooter, ModalHeader, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
 import { apiMessage } from '@/shared/lib/apiMessage';
-import { cn } from '@/shared/lib/utils';
 import {
   studentInputClass,
   studentLabelClass,
@@ -24,133 +22,9 @@ import {
   useAcknowledgeStudent,
   useEmailOutreach,
   useOutreachDraft,
-  useScheduleOutreach,
 } from '../../hooks/queries/useOutreach';
-import { defaultAgenda, nextWorkingMorning } from './outreachFormat';
 
-type Mode = 'VIRTUAL' | 'SCHEDULED';
-
-const MODE_OPTIONS: { value: Mode; label: string; hint: string }[] = [
-  { value: 'VIRTUAL', label: 'Online', hint: 'Google Meet, Teams or Zoom link' },
-  { value: 'SCHEDULED', label: 'Offline', hint: 'Room on campus' },
-];
-
-export function ScheduleOutreachModal({ student, onClose }: { student: AtRiskStudent; onClose: () => void }) {
-  const schedule = useScheduleOutreach();
-  const [mode, setMode] = useState<Mode>('VIRTUAL');
-  const [scheduledAt, setScheduledAt] = useState(nextWorkingMorning);
-  const [place, setPlace] = useState('');
-  const [agenda, setAgenda] = useState(() => defaultAgenda(student));
-  const [touched, setTouched] = useState(false);
-
-  const inPast = scheduledAt !== '' && new Date(scheduledAt).getTime() < Date.now();
-  const invalid = !scheduledAt || inPast || !agenda.trim();
-
-  const submit = () => {
-    setTouched(true);
-    if (invalid) return;
-    schedule.mutate(
-      {
-        studentId: student.id,
-        sessionType: mode,
-        scheduledAt,
-        meetingLink: mode === 'VIRTUAL' ? place.trim() || undefined : undefined,
-        location: mode === 'SCHEDULED' ? place.trim() || undefined : undefined,
-        agenda: agenda.trim(),
-      },
-      {
-        onSuccess: (res) => {
-          const meetHint = res?.meetingLink ? ' Google Meet link created automatically.' : '';
-          toast.success(`Meeting scheduled with ${student.fullName ?? student.studentCode}.${meetHint} The student was notified.`);
-          onClose();
-        },
-        onError: (error) => toast.error(apiMessage(error)),
-      },
-    );
-  };
-
-  return (
-    <Modal open onClose={onClose} title="Schedule an advising meeting">
-      <ModalHeader
-        icon={<CalendarPlus />}
-        title="Schedule an advising meeting"
-        description={`${student.fullName ?? 'Student'} · ${student.studentCode} gets a notification and an email.`}
-        onClose={onClose}
-      />
-      <ModalBody className="space-y-4">
-        <fieldset>
-          <legend className={studentLabelClass}>Format</legend>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Meeting format">
-            {MODE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={mode === option.value}
-                onClick={() => setMode(option.value)}
-                className={cn(
-                  'rounded-md border px-3 py-2 text-left transition-colors',
-                  mode === option.value ? 'border-brand bg-brand-soft' : 'border-line hover:bg-surface-hover',
-                )}
-              >
-                <span className="block text-sm font-semibold text-ink-primary">{option.label}</span>
-                <span className="block text-xs text-ink-muted">{option.hint}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="outreach-time" className={studentLabelClass}>
-              Date and time
-            </label>
-            <input
-              id="outreach-time"
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
-              className={studentInputClass(touched && (inPast || !scheduledAt))}
-            />
-            {touched && inPast && <p className="mt-1 text-xs font-medium text-red-600">Pick a time in the future.</p>}
-          </div>
-          <div>
-            <label htmlFor="outreach-place" className={studentLabelClass}>
-              {mode === 'VIRTUAL' ? 'Meeting link' : 'Room'}
-            </label>
-            <input
-              id="outreach-place"
-              value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              placeholder={mode === 'VIRTUAL' ? 'Leave blank to auto-generate Meet link' : 'e.g. Alpha 204'}
-              className={studentInputClass()}
-            />
-          </div>
-        </div>
-        <div>
-          <label htmlFor="outreach-agenda" className={studentLabelClass}>
-            Agenda
-          </label>
-          <textarea
-            id="outreach-agenda"
-            rows={4}
-            value={agenda}
-            onChange={(e) => setAgenda(e.target.value)}
-            className={studentTextareaClass(touched && !agenda.trim())}
-          />
-        </div>
-      </ModalBody>
-      <ModalFooter>
-        <button type="button" onClick={onClose} className={modalButtonClass('secondary')}>
-          Cancel
-        </button>
-        <button type="button" onClick={submit} disabled={schedule.isPending} className={modalButtonClass('primary')}>
-          {schedule.isPending && <SpinnerGap className="size-4 animate-spin" aria-hidden />}
-          Schedule meeting
-        </button>
-      </ModalFooter>
-    </Modal>
-  );
-}
+export { ScheduleOutreachModal } from './ScheduleOutreachModal';
 
 export function EmailOutreachModal({ student, onClose }: { student: AtRiskStudent; onClose: () => void }) {
   const send = useEmailOutreach();

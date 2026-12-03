@@ -243,13 +243,13 @@ describe('Appointments', () => {
 
     await screen.findByText('Nguyen Van A');
 
-    await user.click(screen.getByRole('button', { name: /^Timeline$/i }));
+    await user.click(screen.getByRole('tab', { name: /^Timeline$/i }));
 
     // The table is replaced by the timeline, which groups the sessions by day.
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(await screen.findByText('Nguyen Van A')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /^Table$/i }));
+    await user.click(screen.getByRole('tab', { name: /^Table$/i }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 

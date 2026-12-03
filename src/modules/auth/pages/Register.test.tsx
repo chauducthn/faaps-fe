@@ -64,7 +64,7 @@ describe('Register', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: /create account/i }));
     expect(await screen.findByText('Enter your full name')).toBeInTheDocument();
-    expect(screen.getByText(/cohort from 01 to 22/i)).toBeInTheDocument();
+    expect(screen.getByText(/cohort 01-22/i)).toBeInTheDocument();
     expect(screen.getByText(/day, month and year of birth/i)).toBeInTheDocument();
     expect(screen.getByText('Enter your email')).toBeInTheDocument();
     expect(screen.getByText('Enter your phone number')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('Register', () => {
     renderPage();
     const user = await fillValidForm({ studentCode: 'SE990001', phone: '0123456789' });
     await user.click(screen.getByRole('button', { name: /create account/i }));
-    expect(await screen.findByText(/cohort from 01 to 22/i)).toBeInTheDocument();
+    expect(await screen.findByText(/cohort 01-22/i)).toBeInTheDocument();
     expect(screen.getByText(/10-digit Vietnamese number/i)).toBeInTheDocument();
     expect(register).not.toHaveBeenCalled();
   });

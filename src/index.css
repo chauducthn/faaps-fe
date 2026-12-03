@@ -10,6 +10,7 @@
 @import "./styles/page-transitions.css";
 @import "./styles/contained-layout.css";
 @import "./styles/interaction-cursor.css";
+@import "./styles/native-select.css";
 
 @custom-variant dark (&:is(.dark *));
 

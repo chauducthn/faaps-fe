@@ -8,6 +8,7 @@ import {
   courseTableExample,
   curriculumExample,
 } from './importChecks';
+import { CREDIT_OPTIONS, CREDIT_OPTIONS_MESSAGE } from '../../academic/validations/course.schema';
 
 const categories = [{ id: 'c1', code: 'SE', name: 'Software Engineering' }];
 const xlsx = (rows: XlsxRow[], name = 'file.xlsx') => new File([buildXlsx(rows)], name);
@@ -41,20 +42,20 @@ describe('readFirstSheet', () => {
 
 describe('course import check', () => {
   it('accepts both example sheets', async () => {
-    expect(await checkCourseImport(fromBlob(courseTableExample(categories), 'a.xlsx'), categories)).toEqual({ rowCount: 2, problems: [] });
+    expect(await checkCourseImport(fromBlob(courseTableExample(categories), 'a.xlsx'), categories)).toEqual({ rowCount: 3, problems: [] });
     expect(await checkCourseImport(fromBlob(courseSyllabusExample(categories), 'b.xlsx'), categories)).toEqual({ rowCount: 2, problems: [] });
   });
 
-  it('flags credits outside 0/2/3/10, duplicates, missing fields and unknown categories by row', async () => {
+  it('flags credits outside the allowed set, duplicates, missing fields and unknown categories by row', async () => {
     const file = xlsx([
       ['Course code', 'Course name', 'Credits', 'Category'],
-      ['ABC101', 'One', 4, 'SE'],
+      ['ABC101', 'One', 5, 'SE'],
       ['ABC101', 'Again', 3, 'SE'],
       ['ABC103', '', 'x', 'NOPE'],
     ]);
     const { problems } = await checkCourseImport(file, categories);
     expect(problems).toEqual([
-      { row: 2, message: 'Credits must be 0, 2, 3 or 10 (found 4).' },
+      { row: 2, message: `${CREDIT_OPTIONS_MESSAGE} (found 5).` },
       { row: 3, message: 'Course code ABC101 appears more than once in the file.' },
       { row: 4, message: 'Course name is required.' },
       { row: 4, message: 'Credits must be a number.' },
@@ -65,7 +66,7 @@ describe('course import check', () => {
   it('checks credits in the syllabus layout too', async () => {
     const file = xlsx([['Subject Code:', 'OJT202'], ['Syllabus Name:', 'On the job training'], ['NoCredit:', 5]]);
     const { problems } = await checkCourseImport(file, categories);
-    expect(problems).toEqual([{ row: 1, message: 'Credits must be 0, 2, 3 or 10 (found 5).' }]);
+    expect(problems).toEqual([{ row: 1, message: `${CREDIT_OPTIONS_MESSAGE} (found 5).` }]);
   });
 
   it('refuses CSV files and empty sheets', async () => {
@@ -73,9 +74,10 @@ describe('course import check', () => {
     expect((await checkCourseImport(xlsx([['Course code', 'Course name']]), categories)).problems[0].message).toMatch(/No courses found/);
   });
 
-  it('accepts every allowed credit value, including 0 and 10', async () => {
-    const file = xlsx([['Course code', 'Course name', 'Credits'], ['ZZA100', 'Zero', 0], ['ZZA102', 'Two', 2], ['ZZA103', 'Three', 3], ['ZZA110', 'Ten', 10]]);
-    expect(await checkCourseImport(file, categories)).toEqual({ rowCount: 4, problems: [] });
+  it('accepts every allowed credit value', async () => {
+    const rows: XlsxRow[] = CREDIT_OPTIONS.map((credits) => [`ZZA${100 + credits}`, `Course ${credits}`, credits]);
+    const file = xlsx([['Course code', 'Course name', 'Credits'], ...rows]);
+    expect(await checkCourseImport(file, categories)).toEqual({ rowCount: CREDIT_OPTIONS.length, problems: [] });
   });
 
   it('leaves .xls files to the server', async () => {

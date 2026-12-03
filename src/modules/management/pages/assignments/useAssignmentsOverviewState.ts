@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { apiMessage } from '@/shared/lib/apiMessage';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   useAdvisorCohortRows,
@@ -163,8 +164,8 @@ export function useAssignmentsOverviewState() {
     try {
       const res = await autoAssign.mutateAsync({ students });
       toast.success(`${res.assigned} student${res.assigned === 1 ? '' : 's'} assigned automatically.`);
-    } catch {
-      return;
+    } catch (error) {
+      toast.error(apiMessage(error));
     }
   };
 

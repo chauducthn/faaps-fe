@@ -17,10 +17,17 @@ export type AdvisorProfile = {
   maxAdvisees?: number; activeAdvisees?: number; assignmentStartDate?: string | null;
 };
 
-/**
- * Kết quả kiểm tra điều kiện tốt nghiệp — `GET /advisor/students/{studentId}/graduation-check`.
- * `ojtStatus` là chuỗi do BE quyết định (NOT_STARTED / IN_PROGRESS / COMPLETED).
- */
+export interface AdviseeStudentParams {
+  search?: string;
+  status?: AcademicStatus | 'ALL';
+  major?: string;
+  cohort?: string;
+  semester?: number;
+  minGpa?: number;
+  maxGpa?: number;
+  page?: number;
+  size?: number;
+}
 export interface GraduationCheck {
   eligible: boolean;
   requiredCredits: number;
@@ -41,9 +48,7 @@ export const advisorService = {
   },
 
   /** Sinh viên được phân công cho advisor hiện tại (student_advisor_assignments.status = 'ACTIVE'). */
-  getAdviseeStudents: async (
-    params: { search?: string; status?: AcademicStatus | 'ALL'; page?: number; size?: number } = {},
-  ): Promise<Page<AdviseeStudent>> => {
+  getAdviseeStudents: async (params: AdviseeStudentParams = {}): Promise<Page<AdviseeStudent>> => {
     const { data } = await apiClient.get<Page<AdviseeStudent>>('/advisor/students', { params });
     return data;
   },

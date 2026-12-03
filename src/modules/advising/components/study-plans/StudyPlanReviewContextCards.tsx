@@ -1,4 +1,4 @@
-// Student comment and validation/advisor checklist cards for the right rail of StudyPlanReviewModal.
+// Student comment and validation/advisor checklist cards for StudyPlanReviewPane.
 
 import { ChatText, ShieldWarning as ShieldAlert, Warning as TriangleAlert } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';

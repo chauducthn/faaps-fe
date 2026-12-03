@@ -11,7 +11,6 @@ import { AppointmentDetailModal } from '../components/AppointmentDetailModal';
 import { AppointmentFilters } from '../components/appointments/AppointmentFilters';
 import { AppointmentTimeline } from '../components/appointments/AppointmentTimeline';
 import { KpiCard } from '../components/appointments/KpiCards';
-import type { AppointmentViewMode } from '../components/appointments/ViewToggle';
 import { useAppointmentSummary, useAppointments } from '../hooks/queries/useAdminAppointments';
 import { useAssignmentAdvisors } from '../hooks/queries/useAdminAssignments';
 import { adminAppointmentService } from '../services/appointment.service';
@@ -33,7 +32,7 @@ export default function Appointments() {
   const [toDate, setToDate] = useState('');
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
   const [openId, setOpenId] = useState<string | null>(null);
-  const [view, setView] = useState<AppointmentViewMode>('table');
+  const [view, setView] = useState<'table' | 'timeline'>('table');
   const [isExporting, setIsExporting] = useState(false);
 
   const summary = useAppointmentSummary();
