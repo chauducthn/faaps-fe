@@ -1,16 +1,15 @@
-// Advisor view of one ticket in the shared queue: claim it, chat with the student, then resolve or reject.
-// Claiming does not lock the ticket, so any advisor can reply; only the holder can reject it.
+// Advisor view of a student ticket: read question, schedule a 1-on-1 appointment for complex cases,
+// or leave a single written comment to resolve/reject (no back-and-forth chat conversation).
 
 import { useState } from 'react';
 import { Modal } from '@/shared/components/ui/Modal';
+import { ModalFooter, modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { AdvisorScheduleModal } from '../../appointment/components/AdvisorScheduleModal';
 import { useAdvisorTicket } from '../hooks/useAdvisorTicket';
 import type { AdvisingRequest } from '../types/advising';
-import { TicketComposer } from './ticket-chat/TicketComposer';
-import { TicketDecisionPanel } from './ticket-chat/TicketDecisionPanel';
 import { TicketHeader } from './ticket-chat/TicketHeader';
-import { TicketClaimBar, TicketClosedBar } from './ticket-chat/TicketStateBar';
-import { TicketThread } from './ticket-chat/TicketThread';
+import { TicketResponseForm } from './ticket-chat/TicketResponseForm';
+import { TicketClosedBar } from './ticket-chat/TicketStateBar';
 
 interface Props {
   request: AdvisingRequest | null;
@@ -20,51 +19,39 @@ interface Props {
 export function AdvisorRequestDetailModal({ request, onClose }: Props) {
   const ticket = useAdvisorTicket(request);
   const [showSchedule, setShowSchedule] = useState(false);
-  const { live, decision } = ticket;
+  const { live } = ticket;
   const status = live?.status ?? 'PENDING';
   const isClosed = status === 'RESOLVED' || status === 'REJECTED' || status === 'CANCELLED';
 
   return (
-    <Modal open={!!request} onClose={onClose} title="Advising Request Detail" className="max-w-[780px]">
-      <div className="flex max-h-[90vh] flex-col overflow-hidden">
-        <TicketHeader live={live} isMine={ticket.isMine} onClose={onClose} onSchedule={() => setShowSchedule(true)} />
-        <TicketThread
-          ticketId={request?.id ?? null}
-          messages={ticket.messages}
-          currentUserId={ticket.currentUserId}
-          isLoading={ticket.detail.isLoading}
-          isError={ticket.detail.isError}
-          onRetry={() => void ticket.detail.refetch()}
-        />
-        {status === 'PENDING' ? (
-          <TicketClaimBar claiming={ticket.busy === 'claim'} onClaim={() => void ticket.claim()} />
-        ) : isClosed ? (
-          <TicketClosedBar status={status} />
-        ) : (
+    <Modal open={!!request} onClose={onClose} title="Advising Request Detail" className="max-w-[680px]">
+      <div className="flex max-h-[88vh] flex-col overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <TicketHeader
+            live={live}
+            fallbackComment={ticket.legacyComment}
+            onClose={onClose}
+            onSchedule={() => setShowSchedule(true)}
+          />
+        </div>
+
+        {isClosed ? (
           <>
-            <TicketComposer
-              isMine={ticket.isMine}
-              advisorName={live?.advisorName}
-              value={ticket.reply.value}
-              error={ticket.reply.error}
-              sending={ticket.busy === 'send'}
-              decision={decision}
-              onChange={ticket.reply.set}
-              onSend={() => void ticket.send()}
-              onToggleDecision={ticket.toggleDecision}
-            />
-            {decision && (
-              <TicketDecisionPanel
-                kind={decision}
-                value={ticket.summary.value}
-                error={ticket.summary.error}
-                pending={ticket.busy === decision}
-                onChange={ticket.summary.set}
-                onCancel={() => ticket.toggleDecision(decision)}
-                onConfirm={() => void ticket.decide(decision)}
-              />
-            )}
+            <TicketClosedBar status={status} />
+            <ModalFooter>
+              <button type="button" onClick={onClose} className={modalButtonClass('secondary')}>
+                Close
+              </button>
+            </ModalFooter>
           </>
+        ) : (
+          <TicketResponseForm
+            value={ticket.comment.value}
+            error={ticket.comment.error}
+            busy={ticket.busy}
+            onChange={ticket.comment.set}
+            onRespond={(kind) => void ticket.respond(kind)}
+          />
         )}
       </div>
 

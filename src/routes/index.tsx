@@ -35,7 +35,6 @@ const AiConfigPage = lazy(() => import('../modules/management/pages/AiConfig'));
 const DatabaseManagementPage = lazy(() => import('../modules/management/pages/DatabaseManagement'));
 const StudentBookAppointment = lazy(() => import('../modules/learning/pages/BookAppointment'));
 const StudentPortal = lazy(() => import('../modules/learning/pages/StudentPortal'));
-const StudentAdvisingRequests = lazy(() => import('../modules/learning/pages/AdvisingRequests'));
 const StudentCurriculum = lazy(() => import('../modules/learning/pages/StudentCurriculum'));
 const StudentCurriculumGoals = lazy(() => import('../modules/learning/pages/StudentCurriculumGoals'));
 const StudentStudyPlan = lazy(() => import('../modules/learning/pages/StudentStudyPlan'));
@@ -113,7 +112,7 @@ export const router = createBrowserRouter([
               { path: '/student', element: suspense(<StudentPortal />) },
               { path: '/student/ai-chat', element: <Navigate to="/student" replace state={OPEN_ADVISOR_STATE} /> },
               { path: '/student/ai-roadmap', element: <Navigate to="/student/study-journey" replace /> },
-              { path: '/student/advising-requests', element: suspense(<StudentAdvisingRequests />) },
+              { path: '/student/advising-requests', element: <Navigate to="/student/appointments?tab=tickets" replace /> },
               { path: '/student/appointments', element: suspense(<StudentBookAppointment />) },
               { path: '/student/profile', element: <Navigate to="/student" replace state={OPEN_PROFILE_STATE} /> },
               { path: '/student/transcript', element: <Navigate to="/student" replace /> },
@@ -125,7 +124,7 @@ export const router = createBrowserRouter([
               { path: '/student/study-plan', element: suspense(<StudentStudyPlan />) },
               { path: '/student/learning-plan', element: suspense(<StudentLearningPlan />) },
               // The conversation with the advisor now lives in the detail of an advising request.
-              { path: '/student/advising', element: <Navigate to="/student/advising-requests" replace /> },
+              { path: '/student/advising', element: <Navigate to="/student/appointments?tab=tickets" replace /> },
             ],
           },
         ],

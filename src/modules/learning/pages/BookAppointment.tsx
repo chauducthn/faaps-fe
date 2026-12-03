@@ -26,7 +26,8 @@ import {
 import { AdvisorStatSelector } from '../components/AdvisorStatSelector';
 import { BookingAgendaField } from '../components/BookingAgendaField';
 import { BookingSummaryHeader } from '../components/BookingSummaryHeader';
-import { BookingViewSwitcher } from '../components/BookingViewSwitcher';
+import { BookingNewTicketCard, BookingTicketPane } from '../components/BookingTicketPane';
+import { BookingViewSwitcher, type BookingWorkspaceTab } from '../components/BookingViewSwitcher';
 import { useBookingAdvisor } from '../hooks/useBookingAdvisor';
 import { advisingRequestIdFromParams } from '../../advising/utils/appointmentLink';
 import { InlineAlert } from '@/shared/components/ui/InlineAlert';
@@ -52,14 +53,23 @@ export default function BookAppointment() {
   const [preferredLocation, setPreferredLocation] = useState('');
   const [touched, setTouched] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(() => searchParams.get('appointment'));
-  const [centerTab, setCenterTab] = useState<'book' | 'session'>(() => (searchParams.get('appointment') ? 'session' : 'book'));
+  const [centerTab, setCenterTab] = useState<BookingWorkspaceTab>(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'tickets' || tabParam === 'ticket') return 'ticket';
+    return searchParams.get('appointment') ? 'session' : 'book';
+  });
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const linkedId = searchParams.get('appointment');
+    const tabParam = searchParams.get('tab');
     if (linkedId) {
       setSelectedAppointmentId(linkedId);
       setCenterTab('session');
+    } else if (tabParam === 'tickets' || tabParam === 'ticket') {
+      setCenterTab('ticket');
+    } else if (searchParams.has('advisingRequestId')) {
+      setCenterTab('book');
     }
   }, [searchParams]);
 
@@ -109,7 +119,12 @@ export default function BookAppointment() {
   const sessionAppointment = selectedAppointment ?? dueAppointment ?? nextUpcoming;
   const activeAppointmentId = selectedAppointmentId ?? sessionAppointment?.id ?? null;
   const isSessionLive = isAppointmentLive(sessionAppointment, nowMs);
-  const effectiveTab = centerTab === 'session' && activeAppointmentId ? 'session' : 'book';
+  const effectiveTab: BookingWorkspaceTab =
+    centerTab === 'ticket' ? 'ticket' : centerTab === 'session' && activeAppointmentId ? 'session' : 'book';
+  const assignedAdvisor = useMemo(
+    () => booking.advisors.find((a) => a.assigned) ?? selectedAdvisor ?? null,
+    [booking.advisors, selectedAdvisor],
+  );
 
   const chosenSlotObjects = useMemo(() => {
     const timeSet = new Set(selectedTimes);
@@ -195,16 +210,43 @@ export default function BookAppointment() {
                   sessionAppointment={sessionAppointment}
                   onSelectBook={() => {
                     setCenterTab('book');
-                    if (searchParams.has('appointment')) {
+                    if (searchParams.has('appointment') || searchParams.has('tab')) {
                       setSearchParams((current) => {
                         current.delete('appointment');
+                        current.delete('tab');
                         return current;
                       });
                     }
                   }}
-                  onSelectSession={() => setCenterTab('session')}
+                  onSelectSession={() => {
+                    setCenterTab('session');
+                    if (searchParams.has('tab')) {
+                      setSearchParams((current) => {
+                        current.delete('tab');
+                        return current;
+                      });
+                    }
+                  }}
+                  onSelectTicket={() => {
+                    setCenterTab('ticket');
+                    setSearchParams((current) => {
+                      current.delete('appointment');
+                      current.set('tab', 'tickets');
+                      return current;
+                    });
+                  }}
                 />
               );
+
+              if (effectiveTab === 'ticket') {
+                return (
+                  <BookingTicketPane
+                    assignedAdvisorName={assignedAdvisor?.fullName ?? null}
+                    initialTicketId={searchParams.get('ticketId') ?? searchParams.get('id')}
+                    headerRight={viewSwitcher}
+                  />
+                );
+              }
 
               if (effectiveTab === 'session' && activeAppointmentId) {
                 return (
@@ -345,24 +387,31 @@ export default function BookAppointment() {
           </div>
 
           <div className="flex h-full min-h-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
-            <StudentAppointments
-              className="min-h-44 lg:min-h-0 lg:flex-1"
-              appointments={appointments.data}
-              isLoading={appointments.isLoading}
-              isError={appointments.isError}
-              onRetry={() => appointments.refetch()}
-              selectedAppointmentId={effectiveTab === 'session' ? activeAppointmentId : null}
-              onViewDetails={(item) => {
-                setSelectedAppointmentId(item.id);
-                setCenterTab('session');
-              }}
-              onDeletedAppointments={(ids) => {
-                if (selectedAppointmentId && ids.includes(selectedAppointmentId)) {
-                  setSelectedAppointmentId(null);
-                  setCenterTab('book');
-                }
-              }}
-            />
+            {effectiveTab === 'ticket' ? (
+              <BookingNewTicketCard
+                assignedAdvisorName={assignedAdvisor?.fullName ?? null}
+                assignedAdvisorEmail={assignedAdvisor?.email ?? null}
+              />
+            ) : (
+              <StudentAppointments
+                className="min-h-44 lg:min-h-0 lg:flex-1"
+                appointments={appointments.data}
+                isLoading={appointments.isLoading}
+                isError={appointments.isError}
+                onRetry={() => appointments.refetch()}
+                selectedAppointmentId={effectiveTab === 'session' ? activeAppointmentId : null}
+                onViewDetails={(item) => {
+                  setSelectedAppointmentId(item.id);
+                  setCenterTab('session');
+                }}
+                onDeletedAppointments={(ids) => {
+                  if (selectedAppointmentId && ids.includes(selectedAppointmentId)) {
+                    setSelectedAppointmentId(null);
+                    setCenterTab('book');
+                  }
+                }}
+              />
+            )}
           </div>
         </div>
       </div>

@@ -1,52 +1,33 @@
-// Row actions of the advisor ticket table: claim or view a pending ticket, open an active one, view a closed one.
+// Row action for the advisor's assigned-student ticket table: Respond on open tickets, View on closed ones.
 
-import { CheckCircle, Eye, Hand, SpinnerGap } from '@phosphor-icons/react';
+import { ChatText, Eye } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { AdvisingRequest } from '../types/advising';
 
 const BUTTON =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md text-sm font-semibold transition-colors';
-const PRIMARY =
-  'bg-brand px-4 text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50';
-const SECONDARY = 'border border-line bg-white px-4 text-ink-secondary hover:bg-surface-hover';
+  'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-xs font-semibold transition-colors';
+const PRIMARY = 'bg-brand text-white hover:bg-brand-hover';
+const SECONDARY = 'border border-line bg-white text-ink-secondary hover:bg-surface-hover';
 
 interface RequestRowActionsProps {
   request: AdvisingRequest;
-  claiming: boolean;
-  onClaim: () => void;
   onOpen: () => void;
 }
 
-export function RequestRowActions({ request, claiming, onClaim, onOpen }: RequestRowActionsProps) {
-  if (request.status === 'PENDING') {
+export function RequestRowActions({ request, onOpen }: RequestRowActionsProps) {
+  const isOpen = request.status === 'PENDING' || request.status === 'IN_PROGRESS';
+  if (isOpen) {
     return (
-      <>
-        <button type="button" onClick={onClaim} disabled={claiming} className={cn(BUTTON, PRIMARY)}>
-          {claiming ? <SpinnerGap className="size-4 animate-spin" aria-hidden /> : <Hand className="size-4" aria-hidden />}
-          {claiming ? 'Claiming…' : 'Claim request'}
-        </button>
-        <button type="button" onClick={onOpen} className={cn(BUTTON, SECONDARY)}>
-          <Eye className="size-4" aria-hidden />
-          View
-        </button>
-      </>
-    );
-  }
-
-  if (request.status === 'IN_PROGRESS') {
-    // Any advisor can join the thread; the one holding the ticket gets the primary style.
-    const mine = request.participatedByMe === true;
-    return (
-      <button type="button" onClick={onOpen} className={cn(BUTTON, mine ? PRIMARY : SECONDARY)}>
-        {mine ? <CheckCircle className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-        Open &amp; reply
+      <button type="button" onClick={onOpen} className={cn(BUTTON, PRIMARY)}>
+        <ChatText className="size-3.5" aria-hidden />
+        Respond
       </button>
     );
   }
 
   return (
     <button type="button" onClick={onOpen} className={cn(BUTTON, SECONDARY)}>
-      <Eye className="size-4" aria-hidden />
+      <Eye className="size-3.5" aria-hidden />
       View
     </button>
   );

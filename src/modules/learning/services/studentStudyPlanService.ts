@@ -158,3 +158,33 @@ export function saveSemesterPlan(semesterId: string, courseIds: string[]) {
   return studentAcademicService.saveStudyPlan({ semesterId, planType: 'REGULAR', courseIds });
 }
 
+export function submitSemesterPlan(planId: string) {
+  return studentAcademicService.submitStudyPlan(planId);
+}
+
+export async function persistSemesterColumns(
+  semesters: Semester[],
+  columns: { number: number; courses: { courseId: string }[] }[],
+  submitToAdvisor: boolean,
+  formatError: (err: unknown) => string,
+): Promise<{ ok: number; failed: string[] }> {
+  const ordered = [...semesters].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  let ok = 0;
+  const failed: string[] = [];
+  for (const col of columns) {
+    const semester = ordered[col.number - 1];
+    if (!semester) {
+      failed.push(`Semester ${col.number} (no semester record)`);
+      continue;
+    }
+    try {
+      const saved = await saveSemesterPlan(semester.id, col.courses.map((c) => c.courseId));
+      if (submitToAdvisor) await submitSemesterPlan(saved.header.id);
+      ok += 1;
+    } catch (error) {
+      failed.push(`Semester ${col.number}: ${formatError(error)}`);
+    }
+  }
+  return { ok, failed };
+}
+

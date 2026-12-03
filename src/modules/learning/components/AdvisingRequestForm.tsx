@@ -3,6 +3,7 @@
 // Ticket system (helpdesk): the student does NOT need an assigned advisor — the
 // request goes into the shared queue and any available advisor can claim it.
 
+import { cn } from '@/shared/lib/utils';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -67,8 +68,9 @@ export function AdvisingRequestForm({
     }
   });
 
+  // Fills its rail: the Details box takes the leftover height so there is no dead space under Submit.
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <h2 className="text-sm font-semibold text-ink-primary">Send Advising Request</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">
         Describe the issue clearly so an advisor can respond faster and more accurately.
@@ -82,7 +84,7 @@ export function AdvisingRequestForm({
         </div>
       )}
 
-      <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-1 flex-col gap-4">
         <div>
           <label htmlFor="advising-title" className={studentLabelClass}>
             Title <span className="text-red-600">*</span>
@@ -104,7 +106,7 @@ export function AdvisingRequestForm({
           </div>
         </div>
 
-        <div>
+        <div className="flex flex-1 flex-col">
           <label htmlFor="advising-description" className={studentLabelClass}>
             Details <span className="text-red-600">*</span>
           </label>
@@ -116,7 +118,7 @@ export function AdvisingRequestForm({
             rows={6}
             placeholder="Describe what you need advice about..."
             maxLength={MAX_DESCRIPTION}
-            className={studentTextareaClass(!!errors.description)}
+            className={cn(studentTextareaClass(!!errors.description), 'min-h-36 flex-1')}
           />
           <div className="mt-1 flex justify-between gap-2">
             <p className="text-[11px] text-red-600">{errors.description?.message}</p>

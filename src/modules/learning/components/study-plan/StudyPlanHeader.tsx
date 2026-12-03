@@ -8,6 +8,7 @@ import {
   DownloadSimple as Download,
   GraduationCap,
   SpinnerGap as Loader2,
+  PaperPlaneTilt,
   ArrowCounterClockwise as RotateCcw,
   FloppyDisk as Save,
   ShieldCheck,
@@ -73,9 +74,11 @@ interface ToolbarProps {
   onSearchChange: (value: string) => void;
   onValidate: () => void;
   onSave: () => void;
+  onSendToAdvisor?: () => void;
   onExport: () => void;
   onReset: () => void;
   saving: boolean;
+  sending?: boolean;
   validated: boolean;
   issueCount: number;
 }
@@ -85,9 +88,11 @@ export function StudyPlanToolbar({
   onSearchChange,
   onValidate,
   onSave,
+  onSendToAdvisor,
   onExport,
   onReset,
   saving,
+  sending = false,
   validated,
   issueCount,
 }: ToolbarProps) {
@@ -115,13 +120,25 @@ export function StudyPlanToolbar({
         <button
           type="button"
           onClick={onSave}
-          disabled={saving || (validated && issueCount > 0)}
+          disabled={saving || sending || (validated && issueCount > 0)}
           title={validated && issueCount > 0 ? 'Resolve prerequisite issues before saving' : 'Save each semester as a draft study plan'}
-          className={studentPrimaryButtonClass}
+          className={studentSecondaryButtonClass}
         >
           {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
           {saving ? 'Saving...' : 'Save Plan'}
         </button>
+        {onSendToAdvisor && (
+          <button
+            type="button"
+            onClick={onSendToAdvisor}
+            disabled={saving || sending || (validated && issueCount > 0)}
+            title="Save and send your planned semesters to your advisor for review"
+            className={studentPrimaryButtonClass}
+          >
+            {sending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PaperPlaneTilt className="size-4" aria-hidden />}
+            {sending ? 'Sending...' : 'Send to advisor'}
+          </button>
+        )}
         <button type="button" onClick={onExport} className={studentSecondaryButtonClass}>
           <Download className="size-4" aria-hidden />
           Export XLSX

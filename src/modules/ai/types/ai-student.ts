@@ -305,8 +305,10 @@ export interface RoadmapVersions {
   customBasedOn: 'SYSTEM' | 'AI' | null;
 }
 
-/** PUT /student/ai/roadmap/custom: which courses the student puts in each term. */
+/** PUT /student/ai/roadmap/custom: which courses the student puts in each term and optional custom GPA targets. */
 export interface SaveCustomRoadmapDto {
   basedOn: RoadmapVersionKind;
   terms: { semesterCode: string; courseIds: string[] }[];
+  targetGpa?: number | null;
+  courseTargetScores?: Record<string, number> | null;
 }

@@ -1,17 +1,20 @@
-// Compact segmented tag to switch between Book appointment and View details / Active session.
+// Compact segmented tag to switch between Book appointment, View details / Active session, and Ticket.
 
-import { CalendarPlus, Eye } from '@phosphor-icons/react';
+import { CalendarPlus, Eye, Ticket } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { formatIsoTime } from '@/shared/lib/appointmentDate';
 import type { BookedAppointment } from '../../appointment/types/appointment';
 
+export type BookingWorkspaceTab = 'book' | 'session' | 'ticket';
+
 interface BookingViewSwitcherProps {
-  effectiveTab: 'book' | 'session';
+  effectiveTab: BookingWorkspaceTab;
   hasSession: boolean;
   isSessionLive: boolean;
   sessionAppointment: BookedAppointment | null;
   onSelectBook: () => void;
   onSelectSession: () => void;
+  onSelectTicket: () => void;
 }
 
 export function BookingViewSwitcher({
@@ -21,6 +24,7 @@ export function BookingViewSwitcher({
   sessionAppointment,
   onSelectBook,
   onSelectSession,
+  onSelectTicket,
 }: BookingViewSwitcherProps) {
   return (
     <div
@@ -91,6 +95,22 @@ export function BookingViewSwitcher({
             {formatIsoTime(sessionAppointment.startTime)}
           </span>
         )}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={effectiveTab === 'ticket'}
+        onClick={onSelectTicket}
+        title="Create and track advising tickets with your advisor"
+        className={cn(
+          'inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-semibold transition-colors',
+          effectiveTab === 'ticket'
+            ? 'bg-brand text-white shadow-2xs'
+            : 'text-ink-secondary hover:text-ink-primary',
+        )}
+      >
+        <Ticket className="size-3.5" aria-hidden />
+        <span>Tickets</span>
       </button>
     </div>
   );
