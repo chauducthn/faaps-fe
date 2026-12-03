@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Client } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { guardStompSession } from '@/shared/lib/stompSessionGuard';
 import type { AdvisorRequestEvent } from '../../management/types/admin';
 
 const TOPIC = '/user/queue/admin/notifications';
@@ -30,7 +31,10 @@ export function useAdminNotificationSocket() {
       heartbeatOutgoing: 10000,
     });
 
+    const session = guardStompSession(client);
+
     client.onConnect = () => {
+      session.connected();
       setConnected(true);
       refresh();
       client.subscribe(TOPIC, (message) => {
@@ -48,7 +52,10 @@ export function useAdminNotificationSocket() {
         }
       });
     };
-    client.onWebSocketClose = () => setConnected(false);
+    client.onWebSocketClose = () => {
+      session.closed();
+      setConnected(false);
+    };
     client.onStompError = () => setConnected(false);
 
     client.activate();

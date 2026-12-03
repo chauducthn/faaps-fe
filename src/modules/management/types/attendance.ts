@@ -31,12 +31,33 @@ export interface AttendanceImportRow {
   result: AttendanceResult | null;
 }
 
+/** Which preview rows to list: all of them, the invalid ones, or the valid ones with one result. */
+export type AttendanceImportFilter = 'ALL' | 'ERROR' | AttendanceResult;
+
+/**
+ * An uploaded file checked by the server, before it is imported. It carries the counts and only the first page of
+ * rows (a file can hold tens of thousands); further pages come from the rows endpoint.
+ */
 export interface AttendanceImportPreview {
   importId: string;
   fileName: string;
-  rows: AttendanceImportRow[];
+  totalRows: number;
   validRows: number;
   errorRows: number;
+  okRows: number;
+  warningRows: number;
+  failRows: number;
+  /** The filter `rows` is the first page of: ERROR when the file has invalid rows, otherwise ALL. */
+  rowsFilter: AttendanceImportFilter;
+  rows: AttendanceImportRow[];
+}
+
+export interface AttendanceImportRowPage {
+  items: AttendanceImportRow[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
 }
 
 export interface AttendanceImportHistoryItem {

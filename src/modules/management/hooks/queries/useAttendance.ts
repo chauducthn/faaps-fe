@@ -1,6 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { attendanceService } from '../../services/attendance.service';
-import type { AttendanceRecordQueryParams, AttendanceRule } from '../../types/attendance';
+import type {
+  AttendanceImportFilter,
+  AttendanceImportPreview,
+  AttendanceImportRowPage,
+  AttendanceRecordQueryParams,
+  AttendanceRule,
+} from '../../types/attendance';
 
 const KEY = ['admin', 'attendance'] as const;
 
@@ -19,6 +25,26 @@ export const useAttendanceRecords = (params: AttendanceRecordQueryParams) =>
     queryFn: () => attendanceService.listRecords(params),
     placeholderData: keepPreviousData,
   });
+
+export const IMPORT_PAGE_SIZE = 50;
+
+/**
+ * One page of a preview's rows. The preview response already holds the first page of its default filter, so that
+ * page is shown without another request.
+ */
+export const useAttendanceImportRows = (preview: AttendanceImportPreview, filter: AttendanceImportFilter, page: number) => {
+  const isFirstPage = filter === preview.rowsFilter && page === 0;
+  const total = { ALL: preview.totalRows, ERROR: preview.errorRows, OK: preview.okRows, WARNING: preview.warningRows, FAIL: preview.failRows }[filter];
+  return useQuery<AttendanceImportRowPage>({
+    queryKey: [...KEY, 'import-rows', preview.importId, filter, page],
+    queryFn: () => attendanceService.listImportRows(preview.importId, { filter, page, size: IMPORT_PAGE_SIZE }),
+    initialData: isFirstPage
+      ? { items: preview.rows, page: 0, pageSize: IMPORT_PAGE_SIZE, totalItems: total, totalPages: Math.max(1, Math.ceil(total / IMPORT_PAGE_SIZE)) }
+      : undefined,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  });
+};
 
 export const useStudentAttendanceRecords = (studentId: string | null) =>
   useQuery({
@@ -45,6 +71,10 @@ export function useAttendanceImportMutations() {
   const qc = useQueryClient();
   return {
     preview: useMutation({ mutationFn: attendanceService.previewImport }),
+    bulkDelete: useMutation({
+      mutationFn: attendanceService.bulkDeleteImports,
+      onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'imports'] }),
+    }),
     confirm: useMutation({
       mutationFn: attendanceService.confirmImport,
       onSuccess: () => {

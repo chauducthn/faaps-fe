@@ -12,6 +12,9 @@ const api = vi.hoisted(() => ({
   overrides: new Map<string, CourseAttendanceOverride>(),
   history: [] as { id: string; fileName: string; rowCount: number; warningCount: number; failCount: number; confirmedAt: string }[],
   nextPreview: null as AttendanceImportPreview | null,
+  allRows: [] as AttendanceImportPreview['rows'],
+  rowRequests: [] as { filter: string; page: number; size: number }[],
+  deleted: [] as string[],
   previewError: null as Error | null,
 }));
 vi.mock('../services/attendance.service', async (importActual) => {
@@ -34,15 +37,27 @@ vi.mock('../services/attendance.service', async (importActual) => {
         if (api.previewError) throw api.previewError;
         return api.nextPreview as AttendanceImportPreview;
       },
+      listImportRows: async (_id: string, params: { filter: string; page: number; size: number }) => {
+        api.rowRequests.push(params);
+        const items = api.allRows.filter((r) =>
+          params.filter === 'ALL' ? true : params.filter === 'ERROR' ? !!r.error : !r.error && r.result === params.filter);
+        return { items, page: params.page, pageSize: params.size, totalItems: items.length, totalPages: 1 };
+      },
+      downloadImportErrors: async () => new Blob(['csv']),
       confirmImport: async (id: string) => {
         const p = api.nextPreview as AttendanceImportPreview;
-        const valid = p.rows.filter((r) => !r.error);
-        const item = { id, fileName: p.fileName, rowCount: valid.length, warningCount: valid.filter((r) => r.result === 'WARNING').length,
-          failCount: valid.filter((r) => r.result === 'FAIL').length, confirmedAt: '2026-11-20T00:00:00Z' };
+        const item = { id, fileName: p.fileName, rowCount: p.validRows, warningCount: p.warningRows,
+          failCount: p.failRows, confirmedAt: '2026-11-20T00:00:00Z' };
         api.history.unshift(item);
         return item;
       },
       listImports: async () => [...api.history],
+      bulkDeleteImports: async (ids: string[]) => {
+        api.deleted.push(...ids);
+        const before = api.history.length;
+        api.history = api.history.filter((item) => !ids.includes(item.id));
+        return before - api.history.length;
+      },
       listRecords: async () => ({
         items: [
           {
@@ -131,9 +146,12 @@ const previewRow = (lineNumber: number, studentCode: string, absentSessions: num
 beforeEach(() => {
   api.defaultRule = { totalSessions: 20, minAttendancePercent: 80, warnAbsentSessions: 3 };
   api.overrides.clear();
-  api.history.length = 0;
+  api.history = [];
+  api.deleted = [];
   api.nextPreview = null;
   api.previewError = null;
+  api.allRows = [];
+  api.rowRequests = [];
   listCourses.mockReset();
   listCourses.mockResolvedValue({
     items: [course('c1', 'PRF192', 'Programming Fundamentals'), course('c2', 'SWP391', 'Software Project')],
@@ -156,28 +174,71 @@ describe('attendance rules', () => {
 });
 
 describe('Attendance page', () => {
-  it('previews an upload, then imports the valid rows into the history', async () => {
+  it('previews an upload with counts and the error rows first, then imports the valid rows into the history', async () => {
     const user = userEvent.setup();
     renderAt();
     expect(screen.getByRole('tab', { name: 'Import' })).toHaveAttribute('aria-selected', 'true');
 
+    api.allRows = [previewRow(2, 'SE1', 1, 'OK'), previewRow(3, 'SE2', 3, 'WARNING'), previewRow(4, 'SE3', 9, 'FAIL'), previewRow(5, 'SE4', 1, null, 'Student not found')];
     api.nextPreview = {
       importId: 'imp-1',
       fileName: 'attendance.csv',
-      rows: [previewRow(2, 'SE1', 1, 'OK'), previewRow(3, 'SE2', 3, 'WARNING'), previewRow(4, 'SE3', 9, 'FAIL'), previewRow(5, 'SE4', 1, null, 'Student not found')],
+      totalRows: 4,
       validRows: 3,
       errorRows: 1,
+      okRows: 1,
+      warningRows: 1,
+      failRows: 1,
+      rowsFilter: 'ERROR',
+      rows: [api.allRows[3]],
     };
     await user.upload(screen.getByLabelText('Upload attendance file'), new File(['x'], 'attendance.csv'));
 
-    expect(await screen.findByText('Valid: 3')).toBeInTheDocument();
-    expect(screen.getByText('Errors: 1')).toBeInTheDocument();
-    expect(screen.getByText('Warning: 1')).toBeInTheDocument();
-    expect(screen.getByText('Attendance fail: 1')).toBeInTheDocument();
+    const panel = await screen.findByRole('region', { name: 'Import preview' });
+    const filters = within(panel).getByRole('group', { name: 'Filter preview rows' });
+    expect(within(filters).getByRole('button', { name: /Errors\s*1/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(filters).getByRole('button', { name: /All\s*4/ })).toBeInTheDocument();
+    expect(within(filters).getByRole('button', { name: /Warning\s*1/ })).toBeInTheDocument();
+    expect(within(filters).getByRole('button', { name: /Attendance fail\s*1/ })).toBeInTheDocument();
+    // The first page came with the preview: no extra request for it.
+    expect(within(panel).getByText('Student not found')).toBeInTheDocument();
+    expect(api.rowRequests).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Import 3 valid rows' }));
+    await user.click(within(filters).getByRole('button', { name: /Attendance fail\s*1/ }));
+    expect(await within(panel).findByText('SE3')).toBeInTheDocument();
+    expect(api.rowRequests).toEqual([{ filter: 'FAIL', page: 0, size: 50 }]);
+
+    await user.click(within(panel).getByRole('button', { name: 'Import 3 valid rows' }));
     const history = screen.getByRole('region', { name: 'Import history' });
     expect(await within(history).findByText('attendance.csv')).toBeInTheDocument();
+  });
+
+  it('deletes the selected imports from the history after confirming', async () => {
+    const user = userEvent.setup();
+    api.history = [
+      { id: 'a', fileName: 'fa25.xlsx', rowCount: 100, warningCount: 1, failCount: 0, confirmedAt: '2026-11-20T00:00:00Z' },
+      { id: 'b', fileName: 'sp26.xlsx', rowCount: 200, warningCount: 0, failCount: 2, confirmedAt: '2026-11-21T00:00:00Z' },
+      { id: 'c', fileName: 'su26.xlsx', rowCount: 300, warningCount: 0, failCount: 0, confirmedAt: '2026-11-22T00:00:00Z' },
+    ];
+    renderAt();
+    const history = await screen.findByRole('region', { name: 'Import history' });
+    await within(history).findByText('fa25.xlsx');
+    expect(within(history).queryByRole('button', { name: /Delete selected/ })).not.toBeInTheDocument();
+
+    await user.click(within(history).getByRole('checkbox', { name: 'Select import fa25.xlsx' }));
+    await user.click(within(history).getByRole('checkbox', { name: 'Select import su26.xlsx' }));
+    expect(within(history).getByText('2 selected')).toBeInTheDocument();
+    await user.click(within(history).getByRole('button', { name: /Delete selected/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('400')).toBeInTheDocument();
+    expect(within(dialog).getByText(/attendance records already imported are kept/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete 2 imports' }));
+
+    await waitFor(() => expect(within(history).queryByText('fa25.xlsx')).not.toBeInTheDocument());
+    expect(api.deleted).toEqual(['a', 'c']);
+    expect(within(history).getByText('sp26.xlsx')).toBeInTheDocument();
+    expect(within(history).queryByText(/selected/)).not.toBeInTheDocument();
   });
 
   it('shows why the server refused the file', async () => {

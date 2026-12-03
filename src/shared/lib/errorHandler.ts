@@ -23,8 +23,18 @@ const showError = (id: string, message: string) => {
   toast.error(message, { id });
 };
 
+/**
+ * 401s the app expects and handles itself: the boot-time /auth/me probe and a refresh attempt without a valid
+ * refresh cookie both just mean "not signed in", so they are not logged as errors.
+ */
+const isExpectedAuthMiss = (error: unknown) => {
+  if (!error || typeof error !== 'object' || !('isAxiosError' in error)) return false;
+  const { response, config } = error as AxiosError;
+  return response?.status === 401 && !!config?.url && /\/auth\/(me|refresh)(\?|$)/.test(config.url);
+};
+
 export const handleApiError = (error: unknown) => {
-  if (import.meta.env.DEV) console.error('[API Error]:', error);
+  if (import.meta.env.DEV && !isExpectedAuthMiss(error)) console.error('[API Error]:', error);
 
   if (error && typeof error === 'object' && 'isAxiosError' in error) {
     const axiosError = error as AxiosError<ApiErrorResponse>;

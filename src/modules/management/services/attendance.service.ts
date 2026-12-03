@@ -1,8 +1,10 @@
 import { apiClient } from '../../../shared/lib/apiClient';
 import { getCsrfHeaders } from '../../../shared/lib/csrf';
 import type {
+  AttendanceImportFilter,
   AttendanceImportHistoryItem,
   AttendanceImportPreview,
+  AttendanceImportRowPage,
   AttendanceRecordItem,
   AttendanceRecordPage,
   AttendanceRecordQueryParams,
@@ -54,8 +56,24 @@ export const attendanceService = {
       { headers: { ...(await getCsrfHeaders()), 'Content-Type': 'multipart/form-data' } })).data;
   },
 
+  /** One page of a preview's rows. */
+  listImportRows: async (
+    importId: string,
+    params: { filter: AttendanceImportFilter; page: number; size: number },
+  ): Promise<AttendanceImportRowPage> =>
+    (await apiClient.get<AttendanceImportRowPage>(`${BASE}/imports/${importId}/rows`, { params })).data,
+
+  /** The preview's invalid rows as a CSV file, built by the server so it covers every row, not one page. */
+  downloadImportErrors: async (importId: string): Promise<Blob> =>
+    (await apiClient.get<Blob>(`${BASE}/imports/${importId}/errors.csv`, { responseType: 'blob' })).data,
+
   confirmImport: async (importId: string): Promise<AttendanceImportHistoryItem> =>
     (await apiClient.post<AttendanceImportHistoryItem>(`${BASE}/imports/${importId}/confirm`, null, { headers: await getCsrfHeaders() })).data,
+
+  /** Deletes imports and their stored rows. Student attendance records already written are kept. */
+  bulkDeleteImports: async (ids: string[]): Promise<number> =>
+    (await apiClient.post<{ deletedCount: number }>(`${BASE}/imports/bulk-delete`, { ids }, { headers: await getCsrfHeaders() })).data
+      .deletedCount,
 
   listImports: async (): Promise<AttendanceImportHistoryItem[]> =>
     (await apiClient.get<AttendanceImportHistoryItem[]>(`${BASE}/imports`)).data,
@@ -70,16 +88,4 @@ export const attendanceService = {
 /** CSV text of the import template, with one example row. */
 export function attendanceTemplateCsv(): string {
   return `${TEMPLATE_HEADERS.join(',')}\nSE173012,FA25,PRF192,20,3\n`;
-}
-
-/** CSV text of the invalid rows of a preview, with the reason in the last column. */
-export function attendanceErrorsCsv(preview: AttendanceImportPreview): string {
-  const esc = (v: string | number | null) => {
-    const s = v === null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = preview.rows
-    .filter((r) => r.error)
-    .map((r) => [r.studentCode, r.semesterCode, r.courseCode, r.totalSessions, r.absentSessions, r.error].map(esc).join(','));
-  return [[...TEMPLATE_HEADERS, 'Error'].join(','), ...lines].join('\n') + '\n';
 }

@@ -6,6 +6,17 @@ const baseURL = import.meta.env.VITE_API_URL || '/api';
 /** Timeout toàn cục cho mọi request (30 giây). */
 const REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * A request that already carries the CSRF token from GET /auth/csrf keeps it. By default axios overwrites
+ * X-XSRF-TOKEN with whatever document.cookie holds, and document.cookie can lag behind the cookie the browser
+ * actually sends (session-isolation extensions serve it from their own copy), which turns a correct token into a
+ * 403. Requests without the header still fall back to the cookie, same-origin only, as axios does by default.
+ */
+const keepExplicitXsrfToken = (config: InternalAxiosRequestConfig): boolean | undefined =>
+  config.headers?.has?.('X-XSRF-TOKEN') ? false : undefined;
+// Set on the defaults before create() so apiClient and the bare axios calls below (refresh, CSRF retry) share it.
+axios.defaults.withXSRFToken = keepExplicitXsrfToken;
+
 export const apiClient = axios.create({
   baseURL,
   withCredentials: true,
@@ -19,7 +30,8 @@ export const apiClient = axios.create({
 // One refresh at a time: parallel 401s wait for the same attempt (the refresh token rotates on each use).
 let refreshing: Promise<boolean> | null = null;
 
-const refreshSession = (): Promise<boolean> => {
+/** Renews the session cookie from the refresh cookie. Also used by WebSocket clients, whose handshake cannot replay through the 401 interceptor. */
+export const refreshSession = (): Promise<boolean> => {
   refreshing ??= (async () => {
     try {
       const { data } = await axios.get<{ headerName: string; token: string }>(`${baseURL}/auth/csrf`, { withCredentials: true });
