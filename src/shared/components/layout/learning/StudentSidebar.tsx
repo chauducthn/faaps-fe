@@ -4,7 +4,6 @@ import {
   GraduationCap,
   SquaresFour as LayoutDashboard,
   ListChecks,
-  ChatCircleText as MessageSquareText,
   Target,
 } from '@phosphor-icons/react';
 import {
@@ -54,13 +53,7 @@ export const STUDENT_NAV_SECTIONS: PortalNavSection[] = [
         label: 'Book Appointment',
         to: '/student/appointments',
         icon: CalendarClock,
-        description: 'Schedule and manage 1-on-1 advising sessions with your academic advisor.',
-      },
-      {
-        label: 'Advising Requests',
-        to: '/student/advising-requests',
-        icon: MessageSquareText,
-        description: 'Send academic questions and follow up on responses from your advisor.',
+        description: 'Schedule 1-on-1 advising sessions and manage tickets with your academic advisor.',
       },
     ],
   },

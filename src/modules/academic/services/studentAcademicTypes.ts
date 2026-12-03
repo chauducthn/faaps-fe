@@ -59,9 +59,9 @@ export type CurriculumPlan = {
     id: string; semesterId: string; semesterCode: string; version: number; status: string;
     planType: string; totalCredits: number; previousPlanId: string | null;
     submittedAt: string | null; reviewedByUserId: string | null; reviewedAt: string | null;
-    reviewNotes: string | null; createdAt: string;
+    reviewNotes: string | null; studentNotes?: string | null; createdAt: string;
   };
-  courses: { id: string; code: string; name: string; credits: number }[];
+  courses: { id: string; code: string; name: string; credits: number; priority?: string; notes?: string | null }[];
   issues: string[];
 };
 export type LearningTask = { title: string; description: string | null; dueDate: string | null;

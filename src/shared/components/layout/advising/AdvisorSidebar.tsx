@@ -11,15 +11,13 @@ import {
   ClipboardText as ClipboardCheck,
   Tray as Inbox,
   SquaresFour as LayoutDashboard,
-  WarningCircle,
+  UsersThree,
 } from '@phosphor-icons/react';
 import {
   PortalSidebar,
   type PortalNavSection,
 } from '@/shared/components/layout/portal/PortalLayout';
 import { useAdvisorAdvisingRequests } from '@/modules/advising/hooks/queries/useAdvisorQueries';
-import { useAtRiskStudents } from '@/modules/advising/hooks/queries/useAtRiskStudents';
-import { isRecentlyContacted } from '@/modules/advising/components/outreach/outreachFormat';
 
 /** Bộ mục điều hướng gốc — badge được gắn động ở component bên dưới. */
 const NAV_SECTIONS: PortalNavSection[] = [
@@ -44,10 +42,10 @@ const NAV_SECTIONS: PortalNavSection[] = [
         description: 'Review and respond to incoming academic advising requests.',
       },
       {
-        label: 'Students to Advise',
+        label: 'Student Management',
         to: '/advisor/outreach',
-        icon: WarningCircle,
-        description: 'Advisees flagged for high absence or low grades — schedule a meeting or email them.',
+        icon: UsersThree,
+        description: 'View and manage students assigned to you, track academic progress, and reach out.',
       },
       {
         label: 'Study Plan Reviews',
@@ -81,11 +79,6 @@ export const ADVISOR_NAV_SECTIONS: PortalNavSection[] = NAV_SECTIONS;
 
 export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pendingRequests = useAdvisorAdvisingRequests({ status: 'PENDING' });
-  const atRisk = useAtRiskStudents();
-  const notContacted = useMemo(
-    () => (atRisk.data?.data ?? []).filter((s) => !isRecentlyContacted(s)).length,
-    [atRisk.data?.data],
-  );
 
   const sections = useMemo<PortalNavSection[]>(
     () =>
@@ -95,13 +88,10 @@ export function AdvisorSidebar({ onNavigate }: { onNavigate?: () => void }) {
           if (item.to === '/advisor/advising-requests') {
             return { ...item, badge: pendingRequests.data?.length ?? 0 };
           }
-          if (item.to === '/advisor/outreach') {
-            return { ...item, badge: notContacted };
-          }
           return item;
         }),
       })),
-    [pendingRequests.data?.length, notContacted],
+    [pendingRequests.data?.length],
   );
 
   return (

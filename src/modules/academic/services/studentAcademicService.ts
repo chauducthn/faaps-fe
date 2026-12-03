@@ -135,6 +135,11 @@ export const studentAcademicService = {
   validateStudyPlan: (id: string) => get<string[]>(`/study-plans/${id}/validate`),
   saveStudyPlan: (body: { semesterId: string; planType: string; courseIds: string[] }) => post<CurriculumPlan>('/study-plans', body),
   submitStudyPlan: (id: string) => post<CurriculumPlan>(`/study-plans/${id}/submit`),
+  submitRoadmapPlan: (body: {
+    terms: { semesterCode: string; courseIds: string[] }[];
+    planType?: string;
+    comment?: string;
+  }) => post<CurriculumPlan>('/study-plans/submit-roadmap', body),
   coursePlans: () => get<CoursePlan[]>('/course-learning-plans'),
   coursePlan: (id: string) => get<CoursePlan>(`/course-learning-plans/${id}`),
   coursePlanVersions: (id: string) => get<CoursePlan[]>(`/course-learning-plans/${id}/versions`),

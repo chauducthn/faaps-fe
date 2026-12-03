@@ -37,7 +37,7 @@ export default function StudentPortal() {
     { to: '/student/ai-chat', label: 'AI Chat', icon: BotMessageSquare, primary: true },
     { to: '/student/study-journey', label: 'Roadmap', icon: Route, primary: false },
     { to: '/student/appointments', label: 'Book Slot', icon: CalendarClock, primary: false },
-    { to: '/student/advising-requests', label: 'Ask Advisor', icon: MessageSquareText, primary: false },
+    { to: '/student/appointments?tab=tickets', label: 'Ask Advisor', icon: MessageSquareText, primary: false },
   ];
 
   return (

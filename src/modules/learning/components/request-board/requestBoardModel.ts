@@ -1,7 +1,7 @@
-// Column model, status styling and formatting helpers for the student ticket board.
+// Status filters, status styling and formatting helpers for the student ticket board.
 
 import type { Icon } from '@phosphor-icons/react';
-import { ChatCircleText, Clock, Lifebuoy, Ticket, Tray } from '@phosphor-icons/react';
+import { ChatCircleText, Clock, Ticket } from '@phosphor-icons/react';
 import type { AdvisingRequest, AdvisingRequestStatus } from '../../../advising/types/advising';
 import type { StatusPillTone } from '@/shared/components/ui/StatusPill';
 
@@ -12,12 +12,9 @@ export interface BoardColumn {
   title: string;
   hint: string;
   empty: string;
-  icon: Icon;
   emptyIcon: Icon;
-  /** Header surface of the column. */
-  headerClass: string;
-  /** Icon tile of the column header. */
-  iconClass: string;
+  /** Status dot on the filter tab. */
+  dotClass: string;
 }
 
 export const COLUMNS: BoardColumn[] = [
@@ -26,30 +23,24 @@ export const COLUMNS: BoardColumn[] = [
     title: 'Pending',
     hint: 'Waiting for an advisor to claim',
     empty: 'Requests you send will appear here while they wait for an advisor.',
-    icon: Tray,
     emptyIcon: Clock,
-    headerClass: 'border-amber-200 bg-amber-50/70',
-    iconClass: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15',
+    dotClass: 'bg-amber-500',
   },
   {
     key: 'IN_PROGRESS',
     title: 'In Progress',
-    hint: 'An advisor is handling it',
-    empty: 'Once an advisor claims your request, the conversation shows up here.',
-    icon: Lifebuoy,
+    hint: 'An advisor is reviewing your ticket',
+    empty: 'Tickets currently being reviewed by an advisor appear here.',
     emptyIcon: ChatCircleText,
-    headerClass: 'border-brand/20 bg-brand-soft',
-    iconClass: 'bg-brand-soft text-brand-ink ring-1 ring-inset ring-brand/20',
+    dotClass: 'bg-brand',
   },
   {
     key: 'RESOLVED',
     title: 'Resolved',
     hint: 'Handled and closed',
     empty: 'Finished requests are archived here.',
-    icon: Ticket,
     emptyIcon: Ticket,
-    headerClass: 'border-emerald-200 bg-emerald-50/70',
-    iconClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15',
+    dotClass: 'bg-emerald-500',
   },
 ];
 

@@ -130,19 +130,32 @@ describe('RoadmapVersionWorkspace', () => {
     expect(screen.getByRole('switch', { name: 'Use this journey' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('customizes a version, warns about prerequisite order and saves the arrangement', async () => {
+  it('customizes a version, shows live stats, edits target GPA, and saves the arrangement', async () => {
     const props = setup('SYSTEM');
 
     await userEvent.click(screen.getByRole('button', { name: /Customize/ }));
+    expect(screen.getByTestId('roadmap-goal-check')).toBeInTheDocument();
+    expect(screen.getByText('Customizing plan')).toBeInTheDocument();
+
+    const courseGpaInput = screen.getByLabelText('Target GPA for PRO192');
+    await userEvent.clear(courseGpaInput);
+    await userEvent.type(courseGpaInput, '9.2');
+    expect(screen.getByText('Target 9.20')).toBeInTheDocument();
+    expect(screen.getByText(/Projected GPA:/)).toHaveTextContent('Projected GPA: 9.20');
+
     await userEvent.selectOptions(screen.getByLabelText('Move PRO192 to term'), 'SP2027');
 
     const spring = screen.getByRole('region', { name: 'SP2027 courses' });
     expect(within(spring).getByText('PRO192')).toBeInTheDocument();
+    expect(within(spring).getByText('GPA 9.20')).toBeInTheDocument();
     expect(within(spring).getByText(/Needs PRF192 finished in an earlier term/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Save & use custom roadmap' }));
-    expect(props.onSaveCustom).toHaveBeenCalledWith('SYSTEM', [
-      { semesterCode: 'SP2027', courseIds: ['a', 'b'] },
-    ]);
+    expect(props.onSaveCustom).toHaveBeenCalledWith(
+      'SYSTEM',
+      [{ semesterCode: 'SP2027', courseIds: ['a', 'b'] }],
+      9.2,
+      { b: 9.2 },
+    );
   });
 });

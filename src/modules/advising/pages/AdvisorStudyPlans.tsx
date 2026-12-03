@@ -6,6 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { apiMessage } from '../../../shared/lib/apiMessage';
 import { advisorStudyPlanService } from '../services/advisorStudyPlanService';
 import { advisorService } from '../services/advisorService';
@@ -76,6 +77,7 @@ export default function AdvisorStudyPlans() {
   const review = useMutation({
     mutationFn: () => advisorStudyPlanService.decide(selectedId, decision, comment.trim()),
     onSuccess: async () => {
+      toast.success('Study plan review sent to student.');
       setMessage('Study plan reviewed successfully.');
       setSelectedId('');
       setComment('');

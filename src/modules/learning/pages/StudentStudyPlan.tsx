@@ -19,8 +19,8 @@ import {
   BOARD_SEMESTERS,
   fetchBoardData,
   loadDraft,
+  persistSemesterColumns,
   saveDraft,
-  saveSemesterPlan,
   validateBoard,
   type BoardData,
   type BoardIssue,
@@ -32,6 +32,7 @@ export default function StudentStudyPlan() {
   const [issues, setIssues] = useState<BoardIssue[]>([]);
   const [validated, setValidated] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
   const [search, setSearch] = useState('');
   const [dropTarget, setDropTarget] = useState<number | null>(null);
 
@@ -105,42 +106,40 @@ export default function StudentStudyPlan() {
     }
   };
 
-  const handleSave = async () => {
-    if (!data || saving) return;
+  const persistBoard = async (submitToAdvisor: boolean) => {
+    if (!data || saving || sending) return;
     const found = validateBoard(items, data.passedCodes);
     setIssues(found);
     setValidated(true);
     if (found.length > 0) {
-      toast.error('Cannot save: resolve prerequisite issues first', {
-        description: `${found.length} course${found.length === 1 ? '' : 's'} placed before their prerequisites. Saving is blocked.`,
+      toast.error('Resolve prerequisite issues first', {
+        description: `${found.length} course${found.length === 1 ? '' : 's'} placed before their prerequisites.`,
       });
       return;
     }
-    const ordered = [...data.semesters].sort((a, b) => a.startDate.localeCompare(b.startDate));
     const targets = columns.filter((c) => c.number > 0 && c.courses.length > 0);
     if (targets.length === 0) {
-      toast.error('Nothing to save', { description: 'Drag at least one course from the pool into a semester.' });
+      toast.error('Nothing to submit', { description: 'Drag at least one course from the pool into a semester.' });
       return;
     }
-    setSaving(true);
-    let ok = 0;
-    const failed: string[] = [];
-    for (const col of targets) {
-      const semester = ordered[col.number - 1];
-      if (!semester) {
-        failed.push(`Semester ${col.number} (no semester record)`);
-        continue;
-      }
-      try {
-        await saveSemesterPlan(semester.id, col.courses.map((c) => c.courseId));
-        ok += 1;
-      } catch (error) {
-        failed.push(`Semester ${col.number}: ${apiMessage(error)}`);
-      }
-    }
+    if (submitToAdvisor) setSending(true);
+    else setSaving(true);
+    const { ok, failed } = await persistSemesterColumns(data.semesters, targets, submitToAdvisor, apiMessage);
     setSaving(false);
-    if (ok > 0) toast.success(`Saved ${ok} semester plan${ok === 1 ? '' : 's'}`, { description: 'Each semester was saved as a new draft version.' });
-    for (const f of failed) toast.error('Save failed', { description: f });
+    setSending(false);
+    if (ok > 0) {
+      toast.success(
+        submitToAdvisor
+          ? `Sent ${ok} semester plan${ok === 1 ? '' : 's'} to your advisor`
+          : `Saved ${ok} semester plan${ok === 1 ? '' : 's'}`,
+        {
+          description: submitToAdvisor
+            ? 'Your advisor will review and respond with feedback.'
+            : 'Each semester was saved as a new draft version.',
+        },
+      );
+    }
+    for (const f of failed) toast.error(submitToAdvisor ? 'Send failed' : 'Save failed', { description: f });
   };
 
   const handleReset = () => {
@@ -173,10 +172,12 @@ export default function StudentStudyPlan() {
         search={search}
         onSearchChange={setSearch}
         onValidate={handleValidate}
-        onSave={() => void handleSave()}
+        onSave={() => void persistBoard(false)}
+        onSendToAdvisor={() => void persistBoard(true)}
         onExport={() => exportStudyPlanBoard(data, items, issueIds, totalCredits)}
         onReset={handleReset}
         saving={saving}
+        sending={sending}
         validated={validated}
         issueCount={issues.length}
       />

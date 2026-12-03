@@ -1,38 +1,18 @@
 // Header of the advisor ticket chat: student, ticket meta, who handles it, and the related actions.
 
-import { CalendarPlus, CheckCircle, Hand, Prohibit, X } from '@phosphor-icons/react';
+import { CalendarPlus, CheckCircle, Prohibit, X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import { RequestStatusBadge } from '../RequestStatusBadge';
 import { Student360Button } from '../Student360Button';
-import { StatusPill, type StatusPillTone } from '@/shared/components/ui/StatusPill';
+import { StatusPill } from '@/shared/components/ui/StatusPill';
 import { formatStamp, initialsOf, typeLabelOf } from '../chat/format';
 import type { AdvisingRequest } from '../../types/advising';
 
-function HandlerPill({ live, isMine }: { live: AdvisingRequest; isMine: boolean }) {
-  if (live.status === 'PENDING') {
-    return (
-      <StatusPill tone="warning" icon={<Hand className="size-3.5" aria-hidden />}>
-        Waiting in the queue — no advisor has claimed it yet
-      </StatusPill>
-    );
-  }
-  if (isMine) {
-    return (
-      <StatusPill tone="brand" icon={<CheckCircle className="size-3.5" aria-hidden />}>
-        You are handling this request
-      </StatusPill>
-    );
-  }
-  return (
-    <StatusPill tone="neutral">Being handled by {live.advisorName ?? 'another advisor'} — you can join in</StatusPill>
-  );
-}
-
-function Outcome({ live }: { live: AdvisingRequest }) {
+function Outcome({ live, fallbackComment }: { live: AdvisingRequest; fallbackComment?: string | null }) {
   const closed = live.status === 'RESOLVED' || live.status === 'REJECTED' || live.status === 'CANCELLED';
-  if (!closed || !live.resolutionSummary) return null;
+  const commentText = live.resolutionSummary || fallbackComment || null;
+  if (!closed || !commentText) return null;
   const rejected = live.status === 'REJECTED';
-  const tone: StatusPillTone = rejected ? 'danger' : 'success';
   return (
     <p
       className={cn(
@@ -45,9 +25,9 @@ function Outcome({ live }: { live: AdvisingRequest }) {
       ) : (
         <CheckCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
       )}
-      <span>
-        <span className="font-semibold">{rejected ? 'Rejected: ' : 'Resolution: '}</span>
-        {live.resolutionSummary}
+      <span className="whitespace-pre-wrap break-words">
+        <span className="font-semibold">{rejected ? 'Rejection note: ' : 'Advisor comment: '}</span>
+        {commentText}
       </span>
     </p>
   );
@@ -55,12 +35,12 @@ function Outcome({ live }: { live: AdvisingRequest }) {
 
 interface TicketHeaderProps {
   live: AdvisingRequest | null;
-  isMine: boolean;
+  fallbackComment?: string | null;
   onClose: () => void;
   onSchedule: () => void;
 }
 
-export function TicketHeader({ live, isMine, onClose, onSchedule }: TicketHeaderProps) {
+export function TicketHeader({ live, fallbackComment, onClose, onSchedule }: TicketHeaderProps) {
   const meta = [live?.studentCode, typeLabelOf(live?.requestType ?? ''), live?.createdAt && `Sent ${formatStamp(live.createdAt)}`];
   return (
     <div className="border-b border-line p-5 sm:px-6">
@@ -98,11 +78,6 @@ export function TicketHeader({ live, isMine, onClose, onSchedule }: TicketHeader
               </button>
             </div>
           </div>
-          {live && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <HandlerPill live={live} isMine={isMine} />
-            </div>
-          )}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <Student360Button studentId={live?.studentId} studentName={live?.studentName} className="h-10" />
             <button
@@ -126,7 +101,7 @@ export function TicketHeader({ live, isMine, onClose, onSchedule }: TicketHeader
           {live.description}
         </p>
       )}
-      {live && <Outcome live={live} />}
+      {live && <Outcome live={live} fallbackComment={fallbackComment} />}
     </div>
   );
 }

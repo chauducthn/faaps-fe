@@ -61,7 +61,12 @@ interface Props {
   isSelecting: boolean;
   onUseVersion: (kind: RoadmapVersionKind) => void;
   isSavingCustom: boolean;
-  onSaveCustom: (basedOn: RoadmapVersionKind, terms: { semesterCode: string; courseIds: string[] }[]) => Promise<unknown>;
+  onSaveCustom: (
+    basedOn: RoadmapVersionKind,
+    terms: { semesterCode: string; courseIds: string[] }[],
+    targetGpa?: number | null,
+    courseTargetScores?: Record<string, number>,
+  ) => Promise<unknown>;
   className?: string;
   /** Live GPA and credits, shown in the plan stats. */
   progress?: JourneyProgress;
@@ -87,6 +92,7 @@ export function RoadmapVersionWorkspace({
   headerAction,
 }: Props) {
   const [editingFrom, setEditingFrom] = useState<RoadmapVersionKind | null>(null);
+  const [editPreview, setEditPreview] = useState<StudyRoadmap | null>(null);
   const tab: TabKind = viewKind === 'CUSTOM' ? customTab(versions) : viewKind;
   const shownKind = shownVersion(versions, tab);
   const roadmap = shownKind ? roadmapOf(versions, shownKind) : null;
@@ -214,27 +220,38 @@ export function RoadmapVersionWorkspace({
     );
   }
 
-  const showBoard = !editingFrom && !!roadmap && !isLoading && !generating;
+  const overviewRoadmap = editingFrom ? (editPreview ?? editingBase) : roadmap;
+  const showOverview = !!overviewRoadmap && !isLoading && !generating;
   return (
     <div className={cn('flex min-h-0 flex-col gap-4', className)}>
-    {showBoard && roadmap && <RoadmapOverview roadmap={roadmap} source={source} progress={progress} />}
+    {showOverview && overviewRoadmap && (
+      <RoadmapOverview
+        roadmap={overviewRoadmap}
+        source={editingFrom ? 'Customizing plan' : source}
+        progress={progress}
+      />
+    )}
     <section className={cn(studentPaneClass, 'min-h-[28rem] lg:flex-1')} aria-label="Study roadmap">
       {editingFrom && editingBase ? (
-        <>
-          <div className="flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5">{versionTabs}</div>
-          <RoadmapCustomEditor
-            key={`${editingFrom}-${editingBase.id}`}
-            base={editingBase}
-            basedOn={editingFrom}
-            isSaving={isSavingCustom}
-            onCancel={() => setEditingFrom(null)}
-            onSave={async (terms) => {
-              await onSaveCustom(editingFrom, terms);
-              setEditingFrom(null);
-              onViewKind(tab);
-            }}
-          />
-        </>
+        <RoadmapCustomEditor
+          key={`${editingFrom}-${editingBase.id}`}
+          base={editingBase}
+          basedOn={editingFrom}
+          isSaving={isSavingCustom}
+          leading={versionTabs}
+          progress={progress}
+          onPreviewChange={setEditPreview}
+          onCancel={() => {
+            setEditingFrom(null);
+            setEditPreview(null);
+          }}
+          onSave={async (terms, targetGpa, courseTargetScores) => {
+            await onSaveCustom(editingFrom, terms, targetGpa, courseTargetScores);
+            setEditingFrom(null);
+            setEditPreview(null);
+            onViewKind(tab);
+          }}
+        />
       ) : roadmap && !isLoading && !generating ? (
         <RoadmapJourneyBoard
           roadmap={roadmap}

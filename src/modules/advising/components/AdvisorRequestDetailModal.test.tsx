@@ -8,6 +8,7 @@ import type { AdvisingRequest } from '../types/advising';
 
 const getRequestDetail = vi.fn();
 const getStudentDetail = vi.fn();
+const updateRequestStatus = vi.fn();
 
 vi.mock('../services/advisorService', () => ({
   advisorService: {
@@ -15,7 +16,7 @@ vi.mock('../services/advisorService', () => ({
     getStudentDetail: (id: string) => getStudentDetail(id),
     claimRequest: vi.fn(),
     sendRequestMessage: vi.fn(),
-    updateRequestStatus: vi.fn(),
+    updateRequestStatus: (id: string, body: unknown) => updateRequestStatus(id, body),
   },
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -85,7 +86,22 @@ describe('AdvisorRequestDetailModal — student profile & scheduling', () => {
     await user.click(await screen.findByRole('button', { name: /view student profile/i }));
 
     expect(getStudentDetail).toHaveBeenCalledWith('s1');
-    expect(await screen.findByText(/Student 360 Profile/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Student Profile/i)).toBeInTheDocument();
+  });
+
+  it('responds with a single advisor comment and resolves the ticket without opening a chat', async () => {
+    updateRequestStatus.mockResolvedValue({ ...ticket, status: 'RESOLVED', resolutionSummary: 'Take SWD392 first.' });
+    const user = userEvent.setup();
+    renderModal();
+
+    const commentBox = await screen.findByLabelText(/advisor comment/i);
+    await user.type(commentBox, 'Take SWD392 first.');
+    await user.click(screen.getByRole('button', { name: /send comment & resolve/i }));
+
+    expect(updateRequestStatus).toHaveBeenCalledWith('ticket-1', {
+      status: 'RESOLVED',
+      resolutionSummary: 'Take SWD392 first.',
+    });
   });
 
   it('offers a "Schedule Appointment" button that opens the scheduling form for the ticket', async () => {
