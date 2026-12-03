@@ -205,13 +205,20 @@ describe('Courses', () => {
     );
   });
 
-  it('renders plain table headers without column sort buttons', async () => {
+  it('sorts on the server when a sortable column header is clicked', async () => {
+    const user = userEvent.setup();
     renderPage();
 
     await screen.findByText('SE101');
+    expect(listCourses).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'code,asc' }));
 
-    const header = screen.getByRole('columnheader', { name: /^Code$/i });
-    expect(header.querySelector('button')).toBeNull();
+    const header = screen.getByRole('columnheader', { name: /^Code/i });
+    const sortButton = header.querySelector('button');
+    expect(sortButton).not.toBeNull();
+    await user.click(sortButton as HTMLButtonElement);
+    await user.click(sortButton as HTMLButtonElement);
+
+    await waitFor(() => expect(listCourses).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'code,desc' })));
   });
 
   it('reveals the bulk delete action when a row is selected', async () => {

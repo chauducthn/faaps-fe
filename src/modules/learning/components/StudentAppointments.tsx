@@ -70,10 +70,10 @@ export function StudentAppointments({
         <div className={studentSegmentListClass} role="tablist" aria-label="Appointment list">
           {(
             [
-              ['upcoming', 'Upcoming'],
-              ['history', 'History'],
+              ['upcoming', 'Upcoming', upcoming.length],
+              ['history', 'History', history.length],
             ] as const
-          ).map(([key, label]) => (
+          ).map(([key, label, count]) => (
             <button
               key={key}
               type="button"
@@ -85,7 +85,7 @@ export function StudentAppointments({
               }}
               className={cn(studentSegmentClass(tab === key), 'px-2.5 py-1 text-xs')}
             >
-              {label}
+              {label} ({count})
             </button>
           ))}
         </div>

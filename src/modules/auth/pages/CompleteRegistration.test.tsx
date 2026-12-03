@@ -49,7 +49,7 @@ describe('CompleteRegistration', () => {
     expect(screen.queryByLabelText(/curriculum|major/i)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /complete registration/i }));
-    expect(await screen.findByText(/cohort from 01 to 22/i)).toBeInTheDocument();
+    expect(await screen.findByText(/cohort 01-22/i)).toBeInTheDocument();
     expect(screen.getByText('Enter your phone number')).toBeInTheDocument();
     expect(complete).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe('CompleteRegistration', () => {
     renderPage();
     await screen.findByText('New Student');
 
-    await userEvent.type(screen.getByLabelText(/student id/i), 'AI180001');
+    await userEvent.type(screen.getByLabelText(/student id/i), 'SE180001');
     await fillBirthDate();
     await userEvent.type(screen.getByLabelText(/^phone/i), '0901234567');
     await userEvent.click(screen.getByRole('button', { name: /complete registration/i }));

@@ -127,7 +127,12 @@ describe('AssignmentsOverview — unassigned students', () => {
       cohorts: [{ cohortId: 'c1', cohort: 'K19', majorCode: 'SE', total: 20, assigned: 18, unassigned: 2 }],
     });
     getAdvisors.mockResolvedValue(ADVISORS);
-    getAdvisorCohorts.mockResolvedValue([]);
+    getAdvisorCohorts.mockResolvedValue(
+      ADVISORS.map((a) => ({
+        advisorId: a.id, email: a.email, fullName: a.fullName, maxAdvisees: a.maxAdvisees,
+        cohortId: 'c1', majorCode: 'SE', cohort: 'K19', inPool: true, studentCount: a.activeStudents,
+      })),
+    );
     autoAssignStudents.mockResolvedValue({ assigned: 2, allocation: {} });
     previewAssign.mockResolvedValue({ scheduledAppointments: [], appointmentCount: 0, warning: false });
     assignStudents.mockResolvedValue({ assigned: 1, overLimitBy: 0, warning: false });
@@ -146,7 +151,7 @@ describe('AssignmentsOverview — unassigned students', () => {
     expect(within(table).getAllByText('SE').length).toBeGreaterThan(0);
     expect(within(table).getAllByText('K19').length).toBeGreaterThan(0);
 
-    expect(screen.getByRole('columnheader', { name: /Student ID/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Identifier/i })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Full Name/i })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Major/i })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Cohort/i })).toBeInTheDocument();
@@ -172,18 +177,28 @@ describe('AssignmentsOverview — unassigned students', () => {
     expect(screen.getByRole('button', { name: 'Auto Assign' })).toBeInTheDocument();
   });
 
-  it('opens the advisor dropdown modal from the bulk action bar', async () => {
+  it('lists the advisors of the student cohort in the assign dialog', async () => {
     const user = await openUnassignedTab();
 
     await user.click(screen.getByLabelText('Select row 1'));
     await user.click(await screen.findByRole('button', { name: /Assign to Advisor/i }));
 
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    const dialog = within(await screen.findByRole('dialog'));
+    const list = dialog.getByRole('listbox', { name: 'Advisors' });
+    expect(within(list).getAllByRole('option')).toHaveLength(ADVISORS.length);
+    expect(within(list).getByRole('option', { name: /Tran Thi C/ })).toBeInTheDocument();
+    expect(within(list).getByRole('option', { name: /Pham Van D/ })).toBeInTheDocument();
+  });
 
-    const select = (await screen.findByLabelText('Choose an advisor')) as HTMLSelectElement;
-    expect(select.options.length).toBe(ADVISORS.length + 1);
-    expect(screen.getByRole('option', { name: /Tran Thi C/ })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Pham Van D/ })).toBeInTheDocument();
+  it('explains when no advisor covers the student cohort yet', async () => {
+    getAdvisorCohorts.mockResolvedValue([]);
+    const user = await openUnassignedTab();
+
+    await user.click(screen.getByLabelText('Select row 1'));
+    await user.click(await screen.findByRole('button', { name: /Assign to Advisor/i }));
+
+    expect(await screen.findByText(/No advisor is assigned to this cohort yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Advisors' })).not.toBeInTheDocument();
   });
 
   it('assigns the selected students to the chosen advisor', async () => {
@@ -191,7 +206,7 @@ describe('AssignmentsOverview — unassigned students', () => {
 
     await user.click(screen.getByLabelText('Select row 1'));
     await user.click(await screen.findByRole('button', { name: /Assign to Advisor/i }));
-    await user.selectOptions(await screen.findByLabelText('Choose an advisor'), 'ad1');
+    await user.click(await screen.findByRole('option', { name: /Tran Thi C/ }));
 
     await waitFor(() => expect(previewAssign).toHaveBeenCalledWith(['s1'], 'ad1'));
 
@@ -276,11 +291,11 @@ describe('AssignmentsOverview — unassigned students', () => {
   it('queries the API with the selected cohort', async () => {
     const user = await openUnassignedTab();
 
-    await user.selectOptions(await screen.findByLabelText('Filter by cohort'), 'c1');
+    await user.selectOptions(await screen.findByLabelText('Filter by cohort'), 'K19');
 
     await waitFor(() => {
       const call = getUnassigned.mock.calls.at(-1)?.[0];
-      expect(call).toMatchObject({ cohortId: 'c1' });
+      expect(call).toMatchObject({ cohort: 'K19' });
     });
   });
 
@@ -326,10 +341,14 @@ describe('AssignmentsOverview — advisors and cohort cards', () => {
     );
   }
 
-  it('has only the Advisors and Unassigned students tabs, Advisors first', async () => {
+  it('shows the Advisors, Assigned and Unassigned tabs, Advisors first', async () => {
     renderAt('/admin/assignments');
     await screen.findByText('Tran Thi C');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Advisors', expect.stringMatching(/^Unassigned students/)]);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Advisors',
+      expect.stringMatching(/^Assigned students/),
+      expect.stringMatching(/^Unassigned students/),
+    ]);
     expect(screen.getByRole('tab', { name: 'Advisors' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -356,13 +375,13 @@ describe('AssignmentsOverview — advisors and cohort cards', () => {
     expect(screen.getByText('Tran Thi C')).toBeInTheDocument();
     expect(screen.queryByText('Pham Van D')).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filter by major'), '');
-    await user.selectOptions(screen.getByLabelText('Filter by cohort'), 'c-se17');
+    await user.selectOptions(screen.getByLabelText('Filter by major'), 'SE');
+    await user.selectOptions(screen.getByLabelText('Filter by cohort'), 'K17');
     expect(screen.getByText('Pham Van D')).toBeInTheDocument();
     expect(screen.queryByText('Tran Thi C')).not.toBeInTheDocument();
   });
 
-  it('exposes Assign cohort, Advisory limit, and Details & history in one row action menu', async () => {
+  it('exposes Assign cohort, Advisory limit, and View assigned students in one row action menu', async () => {
     const user = userEvent.setup();
     renderAt('/admin/assignments');
     const row = (await screen.findByText('Tran Thi C')).closest('tr')!;
@@ -370,7 +389,7 @@ describe('AssignmentsOverview — advisors and cohort cards', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Assign cohort' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Advisory limit' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /Details & history/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'View assigned students' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('menuitem', { name: 'Advisory limit' }));
     expect(await screen.findByRole('dialog', { name: 'Advisory limit' })).toBeInTheDocument();

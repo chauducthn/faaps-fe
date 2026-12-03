@@ -73,8 +73,8 @@ export function RuleConditionFields({ policyType, cond, set, errors, readOnly }:
     case 'MAX_CREDITS_PER_SEMESTER':
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          <RuleFormField label="Grade" required error={errors.maxCredits} hint="e.g. 24">
-            <input {...numProps('maxCredits')} min={1} max={60} placeholder="24" aria-label="Grade" />
+          <RuleFormField label="Max credits" required error={errors.maxCredits} hint="e.g. 24">
+            <input {...numProps('maxCredits')} min={1} max={60} placeholder="24" aria-label="Max credits" />
           </RuleFormField>
           <div className="rounded-lg bg-brand-soft px-4 py-3 text-[11px] leading-relaxed text-brand-ink ring-1 ring-brand/30 sm:mt-[26px] sm:self-start">
             Registrations above this number are blocked automatically.
@@ -84,8 +84,8 @@ export function RuleConditionFields({ policyType, cond, set, errors, readOnly }:
     case 'MIN_CREDITS_PER_SEMESTER':
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          <RuleFormField label="Grade" required error={errors.minCredits} hint="e.g. 12">
-            <input {...numProps('minCredits')} min={1} max={60} placeholder="12" aria-label="Grade" />
+          <RuleFormField label="Min credits" required error={errors.minCredits} hint="e.g. 12">
+            <input {...numProps('minCredits')} min={1} max={60} placeholder="12" aria-label="Min credits" />
           </RuleFormField>
           <RuleToggleChip checked={cond.fullTimeOnly} onChange={(v) => set('fullTimeOnly', v)} disabled={readOnly} label="Full-time students only" hint="Skip part-time / exchange" />
         </div>
@@ -93,8 +93,8 @@ export function RuleConditionFields({ policyType, cond, set, errors, readOnly }:
     case 'COURSE_REPEAT_LIMIT':
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          <RuleFormField label="Grade" required error={errors.maxRepeats} hint="e.g. 2">
-            <input {...numProps('maxRepeats')} min={1} max={10} placeholder="2" aria-label="Grade" />
+          <RuleFormField label="Max attempts" required error={errors.maxRepeats} hint="e.g. 2">
+            <input {...numProps('maxRepeats')} min={1} max={10} placeholder="2" aria-label="Max attempts" />
           </RuleFormField>
           <div className="rounded-lg bg-brand-soft px-4 py-3 text-[11px] leading-relaxed text-brand-ink ring-1 ring-brand/30 sm:mt-[26px] sm:self-start">
             Further attempts need dean approval (toggle below).
@@ -154,8 +154,8 @@ export function RuleConditionFields({ policyType, cond, set, errors, readOnly }:
           </div>
           {cond.otherKind === 'attendance' ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <RuleFormField label="Grade" required error={errors.minAttendance} hint="% of sessions, e.g. 80">
-                <input {...numProps('minAttendance')} min={1} max={100} placeholder="80" aria-label="Grade" />
+              <RuleFormField label="Min attendance (%)" required error={errors.minAttendance} hint="% of sessions, e.g. 80">
+                <input {...numProps('minAttendance')} min={1} max={100} placeholder="80" aria-label="Min attendance (%)" />
               </RuleFormField>
               <RuleFormField label="Comparison" required>
                 <select value={cond.operator} disabled={readOnly} onChange={(e) => set('operator', e.target.value)} aria-label="Attendance comparison" className={RULE_SELECT_CLASS}>
@@ -166,8 +166,8 @@ export function RuleConditionFields({ policyType, cond, set, errors, readOnly }:
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <RuleFormField label="Grade" required error={errors.minCredits} hint="e.g. 100">
-                <input {...numProps('minCredits')} min={1} max={500} placeholder="100" aria-label="Grade" />
+              <RuleFormField label="Min earned credits" required error={errors.minCredits} hint="e.g. 100">
+                <input {...numProps('minCredits')} min={1} max={500} placeholder="100" aria-label="Min earned credits" />
               </RuleFormField>
               <RuleFormField label="Min GPA (optional)" error={errors.minGpaOpt} hint="Leave empty for none.">
                 <input {...numProps('minGpa')} min={0} max={10} step="0.1" placeholder="5.0" aria-label="Milestone min GPA" />

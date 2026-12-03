@@ -1,190 +1,60 @@
-// Study Plan Reviews page for advisors with status tabs, search, and review modal.
-//
-// The page follows the admin list-page anatomy: a section label with the page title, the
-// status tabs and the matching stat tiles, then one card holding the search field, the list
-// and the pagination. Only the list area scrolls.
+// Contained 2-column Study Plan Reviews workspace: left request queue + right review info pane.
 
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { apiMessage } from '../../../shared/lib/apiMessage';
-import { advisorStudyPlanService } from '../services/advisorStudyPlanService';
-import { advisorService } from '../services/advisorService';
-import { academicLookupService } from '../services/academicLookupService';
-import type { LookupCourse } from '../types/academic-lookup';
-import type { StudyPlanDecision } from '../types/study-plan';
-import {
-  StudyPlansHeader,
-  type StudyPlanStatusFilter,
-} from '../components/study-plans/StudyPlansHeader';
+import { StudyPlansHeader } from '../components/study-plans/StudyPlansHeader';
 import { StudyPlanList } from '../components/study-plans/StudyPlanListSection';
-import { StudyPlanReviewModal } from '../components/study-plans/StudyPlanReviewModal';
-import { AdvisorSearchField } from '../components/workspace/AdvisorFilters';
-
-const PAGE_SIZE = 20;
+import { StudyPlanReviewPane } from '../components/study-plans/StudyPlanReviewPane';
+import { useAdvisorStudyPlans } from '../hooks/useAdvisorStudyPlans';
 
 export default function AdvisorStudyPlans() {
-  const qc = useQueryClient();
-  const [status, setStatus] = useState<StudyPlanStatusFilter>('SUBMITTED');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
-  const [selectedId, setSelectedId] = useState('');
-  const [decision, setDecision] = useState<StudyPlanDecision>('APPROVED');
-  const [comment, setComment] = useState('');
-  const [message, setMessage] = useState('');
-
-  const plans = useQuery({
-    queryKey: ['advisor', 'study-plans', status, page],
-    queryFn: () => advisorStudyPlanService.list(status, page, PAGE_SIZE),
-  });
-  const countsQuery = useQuery({
-    queryKey: ['advisor', 'study-plans', 'counts'],
-    queryFn: () => advisorStudyPlanService.getCounts(),
-  });
-  const detail = useQuery({
-    queryKey: ['advisor', 'study-plan', selectedId],
-    queryFn: () => advisorStudyPlanService.detail(selectedId),
-    enabled: Boolean(selectedId),
-  });
-  const selectedStudentId = detail.data?.studentId ?? '';
-  const studentDetail = useQuery({
-    queryKey: ['advisor', 'student-detail', selectedStudentId],
-    queryFn: () => advisorService.getStudentDetail(selectedStudentId),
-    enabled: Boolean(selectedStudentId),
-  });
-  const courseCatalog = useQuery({
-    queryKey: ['advisor', 'academic-catalog'],
-    queryFn: () => academicLookupService.getCourses(),
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const courseByCode = useMemo(() => {
-    const map = new Map<string, LookupCourse>();
-    for (const course of courseCatalog.data ?? []) map.set(course.code, course);
-    return map;
-  }, [courseCatalog.data]);
-
-  const passedByCode = useMemo(() => {
-    const map = new Map<string, number | null>();
-    for (const row of studentDetail.data?.transcript ?? []) {
-      const done = row.status === 'COMPLETED' || row.status === 'PASSED' || row.creditsEarned > 0;
-      if (!done) continue;
-      if (!map.has(row.courseCode)) map.set(row.courseCode, row.finalScore);
-    }
-    return map;
-  }, [studentDetail.data]);
-
-  const review = useMutation({
-    mutationFn: () => advisorStudyPlanService.decide(selectedId, decision, comment.trim()),
-    onSuccess: async () => {
-      toast.success('Study plan review sent to student.');
-      setMessage('Study plan reviewed successfully.');
-      setSelectedId('');
-      setComment('');
-      setDecision('APPROVED');
-      await qc.invalidateQueries({ queryKey: ['advisor', 'study-plans'] });
-    },
-    onError: (error) => setMessage(apiMessage(error)),
-  });
-
-  const submit = () => {
-    if (decision !== 'APPROVED' && !comment.trim()) {
-      setMessage('A comment is required for rejection or revision requests.');
-      return;
-    }
-    setMessage('');
-    review.mutate();
-  };
-
-  const switchStatus = (next: StudyPlanStatusFilter) => {
-    setStatus(next);
-    setPage(0);
-  };
-
-  const openReview = (id: string) => {
-    setSelectedId(id);
-    setDecision('APPROVED');
-    setComment('');
-    setMessage('');
-  };
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const items = plans.data?.items ?? [];
-    if (!q) return items;
-    return items.filter(
-      (p) =>
-        p.studentName?.toLowerCase().includes(q) ||
-        p.studentCode?.toLowerCase().includes(q) ||
-        p.semesterCode?.toLowerCase().includes(q),
-    );
-  }, [plans.data, search]);
+  const ws = useAdvisorStudyPlans();
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-4">
+    <div className="flex w-full flex-col gap-4">
       <StudyPlansHeader
-        counts={countsQuery.data ?? null}
-        countsLoading={countsQuery.isLoading}
-        countsFailed={countsQuery.isError}
-        status={status}
-        onStatusChange={switchStatus}
+        counts={ws.countsQuery.data ?? null}
+        countsLoading={ws.countsQuery.isLoading}
+        countsFailed={ws.countsQuery.isError}
+        status={ws.status}
+        onStatusChange={ws.switchStatus}
       />
 
-      <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line-soft bg-surface-page/50 px-4 py-3 lg:flex-nowrap">
-          <AdvisorSearchField
-            value={search}
-            onChange={setSearch}
-            placeholder="Search student, code, semester..."
-            ariaLabel="Search study plans"
-            className="lg:max-w-xs"
-          />
-        </div>
-
-        {message ? (
-          <div className="border-b border-line px-4 py-3">
-            <p
-              role="status"
-              className="rounded-md border border-line bg-surface-page px-4 py-3 text-sm font-medium text-ink-secondary"
-            >
-              {message}
-            </p>
-          </div>
-        ) : null}
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div className="admin-fill">
+        <div className="grid h-full min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[410px_minmax(0,1fr)]">
           <StudyPlanList
-            items={filtered}
-            isLoading={plans.isLoading}
-            isError={plans.isError}
-            search={search}
-            page={page}
-            totalPages={plans.data?.totalPages ?? 0}
-            onPageChange={setPage}
-            onOpenReview={openReview}
-            onRetry={() => plans.refetch()}
+            items={ws.filtered}
+            selectedId={ws.activeId}
+            isLoading={ws.plans.isLoading}
+            isError={ws.plans.isError}
+            search={ws.search}
+            page={ws.page}
+            totalPages={ws.plans.data?.totalPages ?? 0}
+            onSearchChange={ws.setSearch}
+            onPageChange={ws.setPage}
+            onSelect={ws.selectPlan}
+            onRetry={() => void ws.plans.refetch()}
+          />
+
+          <StudyPlanReviewPane
+            selectedId={ws.activeId}
+            detail={ws.detail.data}
+            detailLoading={ws.detail.isLoading}
+            detailError={ws.detail.isError}
+            onRetryDetail={() => void ws.detail.refetch()}
+            studentDetail={ws.studentDetail.data}
+            studentDetailLoading={ws.studentDetail.isLoading}
+            courseByCode={ws.courseByCode}
+            passedByCode={ws.passedByCode}
+            decision={ws.activeDecision}
+            comment={ws.activeComment}
+            errorMessage={ws.activeError}
+            isSubmitting={ws.isSubmitting}
+            onDecisionChange={ws.setDecision}
+            onCommentChange={ws.setComment}
+            onResetDraft={ws.resetDraft}
+            onSubmit={ws.submit}
           />
         </div>
-      </section>
-
-      <StudyPlanReviewModal
-        open={Boolean(selectedId)}
-        detail={detail.data}
-        detailLoading={detail.isLoading}
-        detailError={detail.isError}
-        onRetryDetail={() => detail.refetch()}
-        studentDetail={studentDetail.data}
-        studentDetailLoading={studentDetail.isLoading}
-        courseByCode={courseByCode}
-        passedByCode={passedByCode}
-        decision={decision}
-        comment={comment}
-        isSubmitting={review.isPending}
-        onDecisionChange={setDecision}
-        onCommentChange={setComment}
-        onSubmit={submit}
-        onClose={() => setSelectedId('')}
-      />
+      </div>
     </div>
   );
 }

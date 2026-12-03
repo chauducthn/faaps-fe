@@ -1,8 +1,8 @@
 // src/hooks/queries/useAdvisorQueries.ts
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { advisorService } from '../../services/advisorService';
+import { advisorService, type AdviseeStudentParams } from '../../services/advisorService';
 import { useAuth } from '@/modules/auth/stores/useAuth';
-import type { AcademicStatus, AdvisingRequestScope, AdvisingRequestStatus } from '../../types/advising';
+import type { AdvisingRequestScope, AdvisingRequestStatus } from '../../types/advising';
 
 export const ADVISOR_QUERY_KEYS = {
   all: ['advisor'] as const,
@@ -11,8 +11,7 @@ export const ADVISOR_QUERY_KEYS = {
   /** Danh sách thông báo có phân trang — dùng cho trang /advisor/notifications. */
   notificationList: (params: { unreadOnly: boolean; page: number; size: number }) =>
     ['advisor', 'notifications', 'list', params] as const,
-  students: (params: { search?: string; status?: AcademicStatus | 'ALL'; page: number; size: number }) =>
-    ['advisor', 'students', params] as const,
+  students: (params: AdviseeStudentParams) => ['advisor', 'students', params] as const,
   advisingRequests: (params: { status?: AdvisingRequestStatus; search?: string; scope?: AdvisingRequestScope }) =>
     ['advisor', 'advising-requests', params] as const,
 };
@@ -49,12 +48,7 @@ export const useUnreadAdvisorNotificationCount = () => {
 };
 
 /** Sinh viên được phân công cho advisor hiện tại. */
-export const useAdviseeStudents = (params: {
-  search?: string;
-  status?: AcademicStatus | 'ALL';
-  page: number;
-  size: number;
-}) =>
+export const useAdviseeStudents = (params: AdviseeStudentParams) =>
   useQuery({
     queryKey: ADVISOR_QUERY_KEYS.students(params),
     queryFn: () => advisorService.getAdviseeStudents(params),

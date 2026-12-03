@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
@@ -50,6 +50,10 @@ vi.mock('../hooks/queries/useAdminAssignments', () => ({
   usePreviewAssign: () => ({ mutateAsync: previewAssign, isPending: false }),
   useAssignStudents: () => ({ mutateAsync: assignStudents, isPending: false }),
 }));
+
+/** Last call made by the account list itself; the stat tiles also call getUsers, with size 1, to count. */
+const lastListCall = () =>
+  listUsers.mock.calls.map(([params]) => params as Record<string, unknown>).filter((params) => params.size !== 1).at(-1);
 
 function renderPage(path = '/admin/users') {
   const client = new QueryClient({
@@ -137,11 +141,16 @@ describe('UserAccounts', () => {
     expect(screen.getByLabelText('Filter by cohort')).toBeInTheDocument();
   });
 
-  it('no longer offers the Student / Advisor tabs', async () => {
+  it('narrows the list by role from the role tabs', async () => {
+    const user = userEvent.setup();
     renderPage();
     await screen.findByText('Nguyen Van A');
-    expect(screen.queryByRole('tab', { name: /Student/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: /Advisor/i })).not.toBeInTheDocument();
+
+    const tabs = screen.getByRole('tablist', { name: 'User role tabs' });
+    await user.click(within(tabs).getByRole('tab', { name: /^Students/ }));
+
+    await waitFor(() => expect(lastListCall()).toMatchObject({ role: 'STUDENT', page: 0 }));
+    expect(within(tabs).getByRole('tab', { name: /^Students/ })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('queries the API with the selected role', async () => {
@@ -175,12 +184,12 @@ describe('UserAccounts', () => {
     renderPage();
     await screen.findByText('Nguyen Van A');
 
-    await user.selectOptions(await screen.findByLabelText('Filter by cohort'), 'c1');
+    await user.selectOptions(await screen.findByLabelText('Filter by cohort'), 'K19');
 
     await waitFor(() => {
-      const call = listUsers.mock.calls.at(-1)?.[0];
-      expect(call).toMatchObject({ curriculumVersionId: 'c1' });
-      expect(call.majorId).toBeUndefined();
+      const call = lastListCall();
+      expect(call).toMatchObject({ cohort: 'K19' });
+      expect(call?.majorId).toBeUndefined();
     });
   });
 
@@ -210,24 +219,23 @@ describe('UserAccounts', () => {
   it('jumps to the page the admin types', async () => {
     const user = userEvent.setup();
     listUsers.mockResolvedValue({
-      items: [],
+      items: [
+        { id: 'u1', userId: 'SE173012', fullName: 'Nguyen Van A', email: 'a@fpt.edu.vn', role: 'STUDENT', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
+      ],
       page: 0,
       size: 10,
       totalElements: 42,
       totalPages: 5,
     });
     renderPage();
-    await screen.findByLabelText('Go to page');
+    await screen.findByText('Nguyen Van A');
 
     const field = screen.getByLabelText('Go to page');
     await user.clear(field);
     await user.type(field, '5');
     await user.keyboard('{Enter}');
 
-    await waitFor(() => {
-      const call = listUsers.mock.calls.at(-1)?.[0];
-      expect(call).toMatchObject({ page: 4 });
-    });
+    await waitFor(() => expect(lastListCall()).toMatchObject({ page: 4 }));
   });
 
   describe('bulk actions', () => {

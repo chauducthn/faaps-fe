@@ -1,6 +1,7 @@
 import {
   ArrowsLeftRight,
   MagnifyingGlassMinus,
+  Sparkle,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -141,13 +142,23 @@ export function AssignmentsTabTables({
         showPageSizeSelect={false}
         showPageJump
         bulkActions={(selectedRows) => (
-          <button
-            type="button"
-            onClick={() => s.setBulkAssignStudents(selectedRows.map((row) => ({ id: row.id, name: row.fullName, cohortId: row.cohortId })))}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white px-3 text-[13px] font-medium text-ink-primary ring-1 ring-line transition-colors hover:bg-surface-hover"
-          >
-            <UserPlus className="size-3.5" aria-hidden /> Assign to Advisor
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => s.setBulkAssignStudents(selectedRows.map((row) => ({ id: row.id, name: row.fullName, cohortId: row.cohortId })))}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white px-3 text-[13px] font-medium text-ink-primary ring-1 ring-line transition-colors hover:bg-surface-hover"
+            >
+              <UserPlus className="size-3.5" aria-hidden /> Assign to Advisor
+            </button>
+            <button
+              type="button"
+              disabled={s.autoAssign.isPending}
+              onClick={() => void s.runAutoAssign(selectedRows)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+            >
+              <Sparkle className="size-3.5" aria-hidden /> Auto Assign
+            </button>
+          </>
         )}
       />
     );

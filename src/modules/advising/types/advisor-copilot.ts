@@ -27,6 +27,10 @@ export interface ProactiveAppointmentDto {
   sessionType: string;
   /** ISO-8601 date-time (không bắt buộc với sessionType = WALK_IN / EMAIL). */
   scheduledAt?: string;
+  /** Optional endTime when scheduling multiple contiguous slots. */
+  endTime?: string;
+  /** CHAT | MEET | OFFLINE. */
+  consultationMode?: 'CHAT' | 'MEET' | 'OFFLINE';
   location?: string;
   meetingLink?: string;
   /** Nội dung / chủ đề buổi tư vấn (lưu vào `advising_sessions.agenda`). */

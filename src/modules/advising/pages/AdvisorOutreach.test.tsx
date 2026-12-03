@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AdvisorOutreach from './AdvisorOutreach';
 import type { AdviseeStudent } from '../types/advising';
+import type { AdviseeStudentParams } from '../services/advisorService';
 
 const svc = vi.hoisted(() => ({
   getAdviseeStudents: vi.fn(),
@@ -18,12 +19,13 @@ vi.mock('../services/advisorCopilotApi', () => ({ advisorCopilotApi: copilot }))
 const activeStudent: AdviseeStudent = {
   id: 's1', studentCode: 'SE189999', fullName: 'Nguyen Minh Anh', email: 'anh@fpt.edu.vn',
   majorCode: 'SE', majorName: 'Software Engineering', curriculumVersion: 'K18',
-  currentSemester: 6, currentGpa: 7.85, totalCreditsEarned: 96, academicStatus: 'ACTIVE',
+  currentSemester: 6, currentGpa: 8.2, totalCreditsEarned: 96, academicStatus: 'ACTIVE',
   enrollmentSemesterCode: 'FA2022', assignedDate: '2026-09-01', groupName: 'SE-K18', isPrimary: true,
 };
 const probationStudent: AdviseeStudent = {
-  ...activeStudent, id: 's2', studentCode: 'SE180001', fullName: 'Tran Van Binh',
-  email: 'binh@fpt.edu.vn', currentGpa: 4.5, academicStatus: 'PROBATION',
+  ...activeStudent, id: 's2', studentCode: 'AI190001', fullName: 'Tran Van Binh',
+  email: 'binh@fpt.edu.vn', majorCode: 'AI', majorName: 'Artificial Intelligence',
+  curriculumVersion: 'K19', currentSemester: 4, currentGpa: 4.5, academicStatus: 'PROBATION',
 };
 
 function renderPage() {
@@ -39,11 +41,21 @@ function renderPage() {
 describe('AdvisorOutreach (Student Management table)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    svc.getAdviseeStudents.mockImplementation(async (params?: { status?: string; page?: number; size?: number }) => {
+    svc.getAdviseeStudents.mockImplementation(async (params?: AdviseeStudentParams) => {
       const all = [activeStudent, probationStudent];
-      const filtered = params?.status && params.status !== 'ALL'
-        ? all.filter((s) => s.academicStatus === params.status)
-        : all;
+      const filtered = all.filter((s) => {
+        if (params?.status && params.status !== 'ALL' && s.academicStatus !== params.status) return false;
+        if (params?.major && s.majorCode !== params.major) return false;
+        if (params?.cohort && s.curriculumVersion !== params.cohort) return false;
+        if (params?.semester != null && s.currentSemester !== params.semester) return false;
+        if (params?.minGpa != null && (s.currentGpa == null || s.currentGpa < params.minGpa)) return false;
+        if (params?.maxGpa != null && (s.currentGpa == null || s.currentGpa >= params.maxGpa)) return false;
+        if (params?.search) {
+          const q = params.search.toLowerCase();
+          if (!s.fullName?.toLowerCase().includes(q) && !s.studentCode.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
       const page = params?.page ?? 0;
       const size = params?.size ?? 10;
       return { items: filtered, page, size, totalElements: filtered.length, totalPages: 1 };
@@ -73,6 +85,30 @@ describe('AdvisorOutreach (Student Management table)', () => {
     );
     expect(screen.getByText('Tran Van Binh')).toBeInTheDocument();
     expect(screen.queryByText('Nguyen Minh Anh')).not.toBeInTheDocument();
+  });
+
+  it('filters by major, semester, GPA band, and resets all filters cleanly', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Nguyen Minh Anh');
+
+    await user.selectOptions(screen.getByLabelText('Filter by major'), 'AI');
+    await waitFor(() =>
+      expect(svc.getAdviseeStudents).toHaveBeenCalledWith(expect.objectContaining({ major: 'AI', page: 0 })),
+    );
+    expect(screen.getByText('Tran Van Binh')).toBeInTheDocument();
+    expect(screen.queryByText('Nguyen Minh Anh')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filter by GPA'), 'AT_RISK');
+    await waitFor(() =>
+      expect(svc.getAdviseeStudents).toHaveBeenCalledWith(expect.objectContaining({ major: 'AI', maxGpa: 5, page: 0 })),
+    );
+
+    await user.click(screen.getByRole('button', { name: /Reset/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Nguyen Minh Anh')).toBeInTheDocument();
+      expect(screen.getByText('Tran Van Binh')).toBeInTheDocument();
+    });
   });
 
   it('schedules a proactive meeting from the row action button', async () => {

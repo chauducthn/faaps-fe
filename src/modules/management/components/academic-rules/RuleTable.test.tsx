@@ -119,36 +119,56 @@ describe('Academic Rules form', () => {
     expect(screen.queryByLabelText('Display message')).not.toBeInTheDocument();
   });
 
-  it('labels the numeric boundary as Grade', async () => {
+  const goToStep = async (count: number) => {
+    for (let i = 0; i < count; i += 1) {
+      await userEvent.click(screen.getByRole('button', { name: /^Next/ }));
+    }
+  };
+
+  it('labels the GPA boundary as Grade on the trigger step', async () => {
     renderForm('create');
 
-    await screen.findByLabelText(/Rule name/i);
-    expect(screen.getByText('Grade', { exact: true })).toBeInTheDocument();
+    await userEvent.type(await screen.findByLabelText(/Rule name/i), 'Low GPA');
+    await goToStep(1);
+
+    expect(await screen.findByLabelText('Grade')).toBeInTheDocument();
     expect(screen.queryByText('Threshold', { exact: true })).not.toBeInTheDocument();
   });
 
-  it('requires a rule name before the form can be submitted', async () => {
+  it('labels credit limits as credits, not as a grade', async () => {
+    renderForm('create');
+
+    await userEvent.type(await screen.findByLabelText(/Rule name/i), 'Credit cap');
+    await userEvent.selectOptions(screen.getByLabelText('Policy type'), 'MAX_CREDITS_PER_SEMESTER');
+    await goToStep(1);
+
+    expect(await screen.findByLabelText('Max credits')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Grade')).not.toBeInTheDocument();
+  });
+
+  it('requires a rule name before the wizard can move on', async () => {
     const onSubmit = vi.fn();
     renderForm('create', null, onSubmit);
 
-    await screen.findByLabelText(/Rule name/i);
+    const name = await screen.findByLabelText(/Rule name/i);
+    const next = screen.getByRole('button', { name: /^Next/ });
+    expect(next).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Create rule/i })).not.toBeInTheDocument();
 
-    const submit = screen.getByRole('button', { name: /Create rule/i });
-    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.type(name, '   ');
+    expect(next).toBeDisabled();
 
-    await userEvent.click(submit);
-
-    // The rule name is required, so nothing is submitted.
-    await waitFor(() => expect(onSubmit).not.toHaveBeenCalled());
-    expect(await screen.findByText('Rule name is required')).toBeInTheDocument();
+    await userEvent.type(name, 'My rule');
+    await waitFor(() => expect(next).toBeEnabled());
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('submits the rule name and grade without a curriculum', async () => {
     const onSubmit = vi.fn();
     renderForm('create', null, onSubmit);
 
-    await screen.findByLabelText(/Rule name/i);
-    await userEvent.type(screen.getByLabelText(/Rule name/i), 'My rule');
+    await userEvent.type(await screen.findByLabelText(/Rule name/i), 'My rule');
+    await goToStep(3);
 
     const submit = screen.getByRole('button', { name: /Create rule/i });
     await waitFor(() => expect(submit).toBeEnabled());
@@ -156,7 +176,7 @@ describe('Academic Rules form', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload).toMatchObject({ ruleName: 'My rule', grade: 5 });
+    expect(payload).toMatchObject({ ruleName: 'My rule', grade: 5, status: 'DRAFT' });
     expect(payload).not.toHaveProperty('curriculumVersionId');
     expect(payload).not.toHaveProperty('displayMessage');
   });
