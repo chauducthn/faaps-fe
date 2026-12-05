@@ -20,7 +20,15 @@ interface Props {
   isRemoving: boolean;
   onRetry: () => void;
   onEdit: (row: CourseAttendanceRow) => void;
- onReset: (row: CourseAttendanceRow) => void;
+  onReset: (row: CourseAttendanceRow) => void;
+  selection?: {
+    selectedIds: Set<string>;
+    allSelected: boolean;
+    someSelected: boolean;
+    onToggleAll: (checked: boolean) => void;
+    onToggleOne: (id: string, checked: boolean) => void;
+    label: (row: CourseAttendanceRow) => string;
+  };
 }
 
 export function CourseConditionsTable({
@@ -32,6 +40,7 @@ export function CourseConditionsTable({
   onRetry,
  onEdit,
   onReset,
+  selection,
 }: Props) {
   const columns: StaticColumn<CourseAttendanceRow>[] = [
     {
@@ -157,10 +166,11 @@ export function CourseConditionsTable({
       columns={columns}
       rows={rows}
       rowKey={(row) => row.id}
+      selection={selection}
       loading={loading}
       error={showError ? 'Could not load the courses.' : undefined}
       onRetry={onRetry}
-      minWidth="720px"
+      minWidth="760px"
       emptyTitle={customOnly ? 'No course has its own condition yet.' : 'No courses match your search.'}
     />
   );

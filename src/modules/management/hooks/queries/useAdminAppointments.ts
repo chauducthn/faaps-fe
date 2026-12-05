@@ -32,3 +32,10 @@ export const useUpdateAppointmentStatus = () => {
 };
 
 export type { AppointmentStatus };
+
+export const useAppointmentChat = (id: string | null) =>
+  useQuery({
+    queryKey: ['admin', 'appointments', 'chat', id],
+    queryFn: () => adminAppointmentService.getChat(id as string),
+    enabled: !!id,
+  });

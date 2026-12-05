@@ -20,7 +20,18 @@ export interface AdvisorRequestEvent {
   createdAt: string;
 }
 
-export type AppointmentStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+/** SCHEDULED and IN_PROGRESS are legacy admin states; the booking flow produces PENDING, ACCEPTED, REJECTED and AWAITING_REPORT. */
+export type AppointmentStatus =
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'SCHEDULED'
+  | 'IN_PROGRESS'
+  | 'AWAITING_REPORT'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'NO_SHOW';
 
 export interface Appointment {
   id: string;

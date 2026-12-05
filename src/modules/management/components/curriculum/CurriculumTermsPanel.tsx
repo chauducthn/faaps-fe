@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CaretDown as ChevronDown, Trash as Trash2 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import type { CurriculumCourseItem } from '../../../academic/types/curriculum';
@@ -25,6 +26,35 @@ export function CurriculumTermsPanel({
   addedCourseIds,
   movedCourseIds,
 }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const termRefs = useRef(new Map<number, HTMLDivElement>());
+  const prevCourses = useRef<Map<string, number> | null>(null);
+
+  const scrollToTerm = (term: number) => {
+    const box = scrollRef.current;
+    const el = termRefs.current.get(term);
+    if (!box || !el) return;
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 16;
+    const target = Math.max(0, top);
+    if (typeof box.scrollTo === 'function') box.scrollTo({ top: target, behavior: 'smooth' });
+    else box.scrollTop = target;
+  };
+
+  // Follow the term being edited: a newly chosen target term, or a course added to / moved into a term.
+  useEffect(() => {
+    scrollToTerm(targetTerm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetTerm]);
+
+  useEffect(() => {
+    const prev = prevCourses.current;
+    prevCourses.current = new Map(courses.map((c) => [c.courseId, c.semesterNumber]));
+    if (!prev || prev.size === 0) return;
+    const changed = courses.find((c) => prev.get(c.courseId) !== c.semesterNumber);
+    if (changed) scrollToTerm(changed.semesterNumber);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courses]);
+
   const byTerm = new Map<number, CurriculumCourseItem[]>();
   for (const t of TERMS) byTerm.set(t, []);
   for (const c of courses) {
@@ -44,7 +74,7 @@ export function CurriculumTermsPanel({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {TERMS.map((term) => {
           const termCourses = byTerm.get(term) ?? [];
           const termCredits = termCourses.reduce((sum, c) => sum + c.credits, 0);
@@ -52,6 +82,10 @@ export function CurriculumTermsPanel({
           return (
             <div
               key={term}
+              ref={(el) => {
+                if (el) termRefs.current.set(term, el);
+                else termRefs.current.delete(term);
+              }}
               className={cn(
                 'overflow-hidden rounded-lg border transition-colors',
                 isTarget ? 'border-brand/60 bg-brand-soft/15' : 'border-line bg-white',

@@ -33,7 +33,9 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
   const [tab, setTab] = useState<Tab>('FACTS');
   const facts = useAiFacts();
   const candidates = useAiCandidates('PENDING');
-  const { saveFact, deleteFact, review } = useAiKnowledgeMutations();
+  const { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates } = useAiKnowledgeMutations();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const [editing, setEditing] = useState<AiOfficialFact | 'new' | null>(null);
   const [approving, setApproving] = useState<AiKnowledgeCandidate | null>(null);
@@ -42,6 +44,16 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
   const factList = facts.data ?? [];
   const candidateList = candidates.data ?? [];
   const expiredCount = factList.filter((f) => f.expired && f.isActive).length;
+  const visibleIds = (tab === 'FACTS' ? factList : candidateList).map((x) => x.id);
+  const pickedIds = visibleIds.filter((id) => picked.has(id));
+  const togglePick = (id: string, on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const busy = bulkDeleteFacts.isPending || bulkRejectCandidates.isPending;
 
   const editInitial = useMemo<Partial<AiFactFormValues> | undefined>(() => {
     if (!editing || editing === 'new') return undefined;
@@ -67,7 +79,10 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
         <AdminTabBar
           ariaLabel="AI knowledge tabs"
           activeKey={tab}
-          onChange={(next) => setTab(next as Tab)}
+          onChange={(next) => {
+            setTab(next as Tab);
+            setPicked(new Set());
+          }}
           tabs={[
             { key: 'FACTS', label: 'Official facts', icon: BookBookmark, count: factList.length, badgeTone: 'slate' },
             { key: 'REVIEW', label: 'Shared by students', icon: ChatsCircle, count: candidateList.length, badgeTone: 'orange' },
@@ -98,6 +113,47 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
         </p>
       )}
 
+      {visibleIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-white px-3 py-2">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={pickedIds.length === visibleIds.length}
+              ref={(el) => {
+                if (el) el.indeterminate = pickedIds.length > 0 && pickedIds.length < visibleIds.length;
+              }}
+              onChange={(e) => setPicked(e.target.checked ? new Set(visibleIds) : new Set())}
+              className="size-4 accent-brand"
+            />
+            {pickedIds.length > 0 ? `${pickedIds.length} selected` : 'Select all'}
+          </label>
+          {pickedIds.length > 0 && (
+            <div className="ml-auto flex items-center gap-2">
+              {tab === 'REVIEW' && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => bulkRejectCandidates.mutate(pickedIds, { onSuccess: () => setPicked(new Set()) })}
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-line px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover disabled:opacity-50"
+                >
+                  <XCircle className="size-3.5" /> Reject selected
+                </button>
+              )}
+              {tab === 'FACTS' && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setBulkDeleting(true)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+                >
+                  <Trash className="size-3.5" /> Delete selected
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       <section className="overflow-hidden rounded-lg border border-line bg-white shadow-2xs">
         {tab === 'FACTS' ? (
           facts.isLoading ? (
@@ -110,6 +166,13 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
             <ul className="divide-y divide-line">
               {factList.map((f) => (
                 <li key={f.id} className="flex items-start gap-3 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={picked.has(f.id)}
+                    onChange={(e) => togglePick(f.id, e.target.checked)}
+                    aria-label={`Select ${f.title}`}
+                    className="mt-1 size-4 shrink-0 accent-brand"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded-sm bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium text-brand-ink">
@@ -173,6 +236,13 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
           <ul className="divide-y divide-line">
             {candidateList.map((c) => (
               <li key={c.id} className="flex flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap">
+                <input
+                  type="checkbox"
+                  checked={picked.has(c.id)}
+                  onChange={(e) => togglePick(c.id, e.target.checked)}
+                  aria-label={`Select ${c.claim.slice(0, 40)}`}
+                  className="mt-1 size-4 shrink-0 accent-brand"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
@@ -256,6 +326,25 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
             },
             { onSuccess: () => setApproving(null) },
           )
+        }
+      />
+
+      <ConfirmDialog
+        open={bulkDeleting}
+        title="Delete selected facts?"
+        message={`The AI advisor will stop quoting ${pickedIds.length} fact${pickedIds.length === 1 ? '' : 's'} immediately. This cannot be undone.`}
+        confirmLabel={`Delete ${pickedIds.length}`}
+        destructive
+        isLoading={bulkDeleteFacts.isPending}
+        targetLabel={`${pickedIds.length} fact${pickedIds.length === 1 ? '' : 's'}`}
+        onCancel={() => setBulkDeleting(false)}
+        onConfirm={() =>
+          bulkDeleteFacts.mutate(pickedIds, {
+            onSuccess: () => {
+              setBulkDeleting(false);
+              setPicked(new Set());
+            },
+          })
         }
       />
 

@@ -78,6 +78,11 @@ export const attendanceService = {
   listImports: async (): Promise<AttendanceImportHistoryItem[]> =>
     (await apiClient.get<AttendanceImportHistoryItem[]>(`${BASE}/imports`)).data,
 
+  /** Deletes student attendance records. The imports they came from stay in the history. */
+  bulkDeleteRecords: async (ids: string[]): Promise<number> =>
+    (await apiClient.post<{ deletedCount: number }>(`${BASE}/records/bulk-delete`, { ids }, { headers: await getCsrfHeaders() })).data
+      .deletedCount,
+
   listRecords: async (params: AttendanceRecordQueryParams): Promise<AttendanceRecordPage> =>
     (await apiClient.get<AttendanceRecordPage>(`${BASE}/records`, { params })).data,
 

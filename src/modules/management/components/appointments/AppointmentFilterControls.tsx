@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDots as CalendarRange, CaretDown as ChevronDown } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
-import { STATUS_META } from '../AppointmentBits';
+import { statusMetaOf } from '../AppointmentBits';
 import type { AppointmentStatus } from '../../types/admin';
 
 const CONTROL_CLASS =
@@ -149,6 +149,6 @@ export function AppointmentStatusIcon({ status }: { status: AppointmentStatus | 
       <span aria-hidden className="size-2 rounded-full border-[1.5px] border-dashed border-ink-muted" />
     );
   }
-  const Icon = STATUS_META[status].icon;
+  const Icon = statusMetaOf(status).icon;
   return <Icon className="size-4" aria-hidden />;
 }

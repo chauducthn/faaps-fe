@@ -274,6 +274,35 @@ describe('Attendance page', () => {
     await waitFor(() => expect(within(within(screen.getByRole('table')).getByText('SWP391').closest('tr') as HTMLElement).getByText('Default')).toBeInTheDocument());
   });
 
+  it('sets one condition on several selected courses at once and returns them to the default', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/attendance?tab=config');
+
+    const table = await screen.findByRole('table');
+    await within(table).findByText('SWP391');
+    await user.click(within(table).getByRole('checkbox', { name: /PRF192/ }));
+    await user.click(within(table).getByRole('checkbox', { name: /SWP391/ }));
+    expect(screen.getByText('2 courses selected')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Set condition/ }));
+    const dialog = screen.getByRole('dialog');
+    const sessions = within(dialog).getByLabelText('Total sessions');
+    await user.clear(sessions);
+    await user.type(sessions, '30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect([...api.overrides.keys()].sort()).toEqual(['c1', 'c2']);
+    expect(api.overrides.get('c1')?.totalSessions).toBe(30);
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
+
+    await user.click(within(screen.getByRole('table')).getByRole('checkbox', { name: /PRF192/ }));
+    await user.click(within(screen.getByRole('table')).getByRole('checkbox', { name: /SWP391/ }));
+    await user.click(screen.getByRole('button', { name: 'Use default' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Use default' }));
+    await waitFor(() => expect(api.overrides.size).toBe(0));
+  });
+
   it('rejects a default condition that warns after more sessions than the course has', async () => {
     const user = userEvent.setup();
     renderAt('/admin/attendance?tab=config');

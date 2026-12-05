@@ -64,6 +64,21 @@ export function useAttendanceConfigMutations() {
       onSuccess: refresh,
     }),
     removeOverride: useMutation({ mutationFn: attendanceService.removeOverride, onSuccess: refresh }),
+    // No batch endpoint: run the single-course calls together and refresh once.
+    bulkSave: useMutation({
+      mutationFn: async (v: { courseIds: string[]; rule: AttendanceRule }) => {
+        const results = await Promise.allSettled(v.courseIds.map((id) => attendanceService.saveOverride(id, v.rule)));
+        return { ok: results.filter((r) => r.status === 'fulfilled').length, failed: results.filter((r) => r.status === 'rejected').length };
+      },
+      onSuccess: refresh,
+    }),
+    bulkRemove: useMutation({
+      mutationFn: async (courseIds: string[]) => {
+        const results = await Promise.allSettled(courseIds.map((id) => attendanceService.removeOverride(id)));
+        return { ok: results.filter((r) => r.status === 'fulfilled').length, failed: results.filter((r) => r.status === 'rejected').length };
+      },
+      onSuccess: refresh,
+    }),
   };
 }
 
@@ -81,6 +96,16 @@ export function useAttendanceImportMutations() {
         qc.invalidateQueries({ queryKey: [...KEY, 'imports'] });
         qc.invalidateQueries({ queryKey: [...KEY, 'records'] });
       },
+    }),
+  };
+}
+
+export function useAttendanceRecordMutations() {
+  const qc = useQueryClient();
+  return {
+    bulkDelete: useMutation({
+      mutationFn: attendanceService.bulkDeleteRecords,
+      onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'records'] }),
     }),
   };
 }

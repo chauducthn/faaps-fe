@@ -27,6 +27,10 @@ export const adminAppointmentService = {
   getAppointment: async (id: string): Promise<Appointment> =>
     (await apiClient.get<Appointment>(`/admin/appointments/${id}`)).data,
 
+  /** Read-only transcript of a CHAT appointment (empty for other modes). */
+  getChat: async (id: string): Promise<AppointmentChatLine[]> =>
+    (await apiClient.get<AppointmentChatLine[]>(`/admin/appointments/${id}/messages`)).data,
+
   updateStatus: async (id: string, status: AppointmentStatus, note?: string): Promise<Appointment> => {
     const headers = await getCsrfHeaders();
     const { data } = await apiClient.patch<Appointment>(
@@ -37,3 +41,11 @@ export const adminAppointmentService = {
     return data;
   },
 };
+
+export interface AppointmentChatLine {
+  id: string;
+  senderRole: string | null;
+  senderName: string | null;
+  content: string;
+  createdAt: string;
+}
