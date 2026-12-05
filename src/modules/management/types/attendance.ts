@@ -114,3 +114,12 @@ export function attendanceResult(rule: AttendanceRule, absent: number): Attendan
   if (absent >= rule.warnAbsentSessions) return 'WARNING';
   return 'OK';
 }
+
+/**
+ * The warning point that goes with a rule: half of the absences it allows, rounded up, at least 1.
+ * 20 sessions at 80% allow 4 absences so warning starts at 2; 10 sessions allow 2 so it starts at 1.
+ */
+export function defaultWarnAbsentSessions(totalSessions: number, minAttendancePercent: number): number {
+  const max = maxAbsentSessions({ totalSessions, minAttendancePercent, warnAbsentSessions: 0 });
+  return Math.max(1, Math.ceil(max / 2));
+}

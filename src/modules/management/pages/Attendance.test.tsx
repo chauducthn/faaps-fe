@@ -316,6 +316,22 @@ describe('Attendance page', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/cannot be more than the total sessions/);
   });
 
+  it('sets the warning point to half of the allowed absences when sessions or minimum change', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/attendance?tab=config');
+    const card = await screen.findByRole('region', { name: 'Default condition' });
+    await user.click(await within(card).findByRole('button', { name: 'Edit default condition' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Default condition' });
+    const total = within(dialog).getByLabelText('Total sessions');
+    const warn = within(dialog).getByLabelText('Warn at (absences)');
+    await user.clear(total);
+    await user.type(total, '10');
+    expect(warn).toHaveValue(1); // 80% of 10 → 2 absences allowed → warn at 1
+    await user.clear(total);
+    await user.type(total, '20');
+    expect(warn).toHaveValue(2); // 4 absences allowed → warn at 2
+  });
+
   it('lists student attendance records and opens per-student detail modal', async () => {
     const user = userEvent.setup();
     renderAt('/admin/attendance?tab=students');
