@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Modal } from '../../../shared/components/ui/Modal';
 import { apiErrorMessage } from '../../../shared/lib/apiError';
 import { AppointmentStatusBadge, durationMinutes, formatSlot } from './AppointmentBits';
-import { useAppointment, useUpdateAppointmentStatus } from '../hooks/queries/useAdminAppointments';
+import { useAppointment, useAppointmentChat, useUpdateAppointmentStatus } from '../hooks/queries/useAdminAppointments';
 import type { AppointmentStatus } from '../types/admin';
 
 interface AppointmentDetailModalProps {
@@ -12,17 +12,23 @@ interface AppointmentDetailModalProps {
   onClose: () => void;
 }
 
-const ACTIONABLE_STATUSES: AppointmentStatus[] = ['SCHEDULED', 'IN_PROGRESS'];
+const ACTIONABLE_STATUSES: AppointmentStatus[] = ['ACCEPTED', 'SCHEDULED', 'IN_PROGRESS'];
 
 export function AppointmentDetailModal({ appointmentId, onClose }: AppointmentDetailModalProps) {
   const { data: a, isLoading, isError, refetch } = useAppointment(appointmentId);
   const updateStatus = useUpdateAppointmentStatus();
+  const chat = useAppointmentChat(appointmentId);
   const [note, setNote] = useState('');
   const minutes = a ? durationMinutes(a) : null;
   const canAct = !!a && ACTIONABLE_STATUSES.includes(a.status);
+  const started = !!a?.scheduledAt && new Date(a.scheduledAt).getTime() <= Date.now();
 
   const changeStatus = async (status: AppointmentStatus, label: string) => {
     if (!a) return;
+    if ((status === 'COMPLETED' || status === 'CANCELLED') && !note.trim()) {
+      toast.error(status === 'COMPLETED' ? 'Enter the consultation summary first.' : 'Enter a reason first.');
+      return;
+    }
     try {
       await updateStatus.mutateAsync({ id: a.id, status, note });
       toast.success(`Appointment marked as ${label.toLowerCase()}.`);
@@ -117,19 +123,37 @@ export function AppointmentDetailModal({ appointmentId, onClose }: AppointmentDe
               </div>
             )}
 
+            {chat.data && chat.data.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold text-ink-muted">Chat transcript (read-only)</p>
+                <ul className="mt-1.5 max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-line/80 bg-surface-page p-3">
+                  {chat.data.map((m) => (
+                    <li key={m.id} className="text-sm text-ink-primary">
+                      <span className="font-semibold">{m.senderName ?? m.senderRole ?? 'Unknown'}</span>
+                      <span className="ml-1.5 text-[11px] text-ink-subtle">
+                        {new Date(m.createdAt).toLocaleString('vi-VN')}
+                      </span>
+                      <p className="whitespace-pre-wrap text-ink-secondary">{m.content}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {canAct && (
               <div className="rounded-lg border border-line/80 bg-surface-page/60 p-4">
                 <p className="text-xs font-bold text-ink-secondary">Admin status override</p>
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Optional note (reason or outcome)…"
+                  placeholder="Summary (to complete) or reason (to cancel)…"
                   className="mt-2 h-9 w-full rounded-lg border border-line bg-white px-3 text-[13px] text-ink-primary placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                 />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={updateStatus.isPending}
+                    disabled={updateStatus.isPending || !started}
+                    title={started ? undefined : 'The appointment has not started yet'}
                     onClick={() => void changeStatus('COMPLETED', 'Completed')}
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                   >
@@ -138,7 +162,8 @@ export function AppointmentDetailModal({ appointmentId, onClose }: AppointmentDe
                   </button>
                   <button
                     type="button"
-                    disabled={updateStatus.isPending}
+                    disabled={updateStatus.isPending || !started}
+                    title={started ? undefined : 'The appointment has not started yet'}
                     onClick={() => void changeStatus('NO_SHOW', 'No-show')}
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-50 px-3 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
                   >

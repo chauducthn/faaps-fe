@@ -30,6 +30,41 @@ interface StatusMeta {
 }
 
 export const STATUS_META: Record<AppointmentStatus, StatusMeta> = {
+  EXPIRED: {
+    label: 'Expired',
+    icon: XCircle,
+    badge: 'text-[#475569]',
+    chip: 'bg-[#e2e8f0] text-[#334155]',
+    dot: 'bg-[#94a3b8]',
+  },
+  PENDING: {
+    label: 'Pending',
+    icon: Clock,
+    badge: 'text-[#b45309]',
+    chip: 'bg-[#fef3c7] text-[#92400e]',
+    dot: 'bg-[#f59e0b]',
+  },
+  ACCEPTED: {
+    label: 'Accepted',
+    icon: CheckCircle2,
+    badge: 'text-[#1d4ed8]',
+    chip: 'bg-[#dbeafe] text-[#1e40af]',
+    dot: 'bg-[#3b82f6]',
+  },
+  REJECTED: {
+    label: 'Rejected',
+    icon: XCircle,
+    badge: 'text-[#b91c1c]',
+    chip: 'bg-[#fee2e2] text-[#991b1b]',
+    dot: 'bg-[#ef4444]',
+  },
+  AWAITING_REPORT: {
+    label: 'Awaiting report',
+    icon: Activity,
+    badge: 'text-[#6d28d9]',
+    chip: 'bg-[#ede9fe] text-[#5b21b6]',
+    dot: 'bg-[#8b5cf6]',
+  },
   SCHEDULED: {
     label: 'Scheduled',
     icon: Clock,
@@ -67,6 +102,20 @@ export const STATUS_META: Record<AppointmentStatus, StatusMeta> = {
   },
 };
 
+
+const UNKNOWN_STATUS_META: StatusMeta = {
+  label: 'Unknown',
+  icon: Clock,
+  badge: 'text-[#475569]',
+  chip: 'bg-[#e2e8f0] text-[#334155]',
+  dot: 'bg-[#94a3b8]',
+};
+
+/** Meta for a status; a status the page does not know yet shows as its raw name instead of crashing. */
+export function statusMetaOf(status: string | null | undefined): StatusMeta {
+  const meta = status ? (STATUS_META as Record<string, StatusMeta>)[status] : undefined;
+  return meta ?? { ...UNKNOWN_STATUS_META, label: status ? status.replace(/_/g, ' ').toLowerCase() : 'Unknown' };
+}
 /** The status order used by the filter dropdown and the KPI cards. */
 export const APPOINTMENT_STATUSES = Object.keys(STATUS_META) as AppointmentStatus[];
 
@@ -77,7 +126,7 @@ export function AppointmentStatusBadge({
   status: AppointmentStatus;
   className?: string;
 }) {
-  const meta = STATUS_META[status];
+  const meta = statusMetaOf(status);
   const Icon = meta.icon;
   return (
     <span

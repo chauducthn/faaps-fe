@@ -3,7 +3,7 @@ import { EmptyState } from '@/shared/components/common/EmptyState';
 import { cn } from '@/shared/lib/utils';
 import {
   AppointmentAvatar,
-  STATUS_META,
+  statusMetaOf,
   formatSlotDay,
   formatSlotTimeRange,
   formatWeekday,
@@ -76,7 +76,7 @@ export function AppointmentTimeline({ items, isLoading = false, onOpen }: Appoin
 
           <ul className="space-y-2">
             {appointments.map((appointment) => {
-              const meta = STATUS_META[appointment.status];
+              const meta = statusMetaOf(appointment.status);
               const StatusIcon = meta.icon;
 
               return (

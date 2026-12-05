@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ArrowCounterClockwise as RotateCcw, MagnifyingGlass as Search, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise as RotateCcw, MagnifyingGlass as Search, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../../../../shared/lib/apiError';
 import { useCoursesQuery } from '../../../academic/hooks/queries/useCoursesQuery';
 import { useAttendanceConfigMutations, useAttendanceDefaultRule, useAttendanceOverrides } from '../../hooks/queries/useAttendance';
 import { Pagination } from '../Pagination';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { CourseRuleModal } from './CourseRuleModal';
 import { CourseConditionsTable, type CourseAttendanceRow } from './CourseConditionsTable';
 import { DefaultRuleCard } from './DefaultRuleCard';
@@ -15,7 +16,10 @@ const PAGE_SIZE = 10;
 export function AttendanceConfigTab() {
   const defaultRule = useAttendanceDefaultRule();
   const overrides = useAttendanceOverrides();
-  const { saveOverride, removeOverride } = useAttendanceConfigMutations();
+  const { saveOverride, removeOverride, bulkSave, bulkRemove } = useAttendanceConfigMutations();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkEditing, setBulkEditing] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const [search, setSearch] = useState('');
   const [customOnly, setCustomOnly] = useState(false);
   const [page, setPage] = useState(0);
@@ -43,6 +47,17 @@ export function AttendanceConfigTab() {
   const total = customOnly ? rows.length : (courses.data?.totalItems ?? 0);
   const visible = customOnly ? rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) : rows;
   const loading = defaultRule.isLoading || overrides.isLoading || (!customOnly && courses.isLoading);
+
+  // Selection lives on the visible page: ids no longer listed (other page, filter) drop out.
+  const picked = visible.filter((row) => selectedIds.has(row.id));
+  const pickedCustom = picked.filter((row) => row.custom);
+  const pickedSet = new Set(picked.map((row) => row.id));
+  const countOf = (n: number) => `${n} course${n === 1 ? '' : 's'}`;
+
+  const reportBulk = (res: { ok: number; failed: number }, done: string) => {
+    if (res.ok > 0) toast.success(`${done} ${countOf(res.ok)}.`);
+    if (res.failed > 0) toast.error(`${countOf(res.failed)} could not be updated.`);
+  };
 
   const reset = async (row: CourseAttendanceRow) => {
     try {
@@ -130,6 +145,37 @@ export function AttendanceConfigTab() {
         </div>
       </div>
 
+      {picked.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-soft bg-brand-soft/30 px-4 py-2">
+          <span className="text-xs font-semibold text-brand-ink">{countOf(picked.length)} selected</span>
+          <button
+            type="button"
+            onClick={() => setSelectedIds(new Set())}
+            className="h-7 rounded-md px-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink-primary"
+          >
+            Clear
+          </button>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkEditing(true)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink-primary transition-colors hover:bg-surface-hover"
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden /> Set condition
+            </button>
+            <button
+              type="button"
+              disabled={pickedCustom.length === 0 || bulkRemove.isPending}
+              onClick={() => setConfirmingReset(true)}
+              title={pickedCustom.length === 0 ? 'None of the selected courses has its own condition' : undefined}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-hover disabled:opacity-50"
+            >
+              <RotateCcw className="size-3.5" aria-hidden /> Use default
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex min-h-0 flex-1 flex-col">
         <CourseConditionsTable
           rows={visible}
@@ -140,6 +186,20 @@ export function AttendanceConfigTab() {
           onRetry={() => courses.refetch()}
           onEdit={setEditing}
           onReset={reset}
+          selection={{
+            selectedIds: pickedSet,
+            allSelected: visible.length > 0 && picked.length === visible.length,
+            someSelected: picked.length > 0 && picked.length < visible.length,
+            onToggleAll: (checked) => setSelectedIds(checked ? new Set(visible.map((row) => row.id)) : new Set()),
+            onToggleOne: (id, checked) =>
+              setSelectedIds((prev) => {
+                const next = new Set(prev);
+                if (checked) next.add(id);
+                else next.delete(id);
+                return next;
+              }),
+            label: (row) => `course ${row.code}`,
+          }}
         />
       </div>
 
@@ -159,6 +219,41 @@ export function AttendanceConfigTab() {
           }}
         />
       )}
+      {bulkEditing && (
+        <CourseRuleModal
+          key="bulk"
+          course={{ id: 'bulk', code: countOf(picked.length), name: 'The condition below is applied to every selected course.' }}
+          rule={defaultRule.data ?? picked[0].rule}
+          saving={bulkSave.isPending}
+          onClose={() => setBulkEditing(false)}
+          onSave={async (rule) => {
+            const res = await bulkSave.mutateAsync({ courseIds: picked.map((row) => row.id), rule });
+            reportBulk(res, 'Attendance condition saved for');
+            setBulkEditing(false);
+            setSelectedIds(new Set());
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={confirmingReset}
+        title="Use the default condition?"
+        message={`${countOf(pickedCustom.length)} will go back to the default attendance condition.`}
+        confirmLabel="Use default"
+        isLoading={bulkRemove.isPending}
+        targetHeading="Courses"
+        targetLabel={countOf(pickedCustom.length)}
+        note="Existing student attendance records are kept."
+        onCancel={() => {
+          if (!bulkRemove.isPending) setConfirmingReset(false);
+        }}
+        onConfirm={async () => {
+          const res = await bulkRemove.mutateAsync(pickedCustom.map((row) => row.id));
+          reportBulk(res, 'Default condition restored for');
+          setConfirmingReset(false);
+          setSelectedIds(new Set());
+        }}
+      />
     </section>
   );
 }

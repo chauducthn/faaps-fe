@@ -47,5 +47,23 @@ export const useAiKnowledgeMutations = () => {
     onError: (e) => toast.error(apiErrorMessage(e, 'Could not review this item')),
   });
 
-  return { saveFact, deleteFact, review };
+  // The API has no batch endpoint, so these run the single-item calls together and report how many went through.
+  const reportBulk = (results: PromiseSettledResult<unknown>[], done: string) => {
+    const ok = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.length - ok;
+    if (ok > 0) toast.success(`${done} ${ok} item${ok === 1 ? '' : 's'}.`);
+    if (failed > 0) toast.error(`${failed} item${failed === 1 ? '' : 's'} could not be processed.`);
+    refresh();
+  };
+
+  const bulkDeleteFacts = useMutation({
+    mutationFn: async (ids: string[]) => reportBulk(await Promise.allSettled(ids.map((id) => aiKnowledgeService.deleteFact(id))), 'Deleted'),
+  });
+
+  const bulkRejectCandidates = useMutation({
+    mutationFn: async (ids: string[]) =>
+      reportBulk(await Promise.allSettled(ids.map((id) => aiKnowledgeService.reviewCandidate(id, { action: 'REJECT' }))), 'Rejected'),
+  });
+
+  return { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates };
 };
