@@ -30,7 +30,10 @@ export function ProgressSummary({ progress, isLoading }: { progress: Progress | 
 
   const percent =
     progress.requiredCredits > 0 ? Math.min(100, Math.round((progress.earnedCredits / progress.requiredCredits) * 100)) : 0;
-  const latest = progress.semesters[progress.semesters.length - 1];
+  // A term still in progress has no grades yet, so standing comes from the latest graded term.
+  const latest =
+    [...progress.semesters].reverse().find((s) => s.semesterGpa != null && s.semesterGpa > 0) ??
+    progress.semesters[progress.semesters.length - 1];
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -72,7 +75,7 @@ export function ProgressSummary({ progress, isLoading }: { progress: Progress | 
         label="Latest standing"
         tone="neutral"
         value={latest ? standingLabel(latest.standing) : '—'}
-        meta={latest ? `${latest.name} · GPA ${latest.semesterGpa?.toFixed(2) ?? '—'}` : 'Import transcript to calculate'}
+        meta={latest ? `${latest.name} · GPA ${latest.semesterGpa ? latest.semesterGpa.toFixed(2) : '—'}` : 'Import transcript to calculate'}
       />
     </div>
   );

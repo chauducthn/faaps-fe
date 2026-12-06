@@ -8,8 +8,8 @@ import type { AdvisorSemesterReport } from '../../types/reports';
 import type { RiskReason } from '../../types/at-risk';
 import { RISK_REASON } from '../outreach/outreachFormat';
 
-const fmt = (value: number | null | undefined, digits = 1) =>
-  value == null ? '—' : value.toFixed(digits);
+const fmt = (value: number | null | undefined, digits = 1, unit = '') =>
+  value == null ? '—' : `${value.toFixed(digits)}${unit}`;
 
 interface AdvisorWaitingContactCardProps {
   semester: AdvisorSemesterReport | undefined;
@@ -25,9 +25,9 @@ export function AdvisorWaitingContactCard({
   const outstanding = semester?.outstanding ?? [];
   const metrics = [
     { label: 'Rating', value: fmt(activity?.averageStudentRating) },
-    { label: 'Reports ≤48h', value: activity ? `${fmt(activity.onTimeReportRate)}%` : '—' },
-    { label: 'Confirm time', value: activity ? `${fmt(activity.averageConfirmHours)}h` : '—' },
-    { label: 'No-show', value: activity ? `${fmt(activity.noShowRate)}%` : '—' },
+    { label: 'Reports ≤48h', value: fmt(activity?.onTimeReportRate, 1, '%') },
+    { label: 'Confirm time', value: fmt(activity?.averageConfirmHours, 1, 'h') },
+    { label: 'No-show', value: fmt(activity?.noShowRate, 1, '%') },
   ];
 
   return (

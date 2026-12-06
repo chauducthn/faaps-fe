@@ -2,6 +2,7 @@
 
 import { Tray as Inbox, MagnifyingGlassMinus as SearchX } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { EMPTY_ROW_PIN_CLASS } from '@/shared/components/common/table/TablePrimitives';
 
 export function RequestTableState({
   cols,
@@ -38,7 +39,7 @@ export function RequestTableState({
   return (
     <tr>
       <td colSpan={cols}>
-        <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+        <div className={cn(EMPTY_ROW_PIN_CLASS, 'flex flex-col items-center justify-center gap-2 py-16 text-center')}>
           <span className="flex size-12 items-center justify-center rounded-lg bg-line-soft text-ink-subtle">
             {error || !searching ? (
               <Inbox className="size-5" aria-hidden />

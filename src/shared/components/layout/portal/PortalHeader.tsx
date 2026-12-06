@@ -60,8 +60,9 @@ export function PortalHeader({
             )}
           </div>
 
+          {/* On phones the header actions leave no room for the title, which the menu already shows. */}
           {activeItem && (
-            <div className="min-w-0">
+            <div className="hidden min-w-0 sm:block">
               <p className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink-primary">
                 {activeItem.label}
               </p>

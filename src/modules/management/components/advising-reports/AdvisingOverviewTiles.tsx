@@ -36,10 +36,10 @@ export function AdvisingOverviewTiles({ overview, loading }: { overview?: School
         icon={<ShieldWarning />}
         tone="brand"
         label="At-risk coverage"
-        value={o ? `${o.coverageRate}%` : '—'}
-        meta={o ? `${o.contactedAtRisk}/${o.atRiskStudents} contacted` : ''}
+        value={o && o.atRiskStudents > 0 ? `${o.coverageRate}%` : '—'}
+        meta={!o ? '' : o.atRiskStudents > 0 ? `${o.contactedAtRisk}/${o.atRiskStudents} contacted` : 'No at-risk students'}
         isLoading={loading}
-        footer={o && <SegmentBar label={`${o.coverageRate}% of at-risk students contacted`} segments={[{ value: o.coverageRate, className: 'bg-brand' }]} />}
+        footer={o && <SegmentBar label={`${o.coverageRate}% of at-risk students contacted`} segments={[{ value: o.atRiskStudents > 0 ? o.coverageRate : 0, className: 'bg-brand' }]} />}
       />
       <AdminStatTile
         icon={<ChartBar />}

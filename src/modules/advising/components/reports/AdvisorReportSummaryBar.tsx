@@ -37,15 +37,19 @@ export function AdvisorReportSummaryBar({
     },
     {
       label: 'Cohort avg GPA',
-      value: overview ? overview.avgGpa.toFixed(2) : '—',
+      value: overview && overview.totalStudents > 0 ? overview.avgGpa.toFixed(2) : '—',
       meta: overview ? `${overview.pendingRequests} pending requests` : '',
       icon: GraduationCap,
       tone: 'brand',
     },
     {
       label: 'Flagged contacted',
-      value: semester ? `${semester.coverageRate}%` : '—',
-      meta: semester ? `${semester.contactedAtRisk}/${semester.atRiskStudents} at risk` : '',
+      value: semester && semester.atRiskStudents > 0 ? `${semester.coverageRate}%` : '—',
+      meta: !semester
+        ? ''
+        : semester.atRiskStudents > 0
+          ? `${semester.contactedAtRisk}/${semester.atRiskStudents} at risk`
+          : 'No at-risk students',
       icon: ShieldWarning,
       tone: 'warning',
     },

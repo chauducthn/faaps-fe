@@ -118,7 +118,7 @@ export function NewStudentsChart({
                 axisLine={{ stroke: 'var(--line)' }}
                 interval="preserveStartEnd"
               />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--ink-muted)' }} tickLine={false} axisLine={false} width={36} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--ink-muted)' }} tickLine={false} axisLine={false} width={yAxisWidth(chartData)} tickFormatter={formatCount} />
               <Tooltip cursor={{ fill: 'var(--brand-soft)' }} formatter={(v) => [v, 'New students']} />
               <Bar dataKey="students" fill="var(--brand)" radius={[4, 4, 0, 0]} maxBarSize={56}>
                 {chartData.length <= 18 && (
@@ -154,4 +154,14 @@ export function studentsRangeError(startMonth: string, endMonth: string): string
   if (span === 0) return 'Start month must not be after end month.';
   if (span > MAX_MONTHS) return 'Range can be at most 36 months.';
   return null;
+}
+
+// Recharts clips Y tick labels that are wider than the axis, so size the axis to the largest label.
+function yAxisWidth(data: { students: number }[]) {
+  const max = data.reduce((m, d) => Math.max(m, d.students), 0);
+  return Math.max(32, formatCount(Math.ceil(max * 1.25)).length * 8 + 12);
+}
+
+function formatCount(value: number) {
+  return value.toLocaleString('en-US');
 }

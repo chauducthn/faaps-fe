@@ -61,7 +61,7 @@ export function BookingTicketPane({
               </div>
               <p className="truncate text-xs text-ink-muted">
                 {assignedAdvisorName
-                  ? `Track and follow up on tickets with your advisor · ${assignedAdvisorName}`
+                  ? `Track and follow up on your advising tickets · ${assignedAdvisorName}`
                   : 'Track your pending, active, and resolved advising tickets'}
               </p>
             </div>

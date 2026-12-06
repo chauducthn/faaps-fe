@@ -132,11 +132,17 @@ export function TableEmpty({
   return (
     <tr className="hover:!bg-transparent">
       <td colSpan={colSpan} className="p-0">
-        <EmptyState icon={icon} title={title} description={description} />
+        {/* Pinned to the visible part of a table that scrolls sideways on small screens. */}
+        <div className={EMPTY_ROW_PIN_CLASS}>
+          <EmptyState icon={icon} title={title} description={description} />
+        </div>
       </td>
     </tr>
   );
 }
+
+/** Keeps a full-width placeholder row inside the viewport when its table scrolls horizontally. */
+export const EMPTY_ROW_PIN_CLASS = 'sticky left-0 max-w-[calc(100vw-4rem)]';
 
 /** Placeholder row shown when the table data could not be loaded. */
 export function TableError({
