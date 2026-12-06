@@ -1,51 +1,34 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { TranscriptRow } from '../../../academic/services/studentAcademicService';
-import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
 import { CurriculumGpaTrend } from './CurriculumGpaTrend';
 
-const course = (code: string, sem: number) =>
-  ({ courseId: code, code, name: code, credits: 3, semesterNumber: sem, mandatory: true, groupName: null }) as EffectiveCurriculumCourse;
-const row = (code: string, finalScore: number) =>
-  ({ id: code, courseCode: code, courseName: code, credits: 3, semesterCode: 'FA2024', semesterName: '', finalScore, status: 'PASSED', attemptNumber: 1, creditsEarned: 3 }) as TranscriptRow;
+const row = (code: string, term: string) =>
+  ({ id: code, courseCode: code, courseName: code, credits: 3, semesterCode: term, semesterName: '', finalScore: 7, status: 'PASSED', attemptNumber: 1, creditsEarned: 3 }) as TranscriptRow;
 
-const courses = [course('AAA101', 1), course('BBB201', 2)];
-const transcript = new Map([
-  ['AAA101', row('AAA101', 7)],
-  ['BBB201', row('BBB201', 8)],
-]);
 const base = { name: '', creditsEnrolled: 3, creditsEarned: 3, standing: 'GOOD' };
 const semesters = [
   { ...base, code: 'FA2024', semesterGpa: 6, cumulativeGpa: 6 },
   { ...base, code: 'SP2025', semesterGpa: 9, cumulativeGpa: 7.5 },
 ];
+const records = [row('AAA101', 'FA2024'), row('BBB201', 'SP2025'), row('CCC201', 'SP2025')];
 
 describe('CurriculumGpaTrend', () => {
-  it('follows curriculum semesters in the Curriculum view', () => {
-    render(<CurriculumGpaTrend courses={courses} transcriptByCode={transcript} semesters={semesters} axis="semester" />);
-    expect(screen.getByText('By semester')).toBeInTheDocument();
-    expect(screen.getByText('Latest · Sem 2')).toBeInTheDocument();
-    expect(screen.getByText('7.50')).toBeInTheDocument();
-  });
-
-  it('follows calendar terms in My Journey', () => {
-    render(<CurriculumGpaTrend courses={courses} transcriptByCode={transcript} semesters={semesters} axis="term" />);
+  it('follows the terms the student took part in', () => {
+    render(<CurriculumGpaTrend semesters={semesters} records={records} />);
     expect(screen.getByText('By term')).toBeInTheDocument();
     expect(screen.getByText('Latest · SP25')).toBeInTheDocument();
     expect(screen.getByText('Best · SP25')).toBeInTheDocument();
   });
-});
 
-describe('CurriculumGpaTrend focused on one term', () => {
-  it('describes the viewed semester and its change', () => {
-    render(<CurriculumGpaTrend courses={courses} transcriptByCode={transcript} semesters={semesters} axis="semester" focusLabel="Sem 2" />);
-    expect(screen.getAllByText('Semester GPA').length).toBeGreaterThan(0);
-    expect(screen.getByText('Cumulative after Sem 2')).toBeInTheDocument();
-    expect(screen.getByTitle('vs Sem 1')).toBeInTheDocument();
+  it('describes the viewed term and its change', () => {
+    render(<CurriculumGpaTrend semesters={semesters} records={records} focusLabel="SP25" />);
+    expect(screen.getByText('Cumulative after SP25')).toBeInTheDocument();
+    expect(screen.getByTitle('vs FA24')).toBeInTheDocument();
   });
 
   it('says a term is not graded yet', () => {
-    render(<CurriculumGpaTrend courses={courses} transcriptByCode={transcript} semesters={semesters} axis="term" focusLabel="SU25" />);
+    render(<CurriculumGpaTrend semesters={semesters} records={records} focusLabel="SU25" />);
     expect(screen.getByText('Not graded yet')).toBeInTheDocument();
     expect(screen.getByText('Cumulative now')).toBeInTheDocument();
   });

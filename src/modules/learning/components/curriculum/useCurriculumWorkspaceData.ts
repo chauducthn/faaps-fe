@@ -185,6 +185,7 @@ export function useCurriculumWorkspaceData(rightPanelMode: 'info' | 'pool') {
   return {
     curriculum, coursesQuery, schedule, viewMode, setViewMode, activeTabId, setActiveTabId,
     search, setSearch, selectedCode, setSelectedCode, transcriptByCode, attemptHistoryByCode,
+    transcriptRows: transcriptQuery.data ?? [],
     effectiveCurrentSem, allCourses, curriculumCodes, poolCourseCodes, termTabs, currentTab,
     totalCredits, passedCredits, currentGpa, progressSemesters, isSearching, visibleCourses, selectedCourse,
     selectedTermLabel, detailQuery, blockSections, maxCoursesLimit, maxCreditsLimit, overLimit, adaptedDetail,
