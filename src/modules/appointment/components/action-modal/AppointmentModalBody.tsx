@@ -16,6 +16,10 @@ interface AppointmentModalBodyProps {
   reasonMissing: boolean;
   location: string;
   onLocationChange: (value: string) => void;
+  meetingLink: string;
+  onMeetingLinkChange: (value: string) => void;
+  meetLinkRequired: boolean;
+  meetLinkError: string | null;
   bare?: boolean;
 }
 
@@ -28,6 +32,10 @@ export function AppointmentModalBody({
   reasonMissing,
   location,
   onLocationChange,
+  meetingLink,
+  onMeetingLinkChange,
+  meetLinkRequired,
+  meetLinkError,
   bare = false,
 }: AppointmentModalBodyProps) {
   const content = (
@@ -65,6 +73,10 @@ export function AppointmentModalBody({
         onReasonChange={onReasonChange}
         location={location}
         onLocationChange={onLocationChange}
+        meetingLink={meetingLink}
+        onMeetingLinkChange={onMeetingLinkChange}
+        meetLinkRequired={meetLinkRequired}
+        meetLinkError={meetLinkError}
         onTouch={onTouch}
         reasonMissing={reasonMissing}
       />

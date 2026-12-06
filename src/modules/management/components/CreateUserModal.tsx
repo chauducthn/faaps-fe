@@ -79,6 +79,22 @@ export function CreateUserModal({ open, defaultRole, user, onClose, onCreated }:
       });
       return;
     }
+    // An advisor has no curriculum picker: the chosen Major + Cohort name the curriculum version
+    // (cohort) the backend links through cohort_advisors.
+    const advisorCohortId =
+      !isStudent && placement.selectedMajor && placement.selectedCohort
+        ? placement.visibleCurriculums.find(
+            (c) => c.majorCode === placement.selectedMajor && c.version === placement.selectedCohort,
+          )?.id
+        : undefined;
+    if (!isStudent && !isEdit && placement.selectedMajor && !advisorCohortId) {
+      setError('root', {
+        message: placement.selectedCohort
+          ? `No active ${placement.selectedMajor} curriculum for cohort ${placement.selectedCohort}`
+          : 'Pick a cohort for the selected major, or set the major back to "Not assigned".',
+      });
+      return;
+    }
     if (isStudent && placement.graduationConflict) {
       setError('expectedGraduationSemesterId', { message: 'The graduation semester must come after the enrollment semester' });
       return;
@@ -106,7 +122,7 @@ export function CreateUserModal({ open, defaultRole, user, onClose, onCreated }:
               }
             : {
                 maxAdvisees: Number(v.maxAdvisees),
-                curriculumVersionId: v.curriculumId || undefined,
+                curriculumVersionId: advisorCohortId,
                 majorGroupId: v.majorGroupId || undefined,
               }),
         });

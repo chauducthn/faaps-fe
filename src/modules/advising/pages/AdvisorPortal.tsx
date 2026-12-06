@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../auth/stores/useAuth';
 import { useAdviseeStudents, useAdvisorAdvisingRequests } from '../hooks/queries/useAdvisorQueries';
 import { useRequiredCredits } from '../hooks/queries/useRequiredCredits';
+import { useAtRiskStudents } from '../hooks/queries/useAtRiskStudents';
 import { RequestListTable } from '../components/RequestListTable';
 import { Student360Modal } from '../components/Student360Modal';
 import { advisorService, type AdvisorStudentDetail } from '../services/advisorService';
@@ -44,10 +45,9 @@ export default function AdvisorPortal() {
 
   const students = useMemo(() => studentsQuery.data?.items ?? [], [studentsQuery.data?.items]);
   const totalStudents = studentsQuery.data?.totalElements ?? students.length;
-  const atRisk = useMemo(
-    () => students.filter((s) => s.academicStatus === 'PROBATION' || s.academicStatus === 'SUSPENDED'),
-    [students],
-  );
+  // Same risk engine (and cached query) as the At-risk students list, so the KPI and the list agree.
+  const atRiskQuery = useAtRiskStudents();
+  const atRiskCount = atRiskQuery.data?.total ?? atRiskQuery.data?.data?.length ?? 0;
   const pendingCount = pendingQuery.data?.length ?? 0;
 
   const openRiskDetail = async (studentId: string) => {
@@ -63,7 +63,7 @@ export default function AdvisorPortal() {
       <AdvisorPortalHeader
         advisorName={user?.fullName ?? 'Advisor'}
         totalStudents={totalStudents}
-        atRiskCount={atRisk.length}
+        atRiskCount={atRiskCount}
         pendingCount={pendingCount}
         studentsLoading={studentsQuery.isLoading}
         pendingLoading={pendingQuery.isLoading}
@@ -131,7 +131,7 @@ export default function AdvisorPortal() {
             <AdvisorAssignedStudentsCard
               students={students}
               totalStudents={totalStudents}
-              atRiskCount={atRisk.length}
+              atRiskCount={atRiskCount}
               isLoading={studentsQuery.isLoading}
               isError={studentsQuery.isError}
               onRetry={() => void studentsQuery.refetch()}

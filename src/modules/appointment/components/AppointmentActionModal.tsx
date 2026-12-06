@@ -12,11 +12,11 @@ import {
 import { Modal } from '../../../shared/components/ui/Modal';
 import { ADMIN_TAB_LIST_CLASS, adminTabClass } from '../../management/components/AdminTabBar';
 import {
+  isMeetLinkRequired,
   useCancelAppointmentMutation,
   useUpdateAppointmentStatusMutation,
 } from '../hooks/mutations/useAppointmentMutations';
 import { useAdvisorAppointmentDetail } from '../hooks/queries/useAppointmentQueries';
-import { toast } from 'sonner';
 import type { AdvisorAppointment } from '../types/appointment';
 import { canEndSessionEarly } from '../utils/sessionEnd';
 import { AppointmentModalBody } from './action-modal/AppointmentModalBody';
@@ -39,6 +39,9 @@ export function AppointmentActionModal({ appointment, onClose, initialTab = 'pro
   const [mode, setMode] = useState<ActionMode>('idle');
   const [reason, setReason] = useState('');
   const [location, setLocation] = useState('');
+  const [meetingLink, setMeetingLink] = useState('');
+  const [meetLinkRequired, setMeetLinkRequired] = useState(false);
+  const [meetLinkError, setMeetLinkError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const mutation = useUpdateAppointmentStatusMutation();
   const cancelMutation = useCancelAppointmentMutation();
@@ -51,6 +54,9 @@ export function AppointmentActionModal({ appointment, onClose, initialTab = 'pro
     setMode('idle');
     setReason('');
     setLocation('');
+    setMeetingLink('');
+    setMeetLinkRequired(false);
+    setMeetLinkError(null);
     setTouched(false);
   }, [appointment?.id, initialTab]);
 
@@ -84,13 +90,38 @@ export function AppointmentActionModal({ appointment, onClose, initialTab = 'pro
     );
   };
 
+  const onMeetingLinkChange = (value: string) => {
+    setMeetingLink(value);
+    setMeetLinkError(null);
+  };
+
+  // A MEET appointment needs a link: Google Calendar creates one when the advisor has connected it,
+  // otherwise the backend answers 409 MEET_LINK_REQUIRED and the advisor pastes a link by hand.
   const handleAccept = () => {
     setTouched(true);
+    const isMeet = shown.consultationMode === 'MEET';
+    const link = isMeet ? meetingLink.trim() : '';
+    if (isMeet && link && !isHttpsUrl(link)) {
+      setMeetLinkError('Enter a valid https:// link, e.g. https://meet.google.com/abc-defg-hij.');
+      return;
+    }
+    if (isMeet && meetLinkRequired && !link) {
+      setMeetLinkError('Paste a Google Meet link to confirm this appointment.');
+      return;
+    }
     mutation.mutate(
-      { id: shown.id, body: { status: 'ACCEPTED', location: location.trim() || undefined } },
+      {
+        id: shown.id,
+        body: { status: 'ACCEPTED', location: location.trim() || undefined, meetingLink: link || undefined },
+      },
       {
         onSuccess: onClose,
-        onError: () => toast.error('Could not create a Google Meet link automatically. Please try again.'),
+        onError: (error) => {
+          if (isMeetLinkRequired(error)) {
+            setMeetLinkRequired(true);
+            setMeetLinkError(null);
+          }
+        },
       },
     );
   };
@@ -203,6 +234,10 @@ export function AppointmentActionModal({ appointment, onClose, initialTab = 'pro
                 onReasonChange={setReason}
                 location={location}
                 onLocationChange={setLocation}
+                meetingLink={meetingLink}
+                onMeetingLinkChange={onMeetingLinkChange}
+                meetLinkRequired={meetLinkRequired}
+                meetLinkError={meetLinkError}
                 onTouch={() => setTouched(true)}
                 reasonMissing={reasonMissing}
               />
@@ -227,4 +262,12 @@ export function AppointmentActionModal({ appointment, onClose, initialTab = 'pro
       </div>
     </Modal>
   );
+}
+
+function isHttpsUrl(value: string) {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }

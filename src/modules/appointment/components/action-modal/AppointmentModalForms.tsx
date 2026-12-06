@@ -22,6 +22,11 @@ interface AppointmentModalFormsProps {
   onReasonChange: (value: string) => void;
   location: string;
   onLocationChange: (value: string) => void;
+  meetingLink: string;
+  onMeetingLinkChange: (value: string) => void;
+  /** Set after the backend answered 409 MEET_LINK_REQUIRED: no Google Calendar to create the link. */
+  meetLinkRequired: boolean;
+  meetLinkError: string | null;
   onTouch: () => void;
   reasonMissing: boolean;
 }
@@ -29,6 +34,7 @@ interface AppointmentModalFormsProps {
 export function AppointmentModalForms({
   appointment, mode, reason, onReasonChange,
   location, onLocationChange,
+  meetingLink, onMeetingLinkChange, meetLinkRequired, meetLinkError,
   onTouch, reasonMissing,
 }: AppointmentModalFormsProps) {
   const isPending = appointment.status === 'PENDING';
@@ -44,6 +50,32 @@ export function AppointmentModalForms({
           <input value={location} onChange={(e) => onLocationChange(e.target.value)} maxLength={255}
             placeholder="e.g. Room 204, Alpha Building" className={INPUT_CLASS} />
         </label>
+      )}
+
+      {isPending && appointment.consultationMode === 'MEET' && mode === 'idle' && (
+        <div
+          className={cn(
+            'rounded-lg border bg-white p-4',
+            meetLinkRequired ? 'border-amber-300 bg-amber-50/40' : 'border-line',
+          )}
+        >
+          <label htmlFor="meet-link" className="text-xs font-medium text-ink-secondary">
+            Google Meet link {meetLinkRequired && <span className="text-red-500">*</span>}
+          </label>
+          <input
+            id="meet-link" type="url" inputMode="url" value={meetingLink}
+            onChange={(e) => onMeetingLinkChange(e.target.value)} maxLength={500}
+            placeholder="https://meet.google.com/abc-defg-hij"
+            aria-invalid={!!meetLinkError}
+            className={cn(INPUT_CLASS, 'mt-2 w-full', meetLinkError && 'border-red-400 focus:border-red-400 focus:ring-red-400/20')}
+          />
+          <p className={cn('mt-1 text-[11px]', meetLinkError ? 'font-semibold text-red-600' : 'text-ink-subtle')}>
+            {meetLinkError
+              ?? (meetLinkRequired
+                ? 'Google Calendar is not connected, so a Meet link could not be created automatically. Paste one, then accept again.'
+                : 'Optional. Leave empty to create a Google Meet link automatically (requires Google Calendar).')}
+          </p>
+        </div>
       )}
 
       {isCompleted && (

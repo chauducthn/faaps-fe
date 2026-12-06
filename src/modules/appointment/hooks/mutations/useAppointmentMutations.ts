@@ -1,4 +1,5 @@
 // src/hooks/mutations/useAppointmentMutations.ts
+import axios from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { appointmentService } from '../../services/appointmentService';
@@ -113,6 +114,12 @@ export const useUpdateAppointmentStatusMutation = () => {
       invalidateAppointments(qc);
     },
     onError: (error) => {
+      if (isMeetLinkRequired(error)) {
+        toast.warning('Google Meet link needed', {
+          description: 'Google Calendar is not connected. Paste a Meet link in the appointment, then accept again.',
+        });
+        return;
+      }
       toast.error(apiErrorMessage(error, 'Could not update the appointment status.'));
     },
   });
@@ -188,3 +195,10 @@ export const useBulkDeleteAdvisorAppointmentsMutation = () => {
     },
   });
 };
+
+/** The backend could not create a Meet link (no Google Calendar) and needs one pasted by hand. */
+export function isMeetLinkRequired(error: unknown) {
+  if (!axios.isAxiosError(error) || error.response?.status !== 409) return false;
+  const data = error.response.data as { message?: string; error?: string } | undefined;
+  return data?.message === 'MEET_LINK_REQUIRED' || data?.error === 'MEET_LINK_REQUIRED';
+}
