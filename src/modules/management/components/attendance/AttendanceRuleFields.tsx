@@ -1,4 +1,4 @@
-import { maxAbsentSessions, type AttendanceRule } from '../../types/attendance';
+import { defaultWarnAbsentSessions, maxAbsentSessions, type AttendanceRule } from '../../types/attendance';
 
 /** The editable form of a rule: inputs keep the raw text so the admin can clear a box while typing. */
 export interface RuleDraft {
@@ -40,6 +40,20 @@ export function AttendanceRuleFields({ draft, onChange, disabled, idPrefix }: Pr
     rule.minAttendancePercent > 0;
   const maxAbsent = complete ? maxAbsentSessions(rule) : null;
 
+  // The warning point follows the sessions and the minimum attendance (half of the allowed absences);
+  // it can still be typed over afterwards.
+  const change = (key: keyof RuleDraft, value: string) => {
+    const next = { ...draft, [key]: value };
+    if (key !== 'warnAbsentSessions') {
+      const total = Number(next.totalSessions);
+      const pct = Number(next.minAttendancePercent);
+      if (next.totalSessions !== '' && next.minAttendancePercent !== '' && total > 0 && pct > 0) {
+        next.warnAbsentSessions = String(defaultWarnAbsentSessions(total, pct));
+      }
+    }
+    onChange(next);
+  };
+
   const field = (
     key: keyof RuleDraft,
     label: string,
@@ -56,7 +70,7 @@ export function AttendanceRuleFields({ draft, onChange, disabled, idPrefix }: Pr
         inputMode="numeric"
         value={draft[key]}
         disabled={disabled}
-        onChange={(e) => onChange({ ...draft, [key]: e.target.value })}
+        onChange={(e) => change(key, e.target.value)}
         className={inputClass}
         {...props}
       />
@@ -69,7 +83,7 @@ export function AttendanceRuleFields({ draft, onChange, disabled, idPrefix }: Pr
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {field('totalSessions', 'Total sessions', 'Sessions in the course', { min: 1, max: 200 })}
         {field('minAttendancePercent', 'Minimum attendance (%)', 'e.g. 80', { min: 1, max: 100 })}
-        {field('warnAbsentSessions', 'Warn at (absences)', 'Warn the student from this many absences', { min: 1 })}
+        {field('warnAbsentSessions', 'Warn at (absences)', 'Auto: half of the allowed absences. Emails the student from here', { min: 1 })}
       </div>
       <p className="rounded-lg bg-surface-page px-3 py-2 text-[13px] text-ink-muted">
         {maxAbsent === null ? (
