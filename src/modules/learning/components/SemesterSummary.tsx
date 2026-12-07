@@ -77,7 +77,7 @@ export function SemesterSummary({
       {semesters.length > 0 ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
           <div className="shrink-0">
-            <SemesterSummaryChart semesters={shown} />
+            <SemesterSummaryChart semesters={shown} records={records} />
           </div>
           <div className="shrink-0 border-t border-line-soft px-4 pt-5 pb-4">
             <SemesterTermGrid semesters={semesters} records={records} />

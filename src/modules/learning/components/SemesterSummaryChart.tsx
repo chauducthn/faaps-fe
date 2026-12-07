@@ -2,8 +2,8 @@
 //
 // Two measures on two scales (GPA 0-10, credits), so two charts sharing the term axis, never a dual axis.
 // Series colors are validated with the dataviz palette script for both themes:
-//   light  cumulative #f26f21 (brand) · semester #2a78d6
-//   dark   cumulative #d95926         · semester #3987e5
+//   light  credits #f26f21 (brand) · semester GPA #2a78d6
+//   dark   credits #d95926         · semester GPA #3987e5
 // Light-mode orange is under 3:1 against the surface, so the lines carry end labels and the Table view
 // stays one click away.
 
@@ -20,7 +20,7 @@ import {
   YAxis,
 } from 'recharts';
 import { ArrowDown, ArrowUp } from '@phosphor-icons/react';
-import type { Progress } from '../../academic/services/studentAcademicService';
+import type { Progress, TranscriptRow } from '../../academic/services/studentAcademicService';
 import { studentEyebrowClass } from '@/shared/components/learning/studentStyles';
 import { gradedSemesterGpa } from './semesterGpa';
 import { cn } from '@/shared/lib/utils';
@@ -65,19 +65,13 @@ export function gpaAxis(values: number[]): { domain: [number, number]; ticks: nu
   return { domain: [lo, hi], ticks };
 }
 
-function SemesterTooltip({ active, payload }: { active?: boolean; payload?: { payload: SemesterRow }[] }) {
+function SemesterTooltip({ active, payload }: { active?: boolean; payload?: { payload: SemesterRow & { enrolled: number } }[] }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
     <div className="min-w-44 rounded-lg border border-line bg-white px-3 py-2 shadow-lg">
       <p className={cn(studentEyebrowClass, 'mb-1.5')}>{row.name || row.code}</p>
       <dl className="space-y-1 text-xs">
-        <div className="flex items-center justify-between gap-4">
-          <dt className="flex items-center gap-1.5 text-ink-secondary">
-            <span className="h-0.5 w-3 rounded-full bg-[var(--viz-cum)]" aria-hidden /> Cumulative GPA
-          </dt>
-          <dd className="font-semibold tabular-nums text-ink-primary">{row.cumulativeGpa?.toFixed(2) ?? '—'}</dd>
-        </div>
         <div className="flex items-center justify-between gap-4">
           <dt className="flex items-center gap-1.5 text-ink-secondary">
             <span className="h-0.5 w-3 rounded-full bg-[var(--viz-sem)]" aria-hidden /> Semester GPA
@@ -89,6 +83,10 @@ function SemesterTooltip({ active, payload }: { active?: boolean; payload?: { pa
           <dd className="tabular-nums text-ink-primary">
             {row.creditsEarned} <span className="text-ink-muted">/ {row.creditsEnrolled}</span>
           </dd>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <dt className="text-ink-muted">Number of enrolled</dt>
+          <dd className="tabular-nums text-ink-primary">{row.enrolled}</dd>
         </div>
         <div className="flex items-center justify-between gap-4">
           <dt className="text-ink-muted">Standing</dt>
@@ -175,36 +173,33 @@ function TermInsights({ data }: { data: (SemesterRow & { label: string })[] }) {
   );
 }
 
-export function SemesterSummaryChart({ semesters }: { semesters: SemesterRow[] }) {
-  const data = semesters.map((s) => ({ ...s, semesterGpa: gradedSemesterGpa(s), label: s.code || s.name }));
-  const last = data[data.length - 1];
-  const axis = gpaAxis(
-    data.flatMap((s) => [s.semesterGpa, s.cumulativeGpa]).filter((v): v is number => v != null),
-  );
-  // End labels only when the two lines end far enough apart to read; otherwise legend + tooltip carry it.
-  const showEndLabels =
-    !!last && last.cumulativeGpa != null && last.semesterGpa != null
-      ? Math.abs(last.cumulativeGpa - last.semesterGpa) >= 0.6
-      : !!last;
+export function SemesterSummaryChart({ semesters, records = [] }: { semesters: SemesterRow[]; records?: TranscriptRow[] }) {
+  const data = semesters.map((s) => ({
+    ...s,
+    semesterGpa: gradedSemesterGpa(s),
+    label: s.code || s.name,
+    enrolled: new Set(records.filter((r) => r.semesterCode === s.code).map((r) => r.courseCode)).size,
+  }));
+  // The GPA line only has the terms with a GPA: a gap term, or one not graded yet, takes no place on the axis.
+  const gpaData = data.filter((s) => s.semesterGpa != null);
+  const axis = gpaAxis(gpaData.map((s) => s.semesterGpa as number));
 
-  const endLabel = (key: 'cumulativeGpa' | 'semesterGpa') =>
-    function EndLabel(props: { x?: number | string; y?: number | string; index?: number; value?: unknown }) {
-      if (!showEndLabels || props.index !== data.length - 1 || props.value == null) return null;
-      return (
-        <text
-          x={Number(props.x) + 8}
-          y={Number(props.y)}
-          dy={4}
-          fontSize={11}
-          fontWeight={600}
-          fill="var(--ink-secondary)"
-          className="tabular-nums"
-        >
-          {Number(props.value).toFixed(2)}
-          <title>{key === 'cumulativeGpa' ? 'Cumulative GPA' : 'Semester GPA'}</title>
-        </text>
-      );
-    };
+  const endLabel = (props: { x?: number | string; y?: number | string; index?: number; value?: unknown }) => {
+    if (props.index !== gpaData.length - 1 || props.value == null) return null;
+    return (
+      <text
+        x={Number(props.x) + 8}
+        y={Number(props.y)}
+        dy={4}
+        fontSize={11}
+        fontWeight={600}
+        fill="var(--ink-secondary)"
+        className="tabular-nums"
+      >
+        {Number(props.value).toFixed(2)}
+      </text>
+    );
+  };
 
   return (
     <div className={cn('flex flex-col gap-4 p-4', VIZ_VARS)}>
@@ -215,13 +210,12 @@ export function SemesterSummaryChart({ semesters }: { semesters: SemesterRow[] }
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] font-semibold tracking-tight text-ink-primary">GPA by term</p>
           <div className="flex items-center gap-3">
-            <LegendKey color="var(--viz-cum)" label="Cumulative GPA" />
             <LegendKey color="var(--viz-sem)" label="Semester GPA" />
           </div>
         </div>
-        <div className="min-h-0 flex-1" role="img" aria-label="Cumulative and semester GPA by term">
+        <div className="min-h-0 flex-1" role="img" aria-label="Semester GPA by term">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 12, right: 44, left: 0, bottom: 0 }}>
+            <LineChart data={gpaData} margin={{ top: 12, right: 44, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--line-soft)" />
               <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--line)' }} interval="preserveStartEnd" />
               <YAxis domain={axis.domain} ticks={axis.ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={28} />
@@ -237,21 +231,7 @@ export function SemesterSummaryChart({ semesters }: { semesters: SemesterRow[] }
                 connectNulls
                 dot={{ r: 4, fill: 'var(--viz-sem)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
                 activeDot={{ r: 6, fill: 'var(--viz-sem)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
-                label={endLabel('semesterGpa')}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="cumulativeGpa"
-                name="Cumulative GPA"
-                stroke="var(--viz-cum)"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                connectNulls
-                dot={{ r: 4, fill: 'var(--viz-cum)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
-                activeDot={{ r: 6, fill: 'var(--viz-cum)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
-                label={endLabel('cumulativeGpa')}
+                label={endLabel}
                 isAnimationActive={false}
               />
             </LineChart>
