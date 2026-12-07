@@ -401,8 +401,10 @@ export function StudentCurriculumCoursesCard({
               trend={
                 d.isAllTerms || !d.currentTab ? (
                   <CurriculumGpaTrend
+                    courses={d.allCourses}
+                    transcriptByCode={d.transcriptByCode}
                     semesters={d.progressSemesters}
-                    records={d.transcriptRows}
+                    axis={d.viewMode === 'journey' ? 'term' : 'semester'}
                   />
                 ) : (
                   <CurriculumTermScores

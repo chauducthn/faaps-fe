@@ -1,4 +1,4 @@
-// GPA points for the All terms overview: one per calendar term the student took part in (FA24, SP25…).
+// GPA points for the All terms overview: per curriculum semester (Sem 1..N) or per calendar term (FA24, SP25…).
 
 import type { Progress, TranscriptRow } from '../../../academic/services/studentAcademicService';
 import { gradedSemesterGpa } from '../semesterGpa';
@@ -12,10 +12,8 @@ export interface GpaPoint {
   gpa: number | null;
   /** Running GPA up to and including this point. */
   cumulative: number | null;
-  /** Credits earned in this term. */
+  /** Graded credits behind `gpa`. */
   credits: number;
-  /** Number of courses the student enrolled in this term. */
-  enrolled: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -26,15 +24,50 @@ export function shortTermCode(code: string): string {
   return m ? `${m[1].toUpperCase()}${m[2]}` : code;
 }
 
-/** GPA per calendar term, as the transcript reports it. */
-export function gpaByTerm(semesters: Progress['semesters'], records: TranscriptRow[] = []): GpaPoint[] {
-  const enrolledByTerm = new Map<string, Set<string>>();
-  for (const r of records) {
-    if (!r.semesterCode) continue;
-    const set = enrolledByTerm.get(r.semesterCode) ?? new Set<string>();
-    set.add(r.courseCode.trim().toUpperCase());
-    enrolledByTerm.set(r.semesterCode, set);
+/**
+ * GPA per curriculum semester, from the latest graded attempt of each course placed in it.
+ *
+ * Credit-weighted, like the transcript GPA. Courses without credits (prep, PE…) and courses without a final
+ * score (exempted, still studying) carry no grade. Semesters after the last graded one are left out, so the
+ * line does not trail into empty future terms.
+ */
+export function gpaBySemester(courses: EffectiveCurriculumCourse[], transcriptByCode: Map<string, TranscriptRow>): GpaPoint[] {
+  const bySem = new Map<number, { points: number; credits: number }>();
+  for (const c of courses) {
+    if (c.semesterNumber <= 0) continue;
+    const entry = bySem.get(c.semesterNumber) ?? { points: 0, credits: 0 };
+    bySem.set(c.semesterNumber, entry);
+    const row = transcriptByCode.get(c.code.trim().toUpperCase());
+    const status = classifyStatus(row);
+    if (!row || row.finalScore == null || c.credits <= 0 || (status !== 'PASSED' && status !== 'FAILED')) continue;
+    entry.points += row.finalScore * c.credits;
+    entry.credits += c.credits;
   }
+
+  const sems = [...bySem.keys()].sort((a, b) => a - b);
+  let lastGraded = -1;
+  sems.forEach((s, i) => {
+    if (bySem.get(s)!.credits > 0) lastGraded = i;
+  });
+
+  let points = 0;
+  let credits = 0;
+  return sems.slice(0, lastGraded + 1).map((s) => {
+    const e = bySem.get(s)!;
+    points += e.points;
+    credits += e.credits;
+    return {
+      key: `sem-${s}`,
+      label: `Sem ${s}`,
+      gpa: e.credits > 0 ? round2(e.points / e.credits) : null,
+      cumulative: credits > 0 ? round2(points / credits) : null,
+      credits: e.credits,
+    };
+  });
+}
+
+/** GPA per calendar term, as the transcript reports it. */
+export function gpaByTerm(semesters: Progress['semesters']): GpaPoint[] {
   return semesters
     .map((s) => ({
       key: s.code || s.name,
@@ -42,9 +75,8 @@ export function gpaByTerm(semesters: Progress['semesters'], records: TranscriptR
       gpa: gradedSemesterGpa(s),
       cumulative: s.cumulativeGpa != null && s.cumulativeGpa > 0 ? s.cumulativeGpa : null,
       credits: s.creditsEarned,
-      enrolled: enrolledByTerm.get(s.code)?.size ?? 0,
     }))
-    .filter((p) => p.gpa != null);
+    .filter((p) => p.gpa != null || p.cumulative != null);
 }
 
 export interface CourseScore {

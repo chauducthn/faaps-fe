@@ -1,6 +1,7 @@
 // All terms overview: GPA over the program, along curriculum semesters or calendar terms.
 //
-// One line: the GPA of each term the student took part in (blue, as on the Home chart); gap terms are left out.
+// Same two series and colors as the Home "GPA by term" chart (validated for both themes there):
+// cumulative = brand orange, per-period GPA = blue.
 
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -9,14 +10,20 @@ import { cn } from '@/shared/lib/utils';
 import type { Progress, TranscriptRow } from '../../../academic/services/studentAcademicService';
 import { studentEyebrowClass } from '@/shared/components/learning/studentStyles';
 import { gpaAxis, VIZ_VARS } from '../SemesterSummaryChart';
-import { gpaByTerm, type GpaPoint } from './gpaTrend';
+import type { EffectiveCurriculumCourse } from './curriculumBlockRules';
+import { gpaBySemester, gpaByTerm, type GpaPoint } from './gpaTrend';
+
+/** Curriculum view: along Sem 1..N. My Journey: along calendar terms. */
+export type GpaTrendAxis = 'semester' | 'term';
+type Axis = GpaTrendAxis;
 
 const AXIS_TICK = { fontSize: 10, fill: 'var(--ink-subtle)', fontWeight: 600 };
 
 interface Props {
+  courses: EffectiveCurriculumCourse[];
+  transcriptByCode: Map<string, TranscriptRow>;
   semesters: Progress['semesters'];
-  /** Transcript rows, to count the courses taken in each term. */
-  records?: TranscriptRow[];
+  axis: Axis;
   /**
    * The semester / term being viewed (its axis label: "Sem 6", "FA25"). The figures then describe that point
    * and the chart marks it; without it (All terms) they describe the whole range.
@@ -24,7 +31,7 @@ interface Props {
   focusLabel?: string;
 }
 
-function TrendTooltip({ active, payload }: { active?: boolean; payload?: { payload: GpaPoint }[] }) {
+function TrendTooltip({ active, payload, axis }: { active?: boolean; payload?: { payload: GpaPoint }[]; axis: Axis }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
@@ -33,17 +40,19 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: { paylo
       <dl className="space-y-1 text-xs">
         <div className="flex items-center justify-between gap-4">
           <dt className="flex items-center gap-1.5 text-ink-secondary">
-            <span className="h-0.5 w-3 rounded-full bg-[var(--viz-sem)]" aria-hidden /> Term GPA
+            <span className="h-0.5 w-3 rounded-full bg-[var(--viz-sem)]" aria-hidden /> {axis === 'semester' ? 'Semester' : 'Term'} GPA
           </dt>
           <dd className="font-semibold tabular-nums text-ink-primary">{p.gpa?.toFixed(2) ?? '—'}</dd>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-line-soft pt-1">
-          <dt className="text-ink-muted">Credits earned</dt>
-          <dd className="tabular-nums text-ink-primary">{p.credits}</dd>
-        </div>
         <div className="flex items-center justify-between gap-4">
-          <dt className="text-ink-muted">Number of enrolled</dt>
-          <dd className="tabular-nums text-ink-primary">{p.enrolled}</dd>
+          <dt className="flex items-center gap-1.5 text-ink-secondary">
+            <span className="h-0.5 w-3 rounded-full bg-[var(--viz-cum)]" aria-hidden /> Cumulative
+          </dt>
+          <dd className="font-semibold tabular-nums text-ink-primary">{p.cumulative?.toFixed(2) ?? '—'}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-line-soft pt-1">
+          <dt className="text-ink-muted">{axis === 'semester' ? 'Graded credits' : 'Credits earned'}</dt>
+          <dd className="tabular-nums text-ink-primary">{p.credits}</dd>
         </div>
       </dl>
     </div>
@@ -101,8 +110,8 @@ function deltaAt(data: GpaPoint[], index: number): Figure['delta'] {
 }
 
 /** The figures above the chart: for one semester / term when focused, else for the whole range. */
-function figuresFor(data: GpaPoint[], focusLabel?: string): Figure[] {
-  const unit = 'Term';
+function figuresFor(data: GpaPoint[], axis: Axis, focusLabel?: string): Figure[] {
+  const unit = axis === 'semester' ? 'Semester' : 'Term';
   const graded = data.filter((p) => p.gpa != null);
   const best = graded.reduce<GpaPoint | null>((top, p) => (top == null || (p.gpa ?? 0) > (top.gpa ?? 0) ? p : top), null);
 
@@ -121,7 +130,7 @@ function figuresFor(data: GpaPoint[], focusLabel?: string): Figure[] {
     return [
       { label: `${unit} GPA`, value: fmt(point.gpa), delta: deltaAt(data, index) },
       { label: `Cumulative after ${point.label}`, value: fmt(point.cumulative) },
-      { label: 'Credits earned', value: String(point.credits) },
+      { label: axis === 'semester' ? 'Graded credits' : 'Credits earned', value: String(point.credits) },
     ];
   }
 
@@ -158,18 +167,20 @@ function focusDot(color: string, focusIndex: number) {
   };
 }
 
-export function CurriculumGpaTrend({ semesters, records, focusLabel }: Props) {
-  const data = useMemo(() => gpaByTerm(semesters, records), [semesters, records]);
+export function CurriculumGpaTrend({ courses, transcriptByCode, semesters, axis, focusLabel }: Props) {
+  const bySemester = useMemo(() => gpaBySemester(courses, transcriptByCode), [courses, transcriptByCode]);
+  const byTerm = useMemo(() => gpaByTerm(semesters), [semesters]);
+  const data = axis === 'semester' ? bySemester : byTerm;
 
-  const figures = figuresFor(data, focusLabel);
+  const figures = figuresFor(data, axis, focusLabel);
   const focusIndex = focusLabel == null ? -1 : data.findIndex((p) => p.label === focusLabel);
-  const yAxis = gpaAxis(data.map((p) => p.gpa).filter((v): v is number => v != null));
+  const yAxis = gpaAxis(data.flatMap((p) => [p.gpa, p.cumulative]).filter((v): v is number => v != null));
 
   return (
     <section className={cn('flex min-h-0 flex-1 flex-col', VIZ_VARS)} aria-label="GPA trend">
       <div className="flex items-center justify-between gap-2">
         <p className={studentEyebrowClass}>GPA trend</p>
-        <span className="text-[11px] font-medium text-ink-muted">By term</span>
+        <span className="text-[11px] font-medium text-ink-muted">{axis === 'semester' ? 'By semester' : 'By term'}</span>
       </div>
 
       <div className="mt-2 grid grid-cols-3 divide-x divide-line-soft rounded-md border border-line bg-surface-page py-2">
@@ -180,14 +191,15 @@ export function CurriculumGpaTrend({ semesters, records, focusLabel }: Props) {
 
       {data.length === 0 ? (
         <p className="mt-2 rounded-md border border-dashed border-line px-3 py-6 text-center text-xs text-ink-muted">
-          No graded terms yet.
+          No graded {axis === 'semester' ? 'semesters' : 'terms'} yet.
         </p>
       ) : (
         <>
           <div className="mt-2 flex items-center justify-end gap-3">
-            <LegendKey color="var(--viz-sem)" label="Term GPA" />
+            <LegendKey color="var(--viz-sem)" label={axis === 'semester' ? 'Semester GPA' : 'Term GPA'} />
+            <LegendKey color="var(--viz-cum)" label="Cumulative" />
           </div>
-          <div className="min-h-44 flex-1" role="img" aria-label="GPA by term">
+          <div className="min-h-44 flex-1" role="img" aria-label={`GPA by ${axis}`}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--line-soft)" />
@@ -212,7 +224,7 @@ export function CurriculumGpaTrend({ semesters, records, focusLabel }: Props) {
                   minTickGap={4}
                 />
                 <YAxis domain={yAxis.domain} ticks={yAxis.ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={24} />
-                <Tooltip cursor={{ stroke: 'var(--line)' }} content={<TrendTooltip />} />
+                <Tooltip cursor={{ stroke: 'var(--line)' }} content={<TrendTooltip axis={axis} />} />
                 {focusIndex >= 0 && <ReferenceLine x={focusLabel} stroke="var(--ink-subtle)" strokeDasharray="3 3" />}
                 <Line
                   type="monotone"
@@ -222,6 +234,16 @@ export function CurriculumGpaTrend({ semesters, records, focusLabel }: Props) {
                   connectNulls
                   dot={focusDot('var(--viz-sem)', focusIndex)}
                   activeDot={{ r: 5, fill: 'var(--viz-sem)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="cumulative"
+                  stroke="var(--viz-cum)"
+                  strokeWidth={2}
+                  connectNulls
+                  dot={focusDot('var(--viz-cum)', focusIndex)}
+                  activeDot={{ r: 5, fill: 'var(--viz-cum)', stroke: 'var(--viz-surface)', strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
               </LineChart>
