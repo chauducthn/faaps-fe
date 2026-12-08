@@ -6,6 +6,7 @@ import {
   BookBookmark,
   ChatsCircle,
   CheckCircle,
+  FileArrowUp,
   PencilSimple,
   Plus,
   Trash,
@@ -23,6 +24,7 @@ import {
   type AiOfficialFact,
 } from '../../ai/types/ai-knowledge';
 import { AiFactFormModal, type AiFactFormValues } from './ai/AiFactFormModal';
+import { AiFactImportModal } from './ai/AiFactImportModal';
 
 type Tab = 'FACTS' | 'REVIEW';
 
@@ -33,9 +35,11 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
   const [tab, setTab] = useState<Tab>('FACTS');
   const facts = useAiFacts();
   const candidates = useAiCandidates('PENDING');
-  const { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates } = useAiKnowledgeMutations();
+  const { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates, extractDocument, batchSaveFacts } =
+    useAiKnowledgeMutations();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const [editing, setEditing] = useState<AiOfficialFact | 'new' | null>(null);
   const [approving, setApproving] = useState<AiKnowledgeCandidate | null>(null);
@@ -89,13 +93,22 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
           ]}
         />
         {tab === 'FACTS' && (
-          <button
-            type="button"
-            onClick={() => setEditing('new')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
-          >
-            <Plus className="size-4" weight="bold" /> Add fact
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setImporting(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-ink-primary transition-colors hover:bg-surface-hover"
+            >
+              <FileArrowUp className="size-4 text-brand" weight="bold" /> Import PDF / Image
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing('new')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+            >
+              <Plus className="size-4" weight="bold" /> Add fact
+            </button>
+          </>
         )}
         </div>
       </div>
@@ -346,6 +359,15 @@ export default function AiKnowledge({ headerLeft }: { headerLeft?: ReactNode } =
             },
           })
         }
+      />
+
+      <AiFactImportModal
+        open={importing}
+        extracting={extractDocument.isPending}
+        saving={batchSaveFacts.isPending}
+        onClose={() => setImporting(false)}
+        onExtract={(file, opts) => extractDocument.mutateAsync({ file, opts })}
+        onApprove={(items) => batchSaveFacts.mutateAsync(items)}
       />
 
       <ConfirmDialog

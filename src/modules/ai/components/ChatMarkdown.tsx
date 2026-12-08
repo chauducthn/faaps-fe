@@ -129,13 +129,59 @@ function safeHref(href: string): string | null {
   return null;
 }
 
+const LATEX_SYMBOLS: [RegExp, string][] = [
+  [/\\(?:rightarrow|to)\b/g, '→'],
+  [/\\leftarrow\b/g, '←'],
+  [/\\leftrightarrow\b/g, '↔'],
+  [/\\(?:Rightarrow|implies)\b/g, '⇒'],
+  [/\\Leftarrow\b/g, '⇐'],
+  [/\\(?:Leftrightarrow|iff)\b/g, '⇔'],
+  [/\\(?:geq|ge)\b/g, '≥'],
+  [/\\(?:leq|le)\b/g, '≤'],
+  [/\\(?:neq|ne)\b/g, '≠'],
+  [/\\approx\b/g, '≈'],
+  [/\\times\b/g, '×'],
+  [/\\cdot\b/g, '·'],
+  [/\\div\b/g, '÷'],
+  [/\\pm\b/g, '±'],
+  [/\\infty\b/g, '∞'],
+  [/\\sum\b/g, '∑'],
+  [/\\%/g, '%'],
+];
+
+function convertLatexExpr(expr: string): string {
+  let out = expr.trim();
+  out = out.replace(/\\(?:text|mathrm|mathbf|textit)\{([^}]*)\}/g, '$1');
+  out = out.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2');
+  out = out.replace(/\\sqrt\{([^}]*)\}/g, '√($1)');
+  for (const [re, sym] of LATEX_SYMBOLS) out = out.replace(re, sym);
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+
+/** Replaces inline LaTeX math ($...$ or \(...\)) with readable Unicode symbols while preserving plain currency. */
+export function normalizeLatexText(segment: string): string {
+  if (!segment.includes('$') && !segment.includes('\\')) return segment;
+  let out = segment.replace(/\$\$([^$]+)\$\$/g, (_, inner: string) => convertLatexExpr(inner));
+  out = out.replace(/\\\(([^)]+)\\\)/g, (_, inner: string) => convertLatexExpr(inner));
+  out = out.replace(/\$([^$\n]+?)\$/g, (full, inner: string) => {
+    const trimmed = inner.trim();
+    if (!trimmed) return full;
+    // Only treat as LaTeX math if it contains a backslash command or math operator (avoid mangling "$50 to $100").
+    if (/[\\=<>+\-*/^]/.test(trimmed)) return convertLatexExpr(trimmed);
+    return full;
+  });
+  // Also catch bare LaTeX arrows/comparisons that models sometimes emit without $ delimiters.
+  for (const [re, sym] of LATEX_SYMBOLS) out = out.replace(re, sym);
+  return out;
+}
+
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let n = 0;
   for (const match of text.matchAll(INLINE_RE)) {
     const index = match.index ?? 0;
-    if (index > last) out.push(text.slice(last, index));
+    if (index > last) out.push(normalizeLatexText(text.slice(last, index)));
     const token = match[0];
     const key = `${keyPrefix}-${n++}`;
     if (match[1]) {
@@ -163,7 +209,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     }
     last = index + token.length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(normalizeLatexText(text.slice(last)));
   return out;
 }
 

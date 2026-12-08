@@ -31,4 +31,13 @@ describe('ChatMarkdown', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('click now')).toBeInTheDocument();
   });
+
+  it('renders inline LaTeX arrows and math symbols as readable Unicode while preserving currency', () => {
+    renderMd('Vào FAP $\\rightarrow$ **View Exam Schedule**, yêu cầu $GPA \\ge 5.0$ và vắng $\\le 20\\%$. Phí từ $50 đến $100.');
+    expect(screen.getByText(/Vào FAP →/)).toBeInTheDocument();
+    expect(screen.getByText(/GPA ≥ 5\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/≤ 20%/)).toBeInTheDocument();
+    expect(screen.getByText(/\$50 đến \$100/)).toBeInTheDocument();
+    expect(screen.queryByText(/\\rightarrow/)).not.toBeInTheDocument();
+  });
 });

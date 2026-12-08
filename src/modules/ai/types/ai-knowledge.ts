@@ -55,3 +55,16 @@ export interface ReviewAiKnowledgeCandidate {
   sourceUrl?: string | null;
   validUntil?: string | null;
 }
+
+export interface ExtractFactsOptions {
+  sourceUrl?: string;
+  effectiveFrom?: string;
+  validUntil?: string;
+  defaultCategory?: AiFactCategory;
+}
+
+export interface ExtractedFactsPreview {
+  fileName: string;
+  facts: SaveAiOfficialFact[];
+  warnings: string[];
+}

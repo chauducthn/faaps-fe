@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '@/shared/lib/apiError';
 import { aiKnowledgeService } from '@/modules/management/services/ai-knowledge.service';
-import type { ReviewAiKnowledgeCandidate, SaveAiOfficialFact } from '../types/ai-knowledge';
+import type { ExtractFactsOptions, ReviewAiKnowledgeCandidate, SaveAiOfficialFact } from '../types/ai-knowledge';
 
 export const AI_KNOWLEDGE_KEYS = {
   facts: ['admin', 'ai-knowledge', 'facts'] as const,
@@ -65,5 +65,20 @@ export const useAiKnowledgeMutations = () => {
       reportBulk(await Promise.allSettled(ids.map((id) => aiKnowledgeService.reviewCandidate(id, { action: 'REJECT' }))), 'Rejected'),
   });
 
-  return { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates };
+  const extractDocument = useMutation({
+    mutationFn: ({ file, opts }: { file: File; opts?: ExtractFactsOptions }) =>
+      aiKnowledgeService.extractFromDocument(file, opts),
+    onError: (e) => toast.error(apiErrorMessage(e, 'Could not extract facts from this document')),
+  });
+
+  const batchSaveFacts = useMutation({
+    mutationFn: (facts: SaveAiOfficialFact[]) => aiKnowledgeService.batchCreateFacts(facts),
+    onSuccess: (saved) => {
+      toast.success(`Approved and saved ${saved.length} official fact${saved.length === 1 ? '' : 's'}.`);
+      refresh();
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, 'Could not save the extracted facts')),
+  });
+
+  return { saveFact, deleteFact, review, bulkDeleteFacts, bulkRejectCandidates, extractDocument, batchSaveFacts };
 };

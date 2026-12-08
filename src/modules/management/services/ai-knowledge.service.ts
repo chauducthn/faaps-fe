@@ -3,6 +3,8 @@ import type { ApiResponse } from '../../../shared/types/api';
 import type {
   AiKnowledgeCandidate,
   AiOfficialFact,
+  ExtractedFactsPreview,
+  ExtractFactsOptions,
   ReviewAiKnowledgeCandidate,
   SaveAiOfficialFact,
 } from '../../ai/types/ai-knowledge';
@@ -34,5 +36,24 @@ export const aiKnowledgeService = {
   reviewCandidate: async (id: string, body: ReviewAiKnowledgeCandidate): Promise<AiOfficialFact | null> => {
     const { data } = await apiClient.post<ApiResponse<AiOfficialFact | null>>(`${BASE}/candidates/${id}/review`, body);
     return data.data ?? null;
+  },
+  extractFromDocument: async (file: File, opts?: ExtractFactsOptions): Promise<ExtractedFactsPreview> => {
+    const form = new FormData();
+    form.append('file', file);
+    const params: Record<string, string> = {};
+    if (opts?.sourceUrl?.trim()) params.sourceUrl = opts.sourceUrl.trim();
+    if (opts?.effectiveFrom?.trim()) params.effectiveFrom = opts.effectiveFrom.trim();
+    if (opts?.validUntil?.trim()) params.validUntil = opts.validUntil.trim();
+    if (opts?.defaultCategory) params.defaultCategory = opts.defaultCategory;
+    const { data } = await apiClient.post<ApiResponse<ExtractedFactsPreview>>(`${BASE}/extract`, form, {
+      params,
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 65000,
+    });
+    return data.data as ExtractedFactsPreview;
+  },
+  batchCreateFacts: async (facts: SaveAiOfficialFact[]): Promise<AiOfficialFact[]> => {
+    const { data } = await apiClient.post<ApiResponse<AiOfficialFact[]>>(`${BASE}/facts/batch`, { facts });
+    return data.data ?? [];
   },
 };
