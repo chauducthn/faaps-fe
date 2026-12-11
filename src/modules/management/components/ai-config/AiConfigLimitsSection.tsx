@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { FieldErrors, UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form';
 import { cn } from '@/shared/lib/utils';
 import type { CreateAiConfigFormValues } from '../../../ai/validations/ai-config.schema';
@@ -20,7 +19,15 @@ interface Props {
   errors: FieldErrors<CreateAiConfigFormValues>;
 }
 
-/** Step 2 — the generation knobs and the request budget, on one even grid. */
+function describeTemperature(value: number | undefined): { label: string; tone: string } {
+  const t = typeof value === 'number' && Number.isFinite(value) ? value : 0.5;
+  if (t <= 0.3) return { label: 'Strict (0.0–0.3): deterministic, best for rules & grades', tone: 'text-emerald-700' };
+  if (t <= 0.7) return { label: 'Balanced (0.35–0.7): recommended for academic advising', tone: 'text-brand-ink' };
+  if (t <= 1.2) return { label: 'Creative (0.75–1.2): varied phrasing, higher risk of drift', tone: 'text-amber-700' };
+  return { label: 'Very high (> 1.2): unpredictable, not recommended for advising', tone: 'text-red-600' };
+}
+
+/** Step 2 — generation parameters and request budget. */
 export function AiConfigLimitsSection({
   purpose,
   temperature,
@@ -30,7 +37,7 @@ export function AiConfigLimitsSection({
   setValue,
   errors,
 }: Props) {
-  const [temperatureTouched, setTemperatureTouched] = useState(false);
+  const tempInfo = describeTemperature(temperature);
 
   return (
     <AiFormSection
@@ -56,7 +63,6 @@ export function AiConfigLimitsSection({
               }
               disabled={disabled}
               onChange={(e) => setValue('temperature', Number(e.target.value), { shouldValidate: true })}
-              onPointerDown={() => setTemperatureTouched(true)}
               aria-label="Temperature slider"
               className={cn(
                 'h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-brand',
@@ -74,22 +80,21 @@ export function AiConfigLimitsSection({
                 setValueAs: (v) => (v === '' || v === null ? undefined : Number(v)),
               })}
               disabled={disabled}
-              onFocus={() => setTemperatureTouched(true)}
               aria-label="Temperature"
               className={cn(aiNoSpinClass, 'w-20 text-center')}
             />
           </div>
           {errors.temperature?.message ? (
             <p className="mt-1 text-xs font-medium text-red-600">{errors.temperature.message}</p>
-          ) : temperatureTouched ? (
-            <p className="mt-1 text-[11px] text-ink-subtle">0 = precise, 2 = creative. 0–0.5 for advising.</p>
-          ) : null}
+          ) : (
+            <p className={cn('mt-1 text-[11px] font-medium', tempInfo.tone)}>{tempInfo.label}</p>
+          )}
         </div>
 
         <AiFormField
           label="Daily request limit"
           error={errors.dailyRequestLimit?.message}
-          hint="Empty = no limit."
+          hint="Empty = unlimited. E.g. 500 (demo), 2000 (class), 10000+ (campus)."
           className="sm:col-span-2"
         >
           <input
@@ -142,46 +147,6 @@ export function AiConfigLimitsSection({
             setValue('timeoutSeconds', Math.min(120, Math.max(5, cur + dir * 5)), { shouldValidate: true });
           }}
         />
-
-        <AiStepperField
-          label="Retrieval top K"
-          hint="1 – 20 chunks"
-          error={errors.retrievalTopK?.message}
-          disabled={disabled}
-          className="sm:col-span-3"
-          inputProps={{
-            ...register('retrievalTopK', { setValueAs: (v) => (v === '' || v === null ? undefined : Number(v)) }),
-            min: 1,
-            max: 20,
-            'aria-label': 'Retrieval top K',
-          }}
-          onStep={(dir) => {
-            const cur = typeof watch('retrievalTopK') === 'number' ? (watch('retrievalTopK') as number) : 6;
-            setValue('retrievalTopK', Math.min(20, Math.max(1, cur + dir)), { shouldValidate: true });
-          }}
-        />
-
-        <AiFormField
-          label="Similarity threshold"
-          error={errors.similarityThreshold?.message}
-          hint="0 – 1. Empty when retrieval is off."
-          className="sm:col-span-3"
-        >
-          <input
-            type="number"
-            min={0}
-            max={1}
-            step={0.01}
-            inputMode="decimal"
-            {...register('similarityThreshold', {
-              setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
-            })}
-            disabled={disabled}
-            placeholder="0.72"
-            aria-label="Similarity threshold"
-            className={aiNoSpinClass}
-          />
-        </AiFormField>
 
         {purpose === 'EMBEDDING' && (
           <div className="rounded-md border border-brand/20 bg-brand-soft px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary sm:col-span-6">
