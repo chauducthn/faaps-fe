@@ -156,17 +156,18 @@ export function ChatBubble({ message, onRetry }: { message: AiChatMessage; onRet
   );
 }
 
-/** The student's message while it is being sent, shown at once so it never seems to vanish. */
+/** The student's message right after submitting, shown immediately while the advisor prepares a reply. */
 export function PendingUserBubble({ content, fileName }: { content: string; fileName?: string }) {
   const user = useAuth((state) => state.user);
   const text = [fileName ? `[Attached: ${fileName}]` : null, content.trim() || null].filter(Boolean).join('\n');
+  const sentAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (
-    <div className="flex justify-end gap-2" aria-label="Sending message">
+    <div className="flex justify-end gap-2">
       <div className="flex min-w-0 max-w-[85%] flex-col items-end sm:max-w-[75%]">
-        <div className="rounded-lg rounded-br-sm bg-brand px-3.5 py-2 text-sm leading-relaxed text-white opacity-80">
+        <div className="rounded-lg rounded-br-sm bg-brand px-3.5 py-2 text-sm leading-relaxed text-white">
           <p className="whitespace-pre-line break-words">{text}</p>
         </div>
-        <p className="mt-1 px-1 text-[11px] text-ink-subtle">Sending…</p>
+        <p className="mt-1 px-1 text-[11px] tabular-nums text-ink-subtle">{sentAt}</p>
       </div>
       <UserAvatar
         name={user?.fullName}
