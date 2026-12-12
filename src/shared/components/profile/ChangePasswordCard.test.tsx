@@ -27,16 +27,16 @@ describe('ChangePasswordCard', () => {
     await user.type(newInput, 'short');
     await user.type(confirmInput, 'mismatch');
 
-    expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.getByText('Use at least 8 characters')).toBeInTheDocument();
     expect(screen.getByText(/do not match/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /update password/i })).toBeDisabled();
 
     await user.clear(newInput);
     await user.clear(confirmInput);
-    await user.type(newInput, 'NewPass1234');
-    await user.type(confirmInput, 'NewPass1234');
+    await user.type(newInput, 'NewPass1234!');
+    await user.type(confirmInput, 'NewPass1234!');
     await user.click(screen.getByRole('button', { name: /update password/i }));
 
-    expect(spy).toHaveBeenCalledWith({ currentPassword: 'OldPass123', newPassword: 'NewPass1234' });
+    expect(spy).toHaveBeenCalledWith({ currentPassword: 'OldPass123', newPassword: 'NewPass1234!' });
   });
 });

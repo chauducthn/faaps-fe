@@ -56,16 +56,16 @@ describe('ResetPassword', () => {
     const newPwd = await screen.findByLabelText(/^new password$/i);
     const confirmPwd = screen.getByLabelText(/confirm new password/i);
 
-    await user.type(newPwd, 'StrongPass1');
-    await user.type(confirmPwd, 'DifferentPass1');
+    await user.type(newPwd, 'StrongPass1!');
+    await user.type(confirmPwd, 'DifferentPass1!');
     await user.click(screen.getByRole('button', { name: /reset password/i }));
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument();
 
     await user.clear(confirmPwd);
-    await user.type(confirmPwd, 'StrongPass1');
+    await user.type(confirmPwd, 'StrongPass1!');
     await user.click(screen.getByRole('button', { name: /reset password/i }));
 
-    await waitFor(() => expect(resetPassword).toHaveBeenCalledWith('validtoken123', 'StrongPass1'));
+    await waitFor(() => expect(resetPassword).toHaveBeenCalledWith('validtoken123', 'StrongPass1!'));
     expect(await screen.findByTestId('reset-password-success')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
+import { passwordSchema } from './register.schema';
 
 export const loginSchema = z.object({
   email: z.string().trim().min(1, 'Enter your email').pipe(z.email('Enter a valid email address')),
@@ -17,9 +16,7 @@ export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z
   .object({
-    newPassword: z
-      .string()
-      .regex(PASSWORD_PATTERN, 'Password must be 8-72 characters with at least one letter and one number'),
+    newPassword: passwordSchema,
     confirmPassword: z.string().min(1, 'Confirm your new password'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

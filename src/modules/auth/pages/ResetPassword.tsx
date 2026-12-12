@@ -65,7 +65,7 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       title="Set a new password"
-      description="Choose a strong password with at least 8 characters, including letters and numbers."
+      description="Use at least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character."
       back={{ to: '/login', label: 'Back to sign in' }}
     >
       {tokenState === 'checking' && (

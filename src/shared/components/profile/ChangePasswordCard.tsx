@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Key as KeyRound, ShieldCheck } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { apiMessage } from '@/shared/lib/apiMessage';
+import { passwordSchema } from '@/modules/auth/validations/register.schema';
 import { profileService } from '@/shared/services/profileService';
 import { modalButtonClass } from '@/shared/components/ui/ModalParts';
 import { ProfileCard, profileFieldErrorClass, profileInputClass, profileLabelClass } from './ProfileCard';
@@ -31,11 +32,12 @@ export function ChangePasswordCard({ authProvider, collapsible = false }: Change
     );
   }
 
-  const lengthValid = newPassword.length === 0 || newPassword.length >= 8;
+  const checked = passwordSchema.safeParse(newPassword);
+  const passwordError = newPassword.length === 0 || checked.success ? null : checked.error.issues[0].message;
   const matchValid = confirmPassword.length === 0 || newPassword === confirmPassword;
   const canSubmit =
     currentPassword.length > 0 &&
-    newPassword.length >= 8 &&
+    checked.success &&
     newPassword === confirmPassword &&
     !submitting;
 
@@ -61,7 +63,7 @@ export function ChangePasswordCard({ authProvider, collapsible = false }: Change
       <ProfileCard
         title="Change password"
         collapsible={collapsible}
-        description="Use at least 8 characters with a mix of letters and numbers."
+        description="Use at least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character."
         footer={
           <button type="submit" disabled={!canSubmit} className={modalButtonClass('primary')}>
             <KeyRound className="size-4" aria-hidden />
@@ -88,10 +90,10 @@ export function ChangePasswordCard({ authProvider, collapsible = false }: Change
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              aria-invalid={!lengthValid}
+              aria-invalid={!!passwordError}
               className={profileInputClass}
             />
-            {!lengthValid && <span className={profileFieldErrorClass}>Password must be at least 8 characters.</span>}
+            {passwordError && <span className={profileFieldErrorClass}>{passwordError}</span>}
           </label>
 
           <label className={profileLabelClass}>
